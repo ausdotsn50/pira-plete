@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
 
 # next.js
 /.next/
@@ -39,3 +41,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# data scripts: cached API responses (geocoding, routing)
+/data-cache/
+
+# docs files
+CLAUDE.md
+exclude/
