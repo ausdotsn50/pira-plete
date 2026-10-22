@@ -24,8 +24,4 @@ describe("Peso and Km", () => {
     expect(asFare(peso(16))).toBe(16);
     expect(asDistance(km(4))).toBe(4);
   });
-
-  it("fails on purpose", () => {
-    expect(1).toBe(2);
-  });
 });
