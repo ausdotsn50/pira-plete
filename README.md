@@ -4,7 +4,7 @@ A fare reference for jeepney and multicab commuters in Tacloban City.
 
 ## Status
 
-In development, as a progressive web app. 
+In development, as a progressive web app.
 
 ## Development
 
