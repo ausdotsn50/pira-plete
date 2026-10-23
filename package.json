@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
     "data:fares": "node scripts/build-fares.mts",
-    "data:route7": "node scripts/build-route-7.mts"
+    "data:route7": "node scripts/build-route-7.mts",
+    "icons": "node scripts/build-icons.mts"
   },
   "dependencies": {
     "next": "16.4.2",
@@ -32,6 +33,7 @@
     "eslint-config-next": "16.4.2",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
+    "ionicons": "8.1.0",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
