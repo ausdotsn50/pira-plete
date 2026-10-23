@@ -137,6 +137,17 @@ const PositionSchema = z.tuple([
   z.number().min(-90).max(90),
 ]);
 
+// A stretch of a route line on one street, km along the line. lptrp_name is
+// the street as the LPTRP lists it, or null for a link it doesn't list;
+// osm_name is OpenStreetMap's name, empty where the road has none.
+const LineStreetSchema = z.strictObject({
+  lptrp_name: text.nullable(),
+  osm_name: z.string(),
+  from_km: distance,
+  to_km: distance,
+});
+export type LineStreet = z.infer<typeof LineStreetSchema>;
+
 // One file per route: data/lines/<lptrp_no>.geojson.
 export const RouteLineSchema = z.strictObject({
   type: z.literal("Feature"),
@@ -144,6 +155,7 @@ export const RouteLineSchema = z.strictObject({
     lptrp_no: lptrpNo,
     path_source: z.enum(["router_guess", "ridden"]),
     path_confidence: z.enum(["router_guess", "checked_by_eye", "ridden"]),
+    streets: z.array(LineStreetSchema).min(1),
   }),
   geometry: z.strictObject({
     type: z.literal("LineString"),

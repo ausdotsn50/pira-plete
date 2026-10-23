@@ -127,6 +127,14 @@ export const route7Line = {
     lptrp_no: 7,
     path_source: "router_guess",
     path_confidence: "router_guess",
+    streets: [
+      {
+        lptrp_name: "Real Street",
+        osm_name: "Real Street",
+        from_km: 0,
+        to_km: 4.3,
+      },
+    ],
   },
   geometry: {
     type: "LineString",
