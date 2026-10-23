@@ -1,11 +1,12 @@
 // A route shows in production only when it has all four parts:
 //   1. its LPTRP structure (street sequence)
 //   2. matrix stops with km
-//   3. a route line
+//   3. a route line that passes its checks (T8 to T11, lib/route-line.ts)
 //   4. a fare period for its vehicle class
 // Part 1 is guaranteed by RouteSchema: a route record can't exist without its
 // street sequence. The other three live in other files and arrive later.
 import type { Dataset } from "./dataset";
+import { lineProblems } from "./route-line";
 import type { Route } from "./schema";
 
 export type MissingPart = "matrix_stops" | "route_line" | "fare_period";
@@ -22,10 +23,10 @@ export function missingParts(route: Route, dataset: Dataset): MissingPart[] {
     missing.push("matrix_stops");
   }
 
-  // The line's checks (T8 to T11) are added in #7.
-  if (
-    !dataset.lines.some((line) => line.properties.lptrp_no === route.lptrp_no)
-  ) {
+  const line = dataset.lines.find(
+    (candidate) => candidate.properties.lptrp_no === route.lptrp_no,
+  );
+  if (!line || lineProblems(route, line, stops, dataset.places).length > 0) {
     missing.push("route_line");
   }
 
