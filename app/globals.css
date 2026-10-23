@@ -1,26 +1,292 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+   Design tokens, copied from the design system's tokens.css as they are, so a
+   token update pastes straight in. Two differences: next/font serves the
+   fonts (app/fonts.ts) instead of @font-face rules, and --font-sans names the
+   families through next/font's variables, in the same order.
+   --------------------------------------------------------------------------- */
+
+:root,
+[data-theme="light"] {
+  --surface: #ffffff; /* Cards, sheets, the search screen, map roads. The ground every text token is checked on. */
+  --shoulder: #f4f5f6; /* Page ground behind cards (trip options, wrong-way), the inactive From/To field, the error panel. */
+  --concrete: #edeeef; /* Map land and the trip-detail backdrop. */
+  --divider: var(
+    --concrete
+  ); /* Row dividers in lists, the line under the tabs, the rule above a card's discount row. */
+  --line: #dcdfe3; /* Borders of fields, chips, radios and map labels; the rule above the search footer. Decorative separation only (1.3:1), so a control never relies on it alone: the active state adds a 2px civic border. */
+  --line-card: #e1e4e8; /* 1px border on cards and panels on shoulder or surface. */
+  --asphalt: #23262b; /* Body text and headings on surface (15.2:1) and shoulder; roads, the travelled stretch, the road bar, the From dot, toast ground. */
+  --kerb: #5f646b; /* Secondary text, captions, field labels, the inactive tab, on surface (6.0:1) and shoulder (5.5:1). */
+  --on-fill: #ffffff; /* Text and icons on civic (10.1:1) and on asphalt (15.2:1): primary buttons, the blue headers, toasts. */
+  --civic: #1f3a93; /* The only action colour: header band, primary button fill, outline button border and label, links, the selected tab underline, the active field border. As text on surface 10.1:1. */
+  --civic-dark: #142a6e; /* Text on civic-tint: the Pay box and info notes (11.4:1). */
+  --civic-tint: #e6effa; /* Pay box, info note, the selected radio, the icon circle on the wrong-way note. */
+  --civic-subtext: #c9d5f2; /* Small labels on the civic header ("From", "To"), 6.9:1 on civic. */
+  --civic-dots: #9fb3e6; /* The dotted From/To line on the civic header. Decorative. */
+  --wheel: #ffc629; /* Brand yellow: the logo circle, the get-off marker, the dashed centre line of the travelled road, the peso coin. Never text and never a button; asphalt text on it reads 9.7:1, wheel on surface is 1.6:1. */
+  --livery-yellow: #f5a800; /* Data, not brand: the swatch of a yellow route's vehicles. Always beside the word "yellow", with a 1.5px asphalt ring (2.0:1 on surface on its own). */
+  --route-off: #7c838c; /* The untravelled part of the route: 6px on the trip-detail map, 4px on the full route map (3.3:1 on concrete). */
+  --bay: #bfddf0; /* Water on the map. */
+  --spine: #d3d7dc; /* The 4px spine behind the landmark list on the search screen. */
+  --strip-line: #b0b5bb; /* Untravelled lines on the stop strip; the swatch of a route whose colour is not known yet. */
+  --marker-dots: #9ea4ab; /* The dotted From/To line on surface. Decorative. */
+  --handle: #c4c9cf; /* The 40 by 5 grab handle on bottom sheets. */
+  --sail: #b4500a; /* Caution only: the Provisional and estimated tags, the warning triangle, "Usually not running at this hour". 5.1:1 on surface. */
+  --sail-tint: #fdf1e7; /* Offline banner ground. */
+  --sail-line: #f3d3b8; /* The 1px rule under the offline banner. Decorative. */
+  --sail-ink: #7a3606; /* Offline banner text on sail-tint (8.0:1). */
+  --field: #2e7d32; /* Success only: the check circle in the report-sent toast. Always with words. 5.1:1 on surface. */
+  --field-tint: #e9f4ea; /* Success ground. Defined with the palette; no hi-fi screen uses it yet. */
+  --error: #b42318; /* Form errors only: the invalid field border and the error line under it (6.6:1 on surface). Never for fares or warnings. */
+  --scrim: rgba(
+    20,
+    42,
+    110,
+    0.55
+  ); /* Behind a modal bottom sheet (the report sheet). */
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #1f3a93;
+  --focus-ring-on-civic: 0 0 0 2px #1f3a93, 0 0 0 4px #ffc629;
 }
+
+:root {
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --radius-field: 10px;
+  --radius-control: 12px;
+  --radius-toast: 14px;
+  --radius-card: 16px;
+  --radius-float: 20px;
+  --radius-sheet: 24px;
+  --radius-pill: 999px;
+  --tap-min: 44px;
+  --control: 48px;
+  --control-lg: 52px;
+  --icon-sm: 18px;
+  --icon-md: 20px;
+  --logo-mark: 30px;
+  --screen-width: 390px;
+  --border-hair: 1px;
+  --border-mid: 1.5px;
+  --border-strong: 2px;
+  --border-tab: 3px;
+  /* Atkinson has no ₱, so the peso face follows it. */
+  --font-sans: var(--font-atkinson), var(--font-peso), system-ui, sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
+   Tailwind utilities for the tokens (design-system.md §3), for example
+   bg-surface, text-civic, border-line-card, rounded-card, min-h-tap and
+   shadow-focus. "inline" makes each utility read the token's variable
+   directly. Tailwind's own colours, radii and shadows are switched off, so a
+   screen can only use the system's tokens. font-sans needs no entry: Tailwind
+   reads --font-sans, which the tokens above set.
+   --------------------------------------------------------------------------- */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-*: initial;
+  --color-surface: var(--surface);
+  --color-shoulder: var(--shoulder);
+  --color-concrete: var(--concrete);
+  --color-divider: var(--divider);
+  --color-line: var(--line);
+  --color-line-card: var(--line-card);
+  --color-asphalt: var(--asphalt);
+  --color-kerb: var(--kerb);
+  --color-on-fill: var(--on-fill);
+  --color-civic: var(--civic);
+  --color-civic-dark: var(--civic-dark);
+  --color-civic-tint: var(--civic-tint);
+  --color-civic-subtext: var(--civic-subtext);
+  --color-civic-dots: var(--civic-dots);
+  --color-wheel: var(--wheel);
+  --color-livery-yellow: var(--livery-yellow);
+  --color-route-off: var(--route-off);
+  --color-bay: var(--bay);
+  --color-spine: var(--spine);
+  --color-strip-line: var(--strip-line);
+  --color-marker-dots: var(--marker-dots);
+  --color-handle: var(--handle);
+  --color-sail: var(--sail);
+  --color-sail-tint: var(--sail-tint);
+  --color-sail-line: var(--sail-line);
+  --color-sail-ink: var(--sail-ink);
+  --color-field: var(--field);
+  --color-field-tint: var(--field-tint);
+  --color-error: var(--error);
+  --color-scrim: var(--scrim);
+
+  /* The radius tokens already use Tailwind's names, so these only create the
+     utilities (rounded-card, ...). Tailwind writes them into its theme layer
+     as --radius-card: var(--radius-card); the token's own value above sits
+     outside any layer, so it always wins and nothing loops. */
+  --radius-*: initial;
+  --radius-field: var(--radius-field);
+  --radius-control: var(--radius-control);
+  --radius-toast: var(--radius-toast);
+  --radius-card: var(--radius-card);
+  --radius-float: var(--radius-float);
+  --radius-sheet: var(--radius-sheet);
+  --radius-pill: var(--radius-pill);
+
+  --spacing-tap: var(--tap-min);
+  --spacing-control: var(--control);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-icon-sm: var(--icon-sm);
+  --spacing-icon-md: var(--icon-md);
+  --spacing-logo-mark: var(--logo-mark);
+  --container-screen: var(--screen-width);
+
+  /* No elevation shadows anywhere; box-shadow is only for focus rings. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --shadow-focus: var(--focus-ring);
+  --shadow-focus-civic: var(--focus-ring-on-civic);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    line-height: 1.4;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Type styles, as in tokens.css. The money styles (fare-display, fare-card,
+   distance, fare-discount, receipt-total) use tabular figures; elsewhere,
+   money goes through the Money component, which adds them.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .fare-display {
+    font-family: var(--font-sans);
+    font-size: 48px;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .fare-card {
+    font-family: var(--font-sans);
+    font-size: 30px;
+    line-height: 1.05;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .distance {
+    font-family: var(--font-sans);
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .fare-discount {
+    font-family: var(--font-sans);
+    font-size: 26px;
+    line-height: 1.1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .receipt-total {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .wordmark {
+    font-family: var(--font-sans);
+    font-size: 22px;
+    line-height: 1.4;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .sheet-title {
+    font-family: var(--font-sans);
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+  .page-title {
+    font-family: var(--font-sans);
+    font-size: 20px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .header-value {
+    font-family: var(--font-sans);
+    font-size: 19px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .card-title {
+    font-family: var(--font-sans);
+    font-size: 18px;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+  .section-title {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .action {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .secondary {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .small {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .label {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .caption {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .tag {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .tag-small {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 700;
+  }
 }
