@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { MissingPart } from "./completeness";
 import { parseDataset, type RawDataset } from "./dataset";
 import { createRouteRepository } from "./repository";
-import { completeDataset, fares2026, route7 } from "./test-fixtures";
+import {
+  completeDataset,
+  fares2026,
+  route7,
+  route7Stops,
+} from "./test-fixtures";
 
 const repositoryFor = (raw: RawDataset) =>
   createRouteRepository(parseDataset(raw));
@@ -59,5 +64,32 @@ describe("farePeriods", () => {
   it("returns every fare period", () => {
     const periods = repositoryFor(completeDataset()).farePeriods();
     expect(periods.map((period) => period.id)).toEqual(["trad-2026-09-28"]);
+  });
+});
+
+describe("routeStops", () => {
+  it("returns only that route's stops, in loop order, whatever order the file lists them in", () => {
+    const route3 = { ...route7, lptrp_no: 3, slug: "manlurip", circuit_km: 10 };
+    const route3Stop = { ...route7Stops[0], lptrp_no: 3, chainage_km: 1 };
+    const repository = repositoryFor({
+      ...completeDataset(),
+      routes: [route7, route3],
+      routeStops: [...[...route7Stops].reverse(), route3Stop],
+    });
+    const [, route] = repository.listRoutes({ includeIncomplete: true });
+    expect(
+      route && repository.routeStops(route).map((stop) => stop.chainage_km),
+    ).toEqual([0, 2, 7, 12]);
+  });
+});
+
+describe("places", () => {
+  it("returns every place", () => {
+    const places = repositoryFor(completeDataset()).places();
+    expect(places.map((place) => place.id)).toEqual([
+      "nia",
+      "robinsons",
+      "savemore",
+    ]);
   });
 });

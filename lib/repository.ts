@@ -2,7 +2,7 @@
 // the data lives: data.ts builds one from the JSON files, tests from fixtures.
 import { isComplete, missingParts, type MissingPart } from "./completeness";
 import type { Dataset } from "./dataset";
-import type { FarePeriod, Route } from "./schema";
+import type { FarePeriod, Place, Route, RouteStop } from "./schema";
 
 export type ListRoutesOptions = {
   /** Also list routes that aren't complete yet. For development and previews only. */
@@ -16,6 +16,10 @@ export interface RouteRepository {
   missingParts(route: Route): MissingPart[];
   /** Every LTFRB fare period, for fare() to pick from. */
   farePeriods(): readonly FarePeriod[];
+  /** A route's stops in loop order, from km 0. */
+  routeStops(route: Route): RouteStop[];
+  /** Every place, on any route. */
+  places(): readonly Place[];
 }
 
 /** A repository over a dataset that parseDataset has already checked. */
@@ -27,5 +31,10 @@ export function createRouteRepository(dataset: Dataset): RouteRepository {
         .sort((a, b) => a.lptrp_no - b.lptrp_no),
     missingParts: (route) => missingParts(route, dataset),
     farePeriods: () => dataset.fares,
+    routeStops: (route) =>
+      dataset.routeStops
+        .filter((stop) => stop.lptrp_no === route.lptrp_no)
+        .sort((a, b) => a.chainage_km - b.chainage_km),
+    places: () => dataset.places,
   };
 }
