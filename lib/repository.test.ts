@@ -54,3 +54,10 @@ describe("listRoutes", () => {
     ).toEqual([3, 7]);
   });
 });
+
+describe("farePeriods", () => {
+  it("returns every fare period", () => {
+    const periods = repositoryFor(completeDataset()).farePeriods();
+    expect(periods.map((period) => period.id)).toEqual(["trad-2026-09-28"]);
+  });
+});
