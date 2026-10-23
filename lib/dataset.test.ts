@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+
+import { DataError, parseDataset, type RawDataset } from "./dataset";
+import {
+  completeDataset,
+  fares2026,
+  places,
+  route7,
+  route7Line,
+  route7Stops,
+} from "./test-fixtures";
+
+// The message parseDataset would stop the build with, or "" if the data is fine.
+const problems = (raw: RawDataset): string => {
+  try {
+    parseDataset(raw);
+    return "";
+  } catch (error) {
+    if (error instanceof DataError) return error.message;
+    throw error;
+  }
+};
+
+const empty: RawDataset = {
+  routes: [],
+  places: [],
+  routeStops: [],
+  fares: [],
+  lines: {},
+};
+
+describe("parseDataset", () => {
+  it("accepts a complete route 7", () => {
+    expect(problems(completeDataset())).toBe("");
+  });
+
+  it("accepts empty data files", () => {
+    expect(problems(empty)).toBe("");
+  });
+
+  // Done when: breaking one field in a data file fails the build with a readable message.
+  it("names the file and the field that's broken", () => {
+    const routeStops = route7Stops.map((stop, i) =>
+      i === 1 ? { ...stop, chainage_km: "2" } : stop,
+    );
+    expect(problems({ ...completeDataset(), routeStops })).toBe(
+      [
+        "The route data has 1 problem:",
+        "- route-stops.json",
+        "    ✖ Invalid input: expected number, received string",
+        "      → at [1].chainage_km",
+      ].join("\n"),
+    );
+  });
+
+  it("reports every problem at once", () => {
+    expect(problems({ ...empty, routes: {}, places: "nia" })).toMatch(
+      /^The route data has 2 problems:/,
+    );
+  });
+
+  // Done when: a stop pointing at a place or route that doesn't exist fails the build.
+  it("rejects a stop at a place that doesn't exist", () => {
+    const routeStops = [
+      ...route7Stops,
+      { ...route7Stops[0], chainage_km: 1, place_id: "mikyu-mart" },
+    ];
+    expect(problems({ ...completeDataset(), routeStops })).toContain(
+      'route-stops.json[4].place_id: no place "mikyu-mart" in places.json',
+    );
+  });
+
+  it("rejects a stop on a route that doesn't exist", () => {
+    const routeStops = [...route7Stops, { ...route7Stops[0], lptrp_no: 8 }];
+    expect(problems({ ...completeDataset(), routeStops })).toContain(
+      "route-stops.json[4].lptrp_no: no route 8 in routes.json",
+    );
+  });
+
+  it("rejects stops on a route with no circuit_km", () => {
+    const routes = [{ ...route7, circuit_km: undefined }];
+    expect(problems({ ...completeDataset(), routes })).toContain(
+      "route 7 has stops but no circuit_km",
+    );
+  });
+
+  it("rejects a stop at the end of the loop, which is km 0 again", () => {
+    const routeStops = [...route7Stops, { ...route7Stops[0], chainage_km: 14 }];
+    expect(problems({ ...completeDataset(), routeStops })).toContain(
+      "route-stops.json[4].chainage_km: 14 is not below route 7's circuit of 14 km",
+    );
+  });
+
+  it("rejects two stops at the same km of a route", () => {
+    const routeStops = [...route7Stops, { ...route7Stops[1], place_id: "nia" }];
+    expect(problems({ ...completeDataset(), routeStops })).toContain(
+      "route-stops.json[4].chainage_km: route 7 already has a stop at km 2",
+    );
+  });
+
+  it("rejects a place listed twice", () => {
+    expect(
+      problems({ ...completeDataset(), places: [...places, places[0]] }),
+    ).toContain('places.json[3].id: place "nia" is listed twice');
+  });
+
+  it("rejects a route listed twice", () => {
+    expect(
+      problems({ ...completeDataset(), routes: [route7, route7] }),
+    ).toContain("routes.json[1].lptrp_no: route 7 is listed twice");
+  });
+
+  it("rejects two fare periods of one class starting on the same day", () => {
+    const fares = [fares2026, { ...fares2026, id: "trad-2026-09-28-copy" }];
+    expect(problems({ ...completeDataset(), fares })).toContain(
+      "fares.json[1].effective_from: two traditional_puj periods start on 2026-09-28",
+    );
+  });
+
+  it("rejects a line whose file name and route number disagree", () => {
+    expect(
+      problems({ ...completeDataset(), lines: { "8.geojson": route7Line } }),
+    ).toContain(
+      "lines/8.geojson: properties.lptrp_no is 7, but the file name says 8",
+    );
+  });
+
+  it("rejects a line file not named after its route", () => {
+    expect(
+      problems({
+        ...completeDataset(),
+        lines: { "marasbaras.geojson": route7Line },
+      }),
+    ).toContain("lines/marasbaras.geojson: name it after its route");
+  });
+
+  it("rejects a line for a route that doesn't exist", () => {
+    expect(
+      problems({ ...empty, lines: { "7.geojson": route7Line } }),
+    ).toContain("lines/7.geojson: no route 7 in routes.json");
+  });
+});

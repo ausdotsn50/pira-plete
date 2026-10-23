@@ -2,6 +2,7 @@
 // and breaks a single field, so a failure points at exactly that field.
 import type * as z from "zod";
 
+import type { RawDataset } from "./dataset";
 import type {
   FarePeriodSchema,
   PlaceSchema,
@@ -118,3 +119,13 @@ export const route7Line = {
     ],
   },
 } satisfies z.input<typeof RouteLineSchema>;
+
+/** A complete route 7, as the data files would hold it. Each call is a fresh copy. */
+export const completeDataset = (): RawDataset =>
+  structuredClone({
+    routes: [route7],
+    places,
+    routeStops: route7Stops,
+    fares: [fares2026],
+    lines: { "7.geojson": route7Line },
+  });
