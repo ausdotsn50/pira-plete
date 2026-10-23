@@ -1,0 +1,104 @@
+import Link from "next/link";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+
+import { cx } from "./cx";
+
+type Variant = "primary" | "outline" | "text";
+type Size = "md" | "lg" | "compact";
+
+type Look = {
+  /** primary: the one thing the view is for. outline: secondary. text: a quiet link. */
+  variant?: Variant;
+  /** md is 48px; lg is 52px with a 17px label (Submit); compact is 44px (the search footer). */
+  size?: Size;
+  /** Stretches to the container. */
+  block?: boolean;
+  /** A rendered <Icon size={18} />, passed in so Icon stays on the server. */
+  icon?: ReactNode;
+  className?: string;
+  children: ReactNode;
+};
+
+// Each property is decided once, so no two classes fight over it.
+function buttonClass({
+  variant = "primary",
+  size = "md",
+  block,
+  className,
+}: Omit<Look, "icon" | "children">) {
+  const text = variant === "text";
+  return cx(
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill leading-[1.4]",
+    text
+      ? "min-h-tap"
+      : size === "lg"
+        ? "min-h-control-lg"
+        : size === "compact"
+          ? "min-h-tap"
+          : "min-h-control",
+    text
+      ? "px-0"
+      : block
+        ? "w-full px-4"
+        : size === "compact"
+          ? "pr-4.5 pl-3.5"
+          : variant === "primary"
+            ? "px-6"
+            : "px-4",
+    text
+      ? "text-[14px] font-normal"
+      : size === "lg"
+        ? "text-[17px] font-bold"
+        : "text-[16px] font-bold",
+    variant === "primary" && "bg-civic text-on-fill",
+    variant === "outline" && "border-2 border-civic bg-surface text-civic",
+    text && "text-kerb underline underline-offset-[3px]",
+    className,
+  );
+}
+
+type ButtonProps = Look &
+  Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
+
+/** A pill button in civic. Labels are short verbs in sentence case. */
+export function Button({
+  variant,
+  size,
+  block,
+  icon,
+  className,
+  children,
+  ...rest
+}: ButtonProps) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      className={buttonClass({ variant, size, block, className })}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** A link that looks like a Button, for going to another page. */
+export function ButtonLink({
+  href,
+  variant,
+  size,
+  block,
+  icon,
+  className,
+  children,
+}: Look & { href: string }) {
+  return (
+    <Link
+      href={href}
+      className={buttonClass({ variant, size, block, className })}
+    >
+      {icon}
+      {children}
+    </Link>
+  );
+}
