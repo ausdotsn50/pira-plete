@@ -30,20 +30,22 @@ type EndpointCardProps = {
   onClearFrom: () => void;
 };
 
-// The field the list is filling has a 2px civic border, and a focus ring
-// around it while it has the caret; a filled one is white with a 1px line;
-// an empty one waiting its turn sits on shoulder.
-const fieldLook = (active: boolean, filled: boolean) =>
+// Every field has the same 1.5px border, so nothing moves when one becomes
+// active: civic on the field being filled (with the caret, that's its focus
+// indicator), line on the others, and shoulder on To while there's nowhere
+// to board yet.
+const fieldLook = (active: boolean, waiting: boolean) =>
   active
-    ? "border-2 border-civic bg-surface has-[input:focus-visible]:shadow-focus"
-    : filled
-      ? "border border-line bg-surface"
-      : "border border-shoulder bg-shoulder";
+    ? "border-civic bg-surface"
+    : waiting
+      ? "border-shoulder bg-shoulder"
+      : "border-line bg-surface";
 
-const BOX = "flex h-control-lg w-full items-center rounded-field";
+const BOX =
+  "flex h-control-lg w-full items-center rounded-field border-(length:--border-mid)";
 
-// The ring goes on the box instead, and the browser's own clear button is
-// hidden in favour of ours.
+// No ring of its own: the civic border shows focus. The browser's own clear
+// button is hidden in favour of ours.
 const INPUT =
   "h-full min-w-0 flex-1 bg-transparent px-3.5 text-[16px] text-asphalt placeholder:text-kerb focus-visible:shadow-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
 
@@ -54,10 +56,10 @@ const CLEAR =
   "flex size-tap shrink-0 cursor-pointer items-center justify-center rounded-full";
 
 /**
- * The From and To fields beside the marker, on a white card that overlaps
- * the header by 42px. The field being filled is a search box that filters
- * the list; the other is a button that switches to it. A × clears a field
- * that has something in it. No Swap and no Show fare button.
+ * The From and To fields beside the marker, on white under the header, with
+ * a rule below them (decision 0005). The field being filled is a search box
+ * that filters the list; the other is a button that switches to it. A ×
+ * clears a field that has something in it. No Swap and no Show fare button.
  */
 export function EndpointCard({
   active,
@@ -109,10 +111,10 @@ export function EndpointCard({
   );
 
   return (
-    <div className="mx-4 -mt-10.5 flex shrink-0 gap-2.5 rounded-card border border-line bg-surface py-3.5 pr-3.5 pl-3">
+    <div className="flex shrink-0 gap-2.5 border-b border-line bg-surface px-4 pt-4 pb-3">
       <div className="pt-4">{marker}</div>
       <div className="flex min-w-0 flex-grow flex-col gap-2">
-        <div className={cx(BOX, fieldLook(active === "from", !!from))}>
+        <div className={cx(BOX, fieldLook(active === "from", false))}>
           {active === "from" ? (
             input("Where do you board?")
           ) : (
@@ -136,7 +138,7 @@ export function EndpointCard({
               ? clear("Clear where you board", onClearFrom)
               : null}
         </div>
-        <div className={cx(BOX, fieldLook(active === "to", false))}>
+        <div className={cx(BOX, fieldLook(active === "to", !from))}>
           {active === "to" ? (
             input("Where are you going?")
           ) : (

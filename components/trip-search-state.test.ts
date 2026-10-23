@@ -6,7 +6,7 @@ import {
   initialState,
   listFor,
   moveIndex,
-  sectionsFor,
+  matchesFor,
   tripHref,
   tripSearchReducer,
   type TripSearchState,
@@ -138,40 +138,23 @@ describe("listFor", () => {
   });
 });
 
-describe("sectionsFor", () => {
-  const route7 = { lptrpNo: 7, name: "Marasbaras", landmarks };
-
-  it("lists each route's landmarks under its name before typing", () => {
-    expect(sectionsFor(initialState, [route7], landmarks)).toEqual([
-      { route: "Marasbaras", landmarks },
-    ]);
+describe("matchesFor", () => {
+  it("shows nothing before typing", () => {
+    expect(matchesFor(initialState, landmarks)).toEqual([]);
   });
 
-  it("leaves out where you board from each route when filling To", () => {
-    expect(sectionsFor(fromPicked, [route7], landmarks)).toEqual([
-      { route: "Marasbaras", landmarks: [nia, savemore] },
-    ]);
+  it("treats spaces alone as nothing typed", () => {
+    expect(matchesFor({ ...initialState, query: "  " }, landmarks)).toEqual([]);
   });
 
-  it("lists only the matches, with no route, while typing", () => {
+  it("lists the landmarks matching what's typed", () => {
     const typed = { ...initialState, query: "sav" };
-    expect(sectionsFor(typed, [route7], landmarks)).toEqual([
-      { landmarks: [savemore] },
-    ]);
+    expect(matchesFor(typed, landmarks)).toEqual([savemore]);
   });
 
   it("never offers where you board as where you're going", () => {
     const typed = { ...fromPicked, query: "rob" };
-    expect(sectionsFor(typed, [route7], landmarks)).toEqual([
-      { landmarks: [] },
-    ]);
-  });
-
-  it("treats spaces alone as nothing typed", () => {
-    const spaces = { ...initialState, query: "  " };
-    expect(sectionsFor(spaces, [route7], landmarks)[0]?.route).toBe(
-      "Marasbaras",
-    );
+    expect(matchesFor(typed, landmarks)).toEqual([]);
   });
 });
 

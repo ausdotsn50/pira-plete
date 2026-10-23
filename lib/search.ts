@@ -13,9 +13,11 @@ export type Landmark = {
   aliases?: readonly string[];
   /** Where it is pinned on the map; missing while it isn't pinned yet. */
   pin?: LatLng;
+  /** The names of the routes it's on, in LPTRP order: the result's second line. */
+  routes?: readonly string[];
 };
 
-/** One route's landmarks, listed under its name before the commuter types. */
+/** One route's landmarks, in route order. */
 export type RouteLandmarks = {
   lptrpNo: number;
   name: string;
@@ -47,6 +49,7 @@ export function landmarksByRoute(
         name: place.name,
         aliases: place.names_seen,
         pin: place.coords && { lat: place.coords.lat, lng: place.coords.lng },
+        routes: [route.name],
       });
     }
     return {
@@ -57,12 +60,24 @@ export function landmarksByRoute(
   });
 }
 
-/** Every landmark once, in the order the routes list them. */
+/**
+ * Every landmark once, in the order the routes list them. A place on more
+ * than one route keeps the first route's position and lists every route.
+ */
 export function uniqueLandmarks(routes: readonly RouteLandmarks[]): Landmark[] {
   const landmarks = new Map<string, Landmark>();
   for (const route of routes) {
     for (const landmark of route.landmarks) {
-      if (!landmarks.has(landmark.id)) landmarks.set(landmark.id, landmark);
+      const seen = landmarks.get(landmark.id);
+      landmarks.set(
+        landmark.id,
+        seen
+          ? {
+              ...seen,
+              routes: [...(seen.routes ?? []), ...(landmark.routes ?? [])],
+            }
+          : landmark,
+      );
     }
   }
   return [...landmarks.values()];
@@ -91,8 +106,9 @@ export function foldForSearch(text: string): string {
 }
 
 /**
- * The landmarks whose name or other names contain what was typed, anywhere,
- * in the order given. Typing nothing keeps them all.
+ * The landmarks whose name or other names contain what was typed. Those
+ * with a name that starts with it come first; otherwise they keep the order
+ * given. Typing nothing keeps them all.
  */
 export function filterLandmarks(
   landmarks: readonly Landmark[],
@@ -100,11 +116,19 @@ export function filterLandmarks(
 ): readonly Landmark[] {
   const wanted = foldForSearch(query);
   if (!wanted) return landmarks;
-  return landmarks.filter((landmark) =>
-    [landmark.name, ...(landmark.aliases ?? [])].some((name) =>
-      foldForSearch(name).includes(wanted),
-    ),
-  );
+  const startsWith: Landmark[] = [];
+  const contains: Landmark[] = [];
+  for (const landmark of landmarks) {
+    const names = [landmark.name, ...(landmark.aliases ?? [])].map(
+      foldForSearch,
+    );
+    if (names.some((name) => name.startsWith(wanted))) {
+      startsWith.push(landmark);
+    } else if (names.some((name) => name.includes(wanted))) {
+      contains.push(landmark);
+    }
+  }
+  return [...startsWith, ...contains];
 }
 
 /** The nearest pinned landmark within 400 m of a position, if there is one. */

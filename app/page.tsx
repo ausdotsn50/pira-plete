@@ -1,10 +1,9 @@
 import { AppHeader } from "@/components/AppHeader";
 import { FromToMarker } from "@/components/FromToMarker";
 import { Icon } from "@/components/Icon";
-import { SearchFooter } from "@/components/SearchFooter";
 import { TripSearch } from "@/components/TripSearch";
 import { routeRepository } from "@/lib/data";
-import { landmarksByRoute } from "@/lib/search";
+import { searchLandmarks } from "@/lib/search";
 
 // Local development and Vercel previews also list routes that aren't complete
 // yet, so screens can be built before every part of a route is in.
@@ -22,13 +21,14 @@ export default function SearchPage() {
       <main className="flex min-h-0 flex-1 flex-col">
         <h1 className="sr-only">Trip search</h1>
         <TripSearch
-          routes={landmarksByRoute(routeRepository, routes)}
+          landmarks={searchLandmarks(routeRepository, routes)}
           marker={<FromToMarker length={35} />}
           locateIcon={<Icon name="locate-outline" tone="civic" />}
+          mapIcon={<Icon name="map-outline" tone="civic" />}
+          pinIcon={<Icon name="location-outline" tone="kerb" />}
           clearIcon={<Icon name="close-circle" tone="kerb" />}
         />
       </main>
-      <SearchFooter />
     </div>
   );
 }

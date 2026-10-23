@@ -3,24 +3,24 @@
 // The endpoint picker (UC01): the one interactive island on the search
 // screen. It gets plain data and server-rendered pieces (the marker, the
 // icons) from the page, so no icon markup ships to the browser.
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useReducer, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import {
   LOCATION_RADIUS_KM,
   nearestLandmark,
-  uniqueLandmarks,
   type Landmark,
-  type RouteLandmarks,
 } from "@/lib/search";
 
 import { ButtonLink } from "./Button";
 import { cx } from "./cx";
 import { EndpointCard } from "./EndpointCard";
 import { LandmarkList } from "./LandmarkList";
+import { ROW, ROW_ICON, ROW_INDENT, ROW_TEXT } from "./search-row";
 import {
   initialState,
-  sectionsFor,
+  matchesFor,
   tripHref,
   tripSearchReducer,
   type LocationStatus,
@@ -32,8 +32,8 @@ const LIST_ID = "landmark-list";
 const LOCATION_MESSAGE: Record<LocationStatus, string> = {
   idle: "",
   locating: "",
-  notNear: `No landmark within ${LOCATION_RADIUS_KM * 1000} m of you. Pick where you board from the list.`,
-  failed: "Couldn’t get your location. Pick where you board from the list.",
+  notNear: `No landmark within ${LOCATION_RADIUS_KM * 1000} m of you. Type where you board instead.`,
+  failed: "Couldn’t get your location. Type where you board instead.",
 };
 
 // What a screen reader hears as the list narrows while typing.
@@ -45,20 +45,26 @@ const matchMessage = (count: number, query: string) =>
       : `${count} landmarks match.`;
 
 type TripSearchProps = {
-  /** Each shown route's landmarks, in route order. Empty while no route is shown. */
-  routes: readonly RouteLandmarks[];
+  /** Every landmark on the shown routes, once each. Empty while no route is shown. */
+  landmarks: readonly Landmark[];
   /** The FromToMarker, rendered on the server. */
   marker: ReactNode;
   /** The locate-outline icon in civic, rendered on the server. */
   locateIcon: ReactNode;
+  /** The map-outline icon in civic, for "Pick on map", rendered on the server. */
+  mapIcon: ReactNode;
+  /** The location-outline pin before each result, rendered on the server. */
+  pinIcon: ReactNode;
   /** The close-circle icon for the × in the fields, rendered on the server. */
   clearIcon: ReactNode;
 };
 
 export function TripSearch({
-  routes,
+  landmarks,
   marker,
   locateIcon,
+  mapIcon,
+  pinIcon,
   clearIcon,
 }: TripSearchProps) {
   const router = useRouter();
@@ -66,14 +72,8 @@ export function TripSearch({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const landmarks = uniqueLandmarks(routes);
   const typing = state.query.trim() !== "";
-  // An empty listbox isn't allowed, so a route with nothing left isn't shown.
-  const sections = sectionsFor(state, routes, landmarks).filter(
-    (section) => section.landmarks.length > 0,
-  );
-  const firstMatch = typing ? sections[0]?.landmarks[0] : undefined;
-  const matchCount = typing ? (sections[0]?.landmarks.length ?? 0) : 0;
+  const matches = matchesFor(state, landmarks);
   const question =
     state.active === "from" ? "Where do you board?" : "Where are you going?";
 
@@ -96,9 +96,9 @@ export function TripSearch({
       if (!option) return;
       event.preventDefault();
       option.focus();
-    } else if (event.key === "Enter" && firstMatch) {
+    } else if (event.key === "Enter" && matches[0]) {
       event.preventDefault();
-      pick(firstMatch);
+      pick(matches[0]);
     } else if (event.key === "Escape" && state.query) {
       event.preventDefault();
       dispatch({ type: "clearQuery" });
@@ -134,6 +134,28 @@ export function TripSearch({
     state.active === "from" && landmarks.some((landmark) => landmark.pin);
   const locating = state.location === "locating";
 
+  // Always one tap away before typing, and again when nothing matches.
+  const pickOnMap = (
+    <Link
+      href="/pick-on-map"
+      className={cx(ROW, "action min-h-control-lg text-civic")}
+    >
+      <span aria-hidden="true" className={ROW_ICON}>
+        {mapIcon}
+      </span>
+      <span className={ROW_TEXT}>Pick on map</span>
+    </Link>
+  );
+
+  // Quiet, at the end of the results: for a place the search didn't find.
+  const landmarkMissing = (
+    <div className={cx(ROW_INDENT, "pt-1")}>
+      <ButtonLink href="/landmark-missing" variant="text">
+        Landmark missing?
+      </ButtonLink>
+    </div>
+  );
+
   return (
     <>
       <EndpointCard
@@ -159,61 +181,81 @@ export function TripSearch({
       <div
         ref={listRef}
         id={LIST_ID}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-2"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4"
       >
         {landmarks.length === 0 ? (
           <p className="body pt-6 text-kerb">No routes yet.</p>
         ) : (
           <>
-            {showLocation && (
+            {/* Always there, so screen readers notice when it changes. */}
+            <p role="status" className="sr-only">
+              {typing ? matchMessage(matches.length, state.query.trim()) : ""}
+            </p>
+            {!typing && (
               <>
-                <button
-                  type="button"
-                  onClick={findMyLocation}
-                  disabled={locating}
-                  className="flex min-h-control-lg cursor-pointer items-center gap-3 border-b border-divider px-0.5 text-left text-[16px] font-bold text-civic disabled:cursor-default"
-                >
-                  {locateIcon}
-                  {locating ? "Finding your location…" : "Use my location"}
-                </button>
-                <p
-                  role="status"
-                  className={cx(
-                    "small text-kerb",
-                    state.location !== "idle" && !locating && "pt-2",
-                  )}
-                >
-                  {LOCATION_MESSAGE[state.location]}
+                {showLocation && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={findMyLocation}
+                      disabled={locating}
+                      className={cx(
+                        ROW,
+                        "action min-h-control-lg text-civic disabled:cursor-default",
+                      )}
+                    >
+                      <span aria-hidden="true" className={ROW_ICON}>
+                        {locateIcon}
+                      </span>
+                      <span className={ROW_TEXT}>
+                        {locating
+                          ? "Finding your location…"
+                          : "Use my location"}
+                      </span>
+                    </button>
+                    <p
+                      role="status"
+                      className={cx(
+                        ROW_INDENT,
+                        "small text-kerb",
+                        state.location !== "idle" && !locating && "pt-2",
+                      )}
+                    >
+                      {LOCATION_MESSAGE[state.location]}
+                    </p>
+                  </>
+                )}
+                {pickOnMap}
+                <p className={cx(ROW_INDENT, "small pt-3 text-kerb")}>
+                  Type the name of a landmark.
                 </p>
               </>
             )}
-            {/* Always there, so screen readers notice when it changes. */}
-            <p role="status" className="sr-only">
-              {typing ? matchMessage(matchCount, state.query.trim()) : ""}
-            </p>
-            {sections.map((section, index) => (
-              <LandmarkList
-                // A new list for each field: focus starts again at the top.
-                key={`${state.active} ${section.route ?? "matches"}`}
-                label={question}
-                heading={section.route && `${section.route}, in route order`}
-                landmarks={section.landmarks}
-                selectedId={
-                  state.active === "from" ? state.from?.id : undefined
-                }
-                onPick={pick}
-                onLeaveTop={index === 0 ? focusInput : undefined}
-              />
-            ))}
-            {typing && matchCount === 0 && (
-              <div className="flex flex-col items-start gap-1 pt-4">
-                <p className="body text-kerb">
+            {matches.length > 0 && (
+              <>
+                <LandmarkList
+                  // A new list for each field: focus starts again at the top.
+                  key={state.active}
+                  label={question}
+                  landmarks={matches}
+                  icon={pinIcon}
+                  selectedId={
+                    state.active === "from" ? state.from?.id : undefined
+                  }
+                  onPick={pick}
+                  onLeaveTop={focusInput}
+                />
+                {landmarkMissing}
+              </>
+            )}
+            {typing && matches.length === 0 && (
+              <>
+                <p className={cx(ROW_INDENT, "body pt-4 pb-2 text-kerb")}>
                   {matchMessage(0, state.query.trim())}
                 </p>
-                <ButtonLink href="/landmark-missing" variant="text">
-                  Landmark missing?
-                </ButtonLink>
-              </div>
+                {pickOnMap}
+                {landmarkMissing}
+              </>
             )}
           </>
         )}

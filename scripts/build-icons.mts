@@ -30,6 +30,7 @@ const ICONS_IN_USE = [
   "checkmark-circle",
   "cash-outline",
   "close-circle",
+  "map-outline",
 ];
 
 const VERSION = "8.1.0";

@@ -1,10 +1,6 @@
 // What the trip search picker remembers, and how it changes. No React here,
 // so it can be tested on its own; TripSearch.tsx wires it to the screen.
-import {
-  filterLandmarks,
-  type Landmark,
-  type RouteLandmarks,
-} from "@/lib/search";
+import { filterLandmarks, type Landmark } from "@/lib/search";
 
 /** The field the landmark list is filling. */
 export type Field = "from" | "to";
@@ -113,32 +109,17 @@ export function listFor(
     : landmarks;
 }
 
-/** A part of the list: one route's landmarks, or every match while typing. */
-export type ListSection = {
-  /** The route the landmarks are on; none for the matches while typing. */
-  route?: string;
-  landmarks: readonly Landmark[];
-};
-
 /**
- * What the list shows. Before typing: each route's landmarks under its name,
- * in route order. While typing: one list of the landmarks that match, from
- * every route, each once.
+ * What the list shows: the landmarks matching what's typed, from every
+ * route, each once. Nothing before typing: the list is search results, not a
+ * catalogue of every stop (browsing a route's stops belongs on its page).
  */
-export function sectionsFor(
+export function matchesFor(
   state: TripSearchState,
-  routes: readonly RouteLandmarks[],
   landmarks: readonly Landmark[],
-): ListSection[] {
-  if (!state.query.trim()) {
-    return routes.map((route) => ({
-      route: route.name,
-      landmarks: listFor(state, route.landmarks),
-    }));
-  }
-  return [
-    { landmarks: filterLandmarks(listFor(state, landmarks), state.query) },
-  ];
+): readonly Landmark[] {
+  if (!state.query.trim()) return [];
+  return filterLandmarks(listFor(state, landmarks), state.query);
 }
 
 /** Where picking the destination goes: the trip options for the pair. */

@@ -59,6 +59,12 @@ describe("searchLandmarks", () => {
     expect(landmarks.find((l) => l.id === "mikyu-mart")?.pin).toBeUndefined();
   });
 
+  it("carries the route it's on, for the result's second line", () => {
+    expect(
+      landmarks.every((l) => l.routes?.join() === "Tacloban City – Marasbaras"),
+    ).toBe(true);
+  });
+
   it("carries the other names commuters use", () => {
     expect(landmarks.find((l) => l.id === "robinsons-south")?.aliases).toEqual([
       "Robinsons South",
@@ -82,15 +88,28 @@ describe("landmarksByRoute", () => {
 });
 
 describe("uniqueLandmarks", () => {
-  it("lists a place on two routes once, where the first route has it", () => {
-    const nia = { id: "nia", name: "NIA" };
-    const savemore = { id: "savemore", name: "Savemore" };
-    const sagkahan = { id: "sagkahan", name: "Sagkahan" };
+  it("lists a place on two routes once, where the first route has it, with both routes", () => {
+    const nia = { id: "nia", name: "NIA", routes: ["Marasbaras"] };
+    const savemore7 = {
+      id: "savemore",
+      name: "Savemore",
+      routes: ["Marasbaras"],
+    };
+    const savemore11 = {
+      id: "savemore",
+      name: "Savemore",
+      routes: ["Tagpuro"],
+    };
+    const sagkahan = { id: "sagkahan", name: "Sagkahan", routes: ["Tagpuro"] };
     const twoRoutes: RouteLandmarks[] = [
-      { lptrpNo: 7, name: "Marasbaras", landmarks: [nia, savemore] },
-      { lptrpNo: 11, name: "Tagpuro", landmarks: [sagkahan, savemore] },
+      { lptrpNo: 7, name: "Marasbaras", landmarks: [nia, savemore7] },
+      { lptrpNo: 11, name: "Tagpuro", landmarks: [sagkahan, savemore11] },
     ];
-    expect(uniqueLandmarks(twoRoutes)).toEqual([nia, savemore, sagkahan]);
+    expect(uniqueLandmarks(twoRoutes)).toEqual([
+      nia,
+      { ...savemore7, routes: ["Marasbaras", "Tagpuro"] },
+      sagkahan,
+    ]);
   });
 });
 
@@ -131,6 +150,17 @@ describe("filterLandmarks", () => {
 
   it("finds a name anywhere in it, not only at the start", () => {
     expect(names("church")).toEqual(["Redemptorist Church", "Sto Niño Church"]);
+  });
+
+  it("puts names that start with what's typed first, then route order", () => {
+    expect(names("s")).toEqual([
+      "Sto Niño Church",
+      "Savemore",
+      "Robinsons",
+      "AEP Signshop",
+      "Redemptorist Church",
+      "Corner Sto Niño St",
+    ]);
   });
 
   it("finds a landmark by another name commuters use", () => {

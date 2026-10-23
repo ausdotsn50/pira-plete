@@ -30,6 +30,29 @@ const CLEAR_FROM = 'aria-label="Clear where you board"';
 const CLEAR_TO = 'aria-label="Clear where you’re going"';
 
 describe("EndpointCard", () => {
+  it("sits on white under a rule, with no card around it", () => {
+    const markup = card({});
+    expect(markup).toMatch(/^<div class="[^"]*border-b border-line bg-surface/);
+    expect(markup).not.toContain("rounded-card");
+  });
+
+  it("gives every field the same 1.5px border: civic on the active one", () => {
+    const markup = card({ active: "to", from: "Robinsons" });
+    const fields = [
+      ...markup.matchAll(
+        /rounded-field border-\(length:--border-mid\) ([^"]+)"/g,
+      ),
+    ].map((match) => match[1]);
+    expect(fields).toEqual([
+      "border-line bg-surface",
+      "border-civic bg-surface",
+    ]);
+  });
+
+  it("greys out To while there's nowhere to board", () => {
+    expect(card({})).toContain("border-shoulder bg-shoulder");
+  });
+
   it("has no × on an empty field", () => {
     const markup = card({});
     expect(markup).not.toContain(CLEAR_FROM);

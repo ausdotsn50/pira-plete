@@ -19,7 +19,7 @@ type ErrorProps = {
 export default function PageError({ retry }: ErrorProps) {
   return (
     <div className="mx-auto flex w-full max-w-screen flex-col">
-      <AppHeader overlap={false} />
+      <AppHeader />
       <main className="px-5 pt-4">
         <ErrorPanel
           icon={

@@ -8,7 +8,6 @@ import { ErrorPanel } from "./ErrorPanel";
 import { FromToMarker } from "./FromToMarker";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
-import { SearchFooter } from "./SearchFooter";
 
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
 
@@ -24,16 +23,10 @@ describe("Logo", () => {
 });
 
 describe("AppHeader", () => {
-  it("is the civic band with the logo, leaving room for the card to overlap", () => {
+  it("is a slim civic band with the logo", () => {
     const markup = html(<AppHeader />);
-    expect(markup).toMatch(
-      /^<header class="on-civic [^"]*bg-civic[^"]*pb-14\.5"/,
-    );
+    expect(markup).toMatch(/^<header class="on-civic [^"]*bg-civic[^"]*py-3/);
     expect(markup).toContain("Pira Plete");
-  });
-
-  it("is a plain band without the overlap", () => {
-    expect(html(<AppHeader overlap={false} />)).toMatch(/pb-4\.5"/);
   });
 });
 
@@ -102,15 +95,5 @@ describe("ErrorPanel", () => {
 
   it("has no button when there's no action", () => {
     expect(html(<ErrorPanel />)).not.toContain("<button");
-  });
-});
-
-describe("SearchFooter", () => {
-  it("links to the two placeholder pages", () => {
-    const markup = html(<SearchFooter />);
-    expect(markup).toMatch(/href="\/pick-on-map"[\s\S]*Pick on map/);
-    expect(markup).toMatch(
-      /href="\/landmark-missing"[\s\S]*Landmark missing\?/,
-    );
   });
 });
