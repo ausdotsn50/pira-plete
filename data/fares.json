@@ -1,1 +1,540 @@
-[]
+[
+  {
+    "id": "trad-2023-10-08",
+    "vehicle_class": "traditional_puj",
+    "effective_from": "2023-10-08",
+    "source": "Transcribed from the 'OLD FARE RATE' columns of the LTFRB PUJ General Fare Guide effective 2026-09-28.",
+    "table_origin": "transcribed",
+    "base_km": 4,
+    "rounding_step": 25,
+    "regular": {
+      "base": 1300,
+      "per_km": 180
+    },
+    "discounted": {
+      "base": 1040,
+      "per_km": 144
+    },
+    "table": [
+      {
+        "km": 1,
+        "regular": 1300,
+        "discounted": 1050
+      },
+      {
+        "km": 2,
+        "regular": 1300,
+        "discounted": 1050
+      },
+      {
+        "km": 3,
+        "regular": 1300,
+        "discounted": 1050
+      },
+      {
+        "km": 4,
+        "regular": 1300,
+        "discounted": 1050
+      },
+      {
+        "km": 5,
+        "regular": 1475,
+        "discounted": 1175
+      },
+      {
+        "km": 6,
+        "regular": 1650,
+        "discounted": 1325
+      },
+      {
+        "km": 7,
+        "regular": 1850,
+        "discounted": 1475
+      },
+      {
+        "km": 8,
+        "regular": 2025,
+        "discounted": 1625
+      },
+      {
+        "km": 9,
+        "regular": 2200,
+        "discounted": 1750
+      },
+      {
+        "km": 10,
+        "regular": 2375,
+        "discounted": 1900
+      },
+      {
+        "km": 11,
+        "regular": 2550,
+        "discounted": 2050
+      },
+      {
+        "km": 12,
+        "regular": 2750,
+        "discounted": 2200
+      },
+      {
+        "km": 13,
+        "regular": 2925,
+        "discounted": 2325
+      },
+      {
+        "km": 14,
+        "regular": 3100,
+        "discounted": 2475
+      },
+      {
+        "km": 15,
+        "regular": 3275,
+        "discounted": 2625
+      },
+      {
+        "km": 16,
+        "regular": 3450,
+        "discounted": 2775
+      },
+      {
+        "km": 17,
+        "regular": 3650,
+        "discounted": 2900
+      },
+      {
+        "km": 18,
+        "regular": 3825,
+        "discounted": 3050
+      },
+      {
+        "km": 19,
+        "regular": 4000,
+        "discounted": 3200
+      },
+      {
+        "km": 20,
+        "regular": 4175,
+        "discounted": 3350
+      },
+      {
+        "km": 21,
+        "regular": 4350,
+        "discounted": 3500
+      },
+      {
+        "km": 22,
+        "regular": 4550,
+        "discounted": 3625
+      },
+      {
+        "km": 23,
+        "regular": 4725,
+        "discounted": 3775
+      },
+      {
+        "km": 24,
+        "regular": 4900,
+        "discounted": 3925
+      },
+      {
+        "km": 25,
+        "regular": 5075,
+        "discounted": 4075
+      },
+      {
+        "km": 26,
+        "regular": 5250,
+        "discounted": 4200
+      },
+      {
+        "km": 27,
+        "regular": 5450,
+        "discounted": 4350
+      },
+      {
+        "km": 28,
+        "regular": 5625,
+        "discounted": 4500
+      },
+      {
+        "km": 29,
+        "regular": 5800,
+        "discounted": 4650
+      },
+      {
+        "km": 30,
+        "regular": 5975,
+        "discounted": 4775
+      },
+      {
+        "km": 31,
+        "regular": 6150,
+        "discounted": 4925
+      },
+      {
+        "km": 32,
+        "regular": 6350,
+        "discounted": 5075
+      },
+      {
+        "km": 33,
+        "regular": 6525,
+        "discounted": 5225
+      },
+      {
+        "km": 34,
+        "regular": 6700,
+        "discounted": 5350
+      },
+      {
+        "km": 35,
+        "regular": 6875,
+        "discounted": 5500
+      },
+      {
+        "km": 36,
+        "regular": 7050,
+        "discounted": 5650
+      },
+      {
+        "km": 37,
+        "regular": 7250,
+        "discounted": 5800
+      },
+      {
+        "km": 38,
+        "regular": 7425,
+        "discounted": 5925
+      },
+      {
+        "km": 39,
+        "regular": 7600,
+        "discounted": 6075
+      },
+      {
+        "km": 40,
+        "regular": 7775,
+        "discounted": 6225
+      },
+      {
+        "km": 41,
+        "regular": 7950,
+        "discounted": 6375
+      },
+      {
+        "km": 42,
+        "regular": 8150,
+        "discounted": 6500
+      },
+      {
+        "km": 43,
+        "regular": 8325,
+        "discounted": 6650
+      },
+      {
+        "km": 44,
+        "regular": 8500,
+        "discounted": 6800
+      },
+      {
+        "km": 45,
+        "regular": 8675,
+        "discounted": 6950
+      },
+      {
+        "km": 46,
+        "regular": 8850,
+        "discounted": 7100
+      },
+      {
+        "km": 47,
+        "regular": 9050,
+        "discounted": 7225
+      },
+      {
+        "km": 48,
+        "regular": 9225,
+        "discounted": 7375
+      },
+      {
+        "km": 49,
+        "regular": 9400,
+        "discounted": 7525
+      },
+      {
+        "km": 50,
+        "regular": 9575,
+        "discounted": 7675
+      }
+    ]
+  },
+  {
+    "id": "trad-2026-09-28",
+    "vehicle_class": "traditional_puj",
+    "effective_from": "2026-09-28",
+    "source": "Transcribed from the 'NEW FARE RATE' columns of the LTFRB PUJ General Fare Guide effective 2026-09-28. Formula reproduces all 50 rows.",
+    "table_origin": "transcribed",
+    "base_km": 4,
+    "rounding_step": 25,
+    "regular": {
+      "base": 1400,
+      "per_km": 200
+    },
+    "discounted": {
+      "base": 1120,
+      "per_km": 160
+    },
+    "table": [
+      {
+        "km": 1,
+        "regular": 1400,
+        "discounted": 1125
+      },
+      {
+        "km": 2,
+        "regular": 1400,
+        "discounted": 1125
+      },
+      {
+        "km": 3,
+        "regular": 1400,
+        "discounted": 1125
+      },
+      {
+        "km": 4,
+        "regular": 1400,
+        "discounted": 1125
+      },
+      {
+        "km": 5,
+        "regular": 1600,
+        "discounted": 1275
+      },
+      {
+        "km": 6,
+        "regular": 1800,
+        "discounted": 1450
+      },
+      {
+        "km": 7,
+        "regular": 2000,
+        "discounted": 1600
+      },
+      {
+        "km": 8,
+        "regular": 2200,
+        "discounted": 1750
+      },
+      {
+        "km": 9,
+        "regular": 2400,
+        "discounted": 1925
+      },
+      {
+        "km": 10,
+        "regular": 2600,
+        "discounted": 2075
+      },
+      {
+        "km": 11,
+        "regular": 2800,
+        "discounted": 2250
+      },
+      {
+        "km": 12,
+        "regular": 3000,
+        "discounted": 2400
+      },
+      {
+        "km": 13,
+        "regular": 3200,
+        "discounted": 2550
+      },
+      {
+        "km": 14,
+        "regular": 3400,
+        "discounted": 2725
+      },
+      {
+        "km": 15,
+        "regular": 3600,
+        "discounted": 2875
+      },
+      {
+        "km": 16,
+        "regular": 3800,
+        "discounted": 3050
+      },
+      {
+        "km": 17,
+        "regular": 4000,
+        "discounted": 3200
+      },
+      {
+        "km": 18,
+        "regular": 4200,
+        "discounted": 3350
+      },
+      {
+        "km": 19,
+        "regular": 4400,
+        "discounted": 3525
+      },
+      {
+        "km": 20,
+        "regular": 4600,
+        "discounted": 3675
+      },
+      {
+        "km": 21,
+        "regular": 4800,
+        "discounted": 3850
+      },
+      {
+        "km": 22,
+        "regular": 5000,
+        "discounted": 4000
+      },
+      {
+        "km": 23,
+        "regular": 5200,
+        "discounted": 4150
+      },
+      {
+        "km": 24,
+        "regular": 5400,
+        "discounted": 4325
+      },
+      {
+        "km": 25,
+        "regular": 5600,
+        "discounted": 4475
+      },
+      {
+        "km": 26,
+        "regular": 5800,
+        "discounted": 4650
+      },
+      {
+        "km": 27,
+        "regular": 6000,
+        "discounted": 4800
+      },
+      {
+        "km": 28,
+        "regular": 6200,
+        "discounted": 4950
+      },
+      {
+        "km": 29,
+        "regular": 6400,
+        "discounted": 5125
+      },
+      {
+        "km": 30,
+        "regular": 6600,
+        "discounted": 5275
+      },
+      {
+        "km": 31,
+        "regular": 6800,
+        "discounted": 5450
+      },
+      {
+        "km": 32,
+        "regular": 7000,
+        "discounted": 5600
+      },
+      {
+        "km": 33,
+        "regular": 7200,
+        "discounted": 5750
+      },
+      {
+        "km": 34,
+        "regular": 7400,
+        "discounted": 5925
+      },
+      {
+        "km": 35,
+        "regular": 7600,
+        "discounted": 6075
+      },
+      {
+        "km": 36,
+        "regular": 7800,
+        "discounted": 6250
+      },
+      {
+        "km": 37,
+        "regular": 8000,
+        "discounted": 6400
+      },
+      {
+        "km": 38,
+        "regular": 8200,
+        "discounted": 6550
+      },
+      {
+        "km": 39,
+        "regular": 8400,
+        "discounted": 6725
+      },
+      {
+        "km": 40,
+        "regular": 8600,
+        "discounted": 6875
+      },
+      {
+        "km": 41,
+        "regular": 8800,
+        "discounted": 7050
+      },
+      {
+        "km": 42,
+        "regular": 9000,
+        "discounted": 7200
+      },
+      {
+        "km": 43,
+        "regular": 9200,
+        "discounted": 7350
+      },
+      {
+        "km": 44,
+        "regular": 9400,
+        "discounted": 7525
+      },
+      {
+        "km": 45,
+        "regular": 9600,
+        "discounted": 7675
+      },
+      {
+        "km": 46,
+        "regular": 9800,
+        "discounted": 7850
+      },
+      {
+        "km": 47,
+        "regular": 10000,
+        "discounted": 8000
+      },
+      {
+        "km": 48,
+        "regular": 10200,
+        "discounted": 8150
+      },
+      {
+        "km": 49,
+        "regular": 10400,
+        "discounted": 8325
+      },
+      {
+        "km": 50,
+        "regular": 10600,
+        "discounted": 8475
+      }
+    ]
+  }
+]
