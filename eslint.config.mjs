@@ -3,6 +3,28 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
+// Only lib/data.ts reads data/, through the file system.
+const DATA_MESSAGE = "Read route data through routeRepository in lib/data.ts.";
+const readingData = {
+  paths: ["fs", "node:fs", "fs/promises", "node:fs/promises"].map((name) => ({
+    name,
+    message: DATA_MESSAGE,
+  })),
+  patterns: [{ group: ["@/data/*", "**/data/*"], message: DATA_MESSAGE }],
+};
+
+// lib/ must run under plain Node, without React or Next.
+const FRAMEWORK_MESSAGE = "lib/ is framework-free: no React or Next imports.";
+const frameworks = {
+  paths: ["react", "react-dom", "next"].map((name) => ({
+    name,
+    message: FRAMEWORK_MESSAGE,
+  })),
+  patterns: [
+    { group: ["react/*", "react-dom/*", "next/*"], message: FRAMEWORK_MESSAGE },
+  ],
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -31,6 +53,29 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unsafe-member-access": "error",
       "@typescript-eslint/no-unsafe-return": "error",
     },
+  },
+  // One no-restricted-imports per file: a later block replaces an earlier
+  // one instead of adding to it, so each block lists everything it bans.
+  {
+    files: ["app/**", "components/**"],
+    rules: { "no-restricted-imports": ["error", readingData] },
+  },
+  {
+    files: ["lib/**"],
+    ignores: ["lib/data.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [...readingData.paths, ...frameworks.paths],
+          patterns: [...readingData.patterns, ...frameworks.patterns],
+        },
+      ],
+    },
+  },
+  {
+    files: ["lib/data.ts"],
+    rules: { "no-restricted-imports": ["error", frameworks] },
   },
   // Last, so it turns off any formatting rules that would fight Prettier.
   prettier,

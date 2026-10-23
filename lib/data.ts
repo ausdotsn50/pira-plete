@@ -1,0 +1,41 @@
+// The only module that reads data/. Every file is read and checked when this
+// module is first imported, so `next build` fails on malformed data instead
+// of shipping it. Everything else reads routes through routeRepository.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { DATA_FILES, DataError, parseDataset } from "./dataset";
+import { createRouteRepository, type RouteRepository } from "./repository";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+
+function readJson(file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path.join(DATA_DIR, file), "utf8"));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new DataError([`${file}: ${reason}`]);
+  }
+}
+
+// Every line file, by name. Hidden files such as .gitkeep are skipped;
+// parseDataset reports any other file not named <lptrp_no>.geojson.
+function readLines(): Record<string, unknown> {
+  const names = readdirSync(path.join(DATA_DIR, DATA_FILES.lines)).filter(
+    (name) => !name.startsWith("."),
+  );
+  return Object.fromEntries(
+    names.map((name) => [name, readJson(`${DATA_FILES.lines}/${name}`)]),
+  );
+}
+
+/** Route data from data/, checked when this module loads. */
+export const routeRepository: RouteRepository = createRouteRepository(
+  parseDataset({
+    routes: readJson(DATA_FILES.routes),
+    places: readJson(DATA_FILES.places),
+    routeStops: readJson(DATA_FILES.routeStops),
+    fares: readJson(DATA_FILES.fares),
+    lines: readLines(),
+  }),
+);
