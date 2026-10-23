@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+
+import type { Landmark } from "@/lib/search";
+
+import {
+  initialState,
+  listFor,
+  moveIndex,
+  tripHref,
+  tripSearchReducer,
+  type TripSearchState,
+} from "./trip-search-state";
+
+const nia: Landmark = { id: "nia", name: "NIA" };
+const robinsons: Landmark = { id: "robinsons-south", name: "Robinsons" };
+const savemore: Landmark = { id: "savemore", name: "Savemore" };
+const landmarks = [nia, robinsons, savemore];
+
+const fromPicked = tripSearchReducer(initialState, {
+  type: "pickFrom",
+  landmark: robinsons,
+});
+
+describe("tripSearchReducer", () => {
+  it("opens with From active, empty, and focus left alone", () => {
+    expect(initialState).toEqual({
+      active: "from",
+      fromNear: false,
+      focusList: false,
+    });
+  });
+
+  it("moves on to To after picking where you board", () => {
+    expect(fromPicked).toEqual({
+      active: "to",
+      from: robinsons,
+      fromNear: false,
+      focusList: true,
+    });
+  });
+
+  it("marks From as your location when it came from Use my location", () => {
+    const located = tripSearchReducer(initialState, {
+      type: "located",
+      landmark: nia,
+    });
+    expect(located).toMatchObject({ active: "to", from: nia, fromNear: true });
+  });
+
+  it("goes back to From, keeping what was picked", () => {
+    expect(tripSearchReducer(fromPicked, { type: "focusFrom" })).toMatchObject({
+      active: "from",
+      from: robinsons,
+    });
+  });
+
+  it("won't open To before there's somewhere to board", () => {
+    expect(tripSearchReducer(initialState, { type: "focusTo" })).toBe(
+      initialState,
+    );
+  });
+});
+
+describe("listFor", () => {
+  it("offers every landmark for From", () => {
+    expect(listFor(initialState, landmarks)).toEqual(landmarks);
+  });
+
+  it("leaves out where you board when filling To", () => {
+    expect(listFor(fromPicked, landmarks)).toEqual([nia, savemore]);
+  });
+
+  it("offers every landmark again when you go back to From", () => {
+    const back: TripSearchState = { ...fromPicked, active: "from" };
+    expect(listFor(back, landmarks)).toEqual(landmarks);
+  });
+});
+
+describe("tripHref", () => {
+  it("is the trip options page for the pair", () => {
+    expect(tripHref(robinsons, savemore)).toBe(
+      "/trip/robinsons-south/savemore",
+    );
+  });
+});
+
+describe("moveIndex", () => {
+  it("moves down and up one option", () => {
+    expect(moveIndex("ArrowDown", 2, 9)).toBe(3);
+    expect(moveIndex("ArrowUp", 2, 9)).toBe(1);
+  });
+
+  it("stops at the first and last option", () => {
+    expect(moveIndex("ArrowDown", 8, 9)).toBe(8);
+    expect(moveIndex("ArrowUp", 0, 9)).toBe(0);
+  });
+
+  it("jumps to the ends with Home and End", () => {
+    expect(moveIndex("Home", 5, 9)).toBe(0);
+    expect(moveIndex("End", 0, 9)).toBe(8);
+  });
+
+  it("ignores other keys", () => {
+    expect(moveIndex("a", 2, 9)).toBeUndefined();
+    expect(moveIndex("Tab", 2, 9)).toBeUndefined();
+  });
+});
