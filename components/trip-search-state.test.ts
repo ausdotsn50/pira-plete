@@ -6,6 +6,7 @@ import {
   initialState,
   listFor,
   moveIndex,
+  sectionsFor,
   tripHref,
   tripSearchReducer,
   type TripSearchState,
@@ -26,7 +27,8 @@ describe("tripSearchReducer", () => {
     expect(initialState).toEqual({
       active: "from",
       fromNear: false,
-      focusList: false,
+      query: "",
+      focusField: false,
       location: "idle",
     });
   });
@@ -36,7 +38,8 @@ describe("tripSearchReducer", () => {
       active: "to",
       from: robinsons,
       fromNear: false,
-      focusList: true,
+      query: "",
+      focusField: true,
       location: "idle",
     });
   });
@@ -84,6 +87,40 @@ describe("tripSearchReducer", () => {
       initialState,
     );
   });
+
+  it("keeps what's typed, without moving focus", () => {
+    expect(
+      tripSearchReducer(initialState, { type: "type", query: "rob" }),
+    ).toEqual({ ...initialState, query: "rob" });
+  });
+
+  it("empties the field with the × or Esc, keeping the field", () => {
+    const typed = { ...fromPicked, query: "sav" };
+    expect(tripSearchReducer(typed, { type: "clearQuery" })).toEqual({
+      ...fromPicked,
+      query: "",
+    });
+  });
+
+  it("starts the typing afresh after a pick or a switch of field", () => {
+    const typed = { ...initialState, query: "rob" };
+    expect(
+      tripSearchReducer(typed, { type: "pickFrom", landmark: robinsons }).query,
+    ).toBe("");
+    const typedTo = { ...fromPicked, query: "sav" };
+    expect(tripSearchReducer(typedTo, { type: "focusFrom" }).query).toBe("");
+  });
+
+  it("goes back to the start when the × clears where you board", () => {
+    const located = tripSearchReducer(initialState, {
+      type: "located",
+      landmark: nia,
+    });
+    expect(tripSearchReducer(located, { type: "clearFrom" })).toEqual({
+      ...initialState,
+      focusField: true,
+    });
+  });
 });
 
 describe("listFor", () => {
@@ -98,6 +135,43 @@ describe("listFor", () => {
   it("offers every landmark again when you go back to From", () => {
     const back: TripSearchState = { ...fromPicked, active: "from" };
     expect(listFor(back, landmarks)).toEqual(landmarks);
+  });
+});
+
+describe("sectionsFor", () => {
+  const route7 = { lptrpNo: 7, name: "Marasbaras", landmarks };
+
+  it("lists each route's landmarks under its name before typing", () => {
+    expect(sectionsFor(initialState, [route7], landmarks)).toEqual([
+      { route: "Marasbaras", landmarks },
+    ]);
+  });
+
+  it("leaves out where you board from each route when filling To", () => {
+    expect(sectionsFor(fromPicked, [route7], landmarks)).toEqual([
+      { route: "Marasbaras", landmarks: [nia, savemore] },
+    ]);
+  });
+
+  it("lists only the matches, with no route, while typing", () => {
+    const typed = { ...initialState, query: "sav" };
+    expect(sectionsFor(typed, [route7], landmarks)).toEqual([
+      { landmarks: [savemore] },
+    ]);
+  });
+
+  it("never offers where you board as where you're going", () => {
+    const typed = { ...fromPicked, query: "rob" };
+    expect(sectionsFor(typed, [route7], landmarks)).toEqual([
+      { landmarks: [] },
+    ]);
+  });
+
+  it("treats spaces alone as nothing typed", () => {
+    const spaces = { ...initialState, query: "  " };
+    expect(sectionsFor(spaces, [route7], landmarks)[0]?.route).toBe(
+      "Marasbaras",
+    );
   });
 });
 

@@ -1,5 +1,5 @@
 // Part of the TripSearch island.
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 import { cx } from "./cx";
 import type { Field } from "./trip-search-state";
@@ -10,74 +10,150 @@ type EndpointCardProps = {
   from?: string;
   /** From came from "Use my location": it reads "Your location, near …". */
   fromNear: boolean;
+  /** What's typed in the active field. */
+  query: string;
+  /** Focus the active field when it appears (not on first load). */
+  focusField: boolean;
+  /** The active field's input, so the list can hand focus back to it. */
+  inputRef: Ref<HTMLInputElement>;
   /** The id of the landmark list the fields fill. */
   listId: string;
   /** The FromToMarker, rendered on the server. */
   marker: ReactNode;
+  /** The close-circle icon, rendered on the server. */
+  clearIcon: ReactNode;
   onFocusFrom: () => void;
   onFocusTo: () => void;
+  onType: (query: string) => void;
+  onInputKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onClearQuery: () => void;
+  onClearFrom: () => void;
 };
 
-const FIELD =
-  "flex h-control-lg w-full cursor-pointer flex-col items-start justify-center rounded-field px-3.5 text-left text-[16px] text-asphalt disabled:cursor-default";
-
-// The field the list is filling has a 2px civic border; a filled one is
-// white with a 1px line; an empty one waiting its turn sits on shoulder.
+// The field the list is filling has a 2px civic border, and a focus ring
+// around it while it has the caret; a filled one is white with a 1px line;
+// an empty one waiting its turn sits on shoulder.
 const fieldLook = (active: boolean, filled: boolean) =>
   active
-    ? "border-2 border-civic bg-surface"
+    ? "border-2 border-civic bg-surface has-[input:focus-visible]:shadow-focus"
     : filled
       ? "border border-line bg-surface"
       : "border border-shoulder bg-shoulder";
 
+const BOX = "flex h-control-lg w-full items-center rounded-field";
+
+// The ring goes on the box instead, and the browser's own clear button is
+// hidden in favour of ours.
+const INPUT =
+  "h-full min-w-0 flex-1 bg-transparent px-3.5 text-[16px] text-asphalt placeholder:text-kerb focus-visible:shadow-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
+
+const BUTTON =
+  "flex h-full min-w-0 flex-1 cursor-pointer flex-col items-start justify-center rounded-field px-3.5 text-left text-[16px] text-asphalt disabled:cursor-default";
+
+const CLEAR =
+  "flex size-tap shrink-0 cursor-pointer items-center justify-center rounded-full";
+
 /**
  * The From and To fields beside the marker, on a white card that overlaps
- * the header by 42px. The fields are buttons that open the list below; there
- * is no text input, no Swap and no Show fare button.
+ * the header by 42px. The field being filled is a search box that filters
+ * the list; the other is a button that switches to it. A × clears a field
+ * that has something in it. No Swap and no Show fare button.
  */
 export function EndpointCard({
   active,
   from,
   fromNear,
+  query,
+  focusField,
+  inputRef,
   listId,
   marker,
+  clearIcon,
   onFocusFrom,
   onFocusTo,
+  onType,
+  onInputKeyDown,
+  onClearQuery,
+  onClearFrom,
 }: EndpointCardProps) {
+  const input = (question: string) => (
+    <input
+      ref={inputRef}
+      type="search"
+      value={query}
+      placeholder={question}
+      aria-label={question}
+      aria-controls={listId}
+      aria-autocomplete="list"
+      enterKeyHint="search"
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      autoFocus={focusField}
+      onChange={(event) => onType(event.target.value)}
+      onKeyDown={onInputKeyDown}
+      className={INPUT}
+    />
+  );
+
+  const clear = (label: string, onClick: () => void) => (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={CLEAR}
+    >
+      {clearIcon}
+    </button>
+  );
+
   return (
     <div className="mx-4 -mt-10.5 flex shrink-0 gap-2.5 rounded-card border border-line bg-surface py-3.5 pr-3.5 pl-3">
       <div className="pt-4">{marker}</div>
       <div className="flex min-w-0 flex-grow flex-col gap-2">
-        <button
-          type="button"
-          aria-expanded={active === "from"}
-          aria-controls={listId}
-          onClick={onFocusFrom}
-          className={cx(FIELD, fieldLook(active === "from", !!from))}
-        >
-          <span className="sr-only">From: </span>
-          {from && fromNear ? (
-            <span className="flex flex-col leading-[1.25]">
-              <span className="font-bold">Your location</span>
-              <span className="text-[13px] text-kerb">near {from}</span>
-            </span>
-          ) : from ? (
-            <span className="font-bold">{from}</span>
+        <div className={cx(BOX, fieldLook(active === "from", !!from))}>
+          {active === "from" ? (
+            input("Where do you board?")
           ) : (
-            <span className="text-kerb">Where do you board?</span>
+            <button type="button" onClick={onFocusFrom} className={BUTTON}>
+              <span className="sr-only">From: </span>
+              {from && fromNear ? (
+                <span className="flex flex-col leading-[1.25]">
+                  <span className="font-bold">Your location</span>
+                  <span className="text-[13px] text-kerb">near {from}</span>
+                </span>
+              ) : from ? (
+                <span className="font-bold">{from}</span>
+              ) : (
+                <span className="text-kerb">Where do you board?</span>
+              )}
+            </button>
           )}
-        </button>
-        <button
-          type="button"
-          aria-expanded={active === "to"}
-          aria-controls={listId}
-          disabled={!from}
-          onClick={onFocusTo}
-          className={cx(FIELD, fieldLook(active === "to", false))}
-        >
-          <span className="sr-only">To: </span>
-          <span className="text-kerb">Where are you going?</span>
-        </button>
+          {active === "from" && query
+            ? clear("Clear where you board", onClearQuery)
+            : active !== "from" && from
+              ? clear("Clear where you board", onClearFrom)
+              : null}
+        </div>
+        <div className={cx(BOX, fieldLook(active === "to", false))}>
+          {active === "to" ? (
+            input("Where are you going?")
+          ) : (
+            <button
+              type="button"
+              disabled={!from}
+              onClick={onFocusTo}
+              className={BUTTON}
+            >
+              <span className="sr-only">To: </span>
+              <span className="text-kerb">Where are you going?</span>
+            </button>
+          )}
+          {active === "to" && query
+            ? clear("Clear where you’re going", onClearQuery)
+            : null}
+        </div>
       </div>
     </div>
   );

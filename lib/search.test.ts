@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import { routeRepository } from "./data";
 import { parseDataset } from "./dataset";
 import { createRouteRepository } from "./repository";
-import { isTripServed, nearestLandmark, searchLandmarks } from "./search";
+import {
+  filterLandmarks,
+  foldForSearch,
+  isTripServed,
+  landmarksByRoute,
+  nearestLandmark,
+  searchLandmarks,
+  uniqueLandmarks,
+  type RouteLandmarks,
+} from "./search";
 import { completeDataset } from "./test-fixtures";
 
 const fixture = createRouteRepository(parseDataset(completeDataset()));
@@ -48,6 +57,88 @@ describe("searchLandmarks", () => {
   it("carries a pin where the place has one", () => {
     expect(niaPin).toEqual({ lat: 11.190731, lng: 125.003436 });
     expect(landmarks.find((l) => l.id === "mikyu-mart")?.pin).toBeUndefined();
+  });
+
+  it("carries the other names commuters use", () => {
+    expect(landmarks.find((l) => l.id === "robinsons-south")?.aliases).toEqual([
+      "Robinsons South",
+      "Robinsons Tacloban",
+    ]);
+  });
+});
+
+describe("landmarksByRoute", () => {
+  it("gives route 7 under its name, with its 9 landmarks in route order", () => {
+    const [route7, ...others] = landmarksByRoute(routeRepository, routes);
+    expect(others).toEqual([]);
+    expect(route7?.lptrpNo).toBe(7);
+    expect(route7?.name).toBe("Tacloban City – Marasbaras");
+    expect(route7?.landmarks).toEqual(landmarks);
+  });
+
+  it("gives nothing when no route is shown", () => {
+    expect(landmarksByRoute(routeRepository, [])).toEqual([]);
+  });
+});
+
+describe("uniqueLandmarks", () => {
+  it("lists a place on two routes once, where the first route has it", () => {
+    const nia = { id: "nia", name: "NIA" };
+    const savemore = { id: "savemore", name: "Savemore" };
+    const sagkahan = { id: "sagkahan", name: "Sagkahan" };
+    const twoRoutes: RouteLandmarks[] = [
+      { lptrpNo: 7, name: "Marasbaras", landmarks: [nia, savemore] },
+      { lptrpNo: 11, name: "Tagpuro", landmarks: [sagkahan, savemore] },
+    ];
+    expect(uniqueLandmarks(twoRoutes)).toEqual([nia, savemore, sagkahan]);
+  });
+});
+
+describe("foldForSearch", () => {
+  it("ignores case and accents", () => {
+    expect(foldForSearch("Sto Niño Church")).toBe("sto nino church");
+  });
+
+  it("drops apostrophes and turns other punctuation into single spaces", () => {
+    expect(foldForSearch("  Robinson’s  ")).toBe("robinsons");
+    expect(foldForSearch("Sto. Niño St.")).toBe("sto nino st");
+    expect(foldForSearch("Corner Sto Niño St / Rizal")).toBe(
+      "corner sto nino st rizal",
+    );
+  });
+});
+
+describe("filterLandmarks", () => {
+  const names = (query: string) =>
+    filterLandmarks(landmarks, query).map((landmark) => landmark.name);
+
+  it("keeps every landmark, in route order, when nothing is typed", () => {
+    expect(filterLandmarks(landmarks, "")).toBe(landmarks);
+    expect(filterLandmarks(landmarks, "   ")).toBe(landmarks);
+  });
+
+  it("finds a name from its first letters", () => {
+    expect(names("rob")).toEqual(["Robinsons"]);
+  });
+
+  it("finds a name typed without its accent, keeping route order", () => {
+    expect(names("nino")).toEqual(["Sto Niño Church", "Corner Sto Niño St"]);
+    expect(names("Sto. Niño")).toEqual([
+      "Sto Niño Church",
+      "Corner Sto Niño St",
+    ]);
+  });
+
+  it("finds a name anywhere in it, not only at the start", () => {
+    expect(names("church")).toEqual(["Redemptorist Church", "Sto Niño Church"]);
+  });
+
+  it("finds a landmark by another name commuters use", () => {
+    expect(names("tacloban")).toEqual(["Robinsons"]);
+  });
+
+  it("finds nothing for a name no landmark has", () => {
+    expect(names("jollibee")).toEqual([]);
   });
 });
 

@@ -29,6 +29,7 @@ const ICONS_IN_USE = [
   "cloud-offline-outline",
   "checkmark-circle",
   "cash-outline",
+  "close-circle",
 ];
 
 const VERSION = "8.1.0";
