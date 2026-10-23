@@ -173,7 +173,7 @@ describe("RouteLineSchema", () => {
 
   it("rejects a position written as [lat, lng]", () => {
     const swapped = structuredClone(route7Line);
-    swapped.geometry.coordinates[0] = [11.2052, 124.9958];
+    swapped.geometry.coordinates[0] = [11.203314, 125.0016];
     expect(problems(RouteLineSchema, swapped)).toContain(
       "geometry.coordinates[0][1]",
     );
@@ -181,7 +181,7 @@ describe("RouteLineSchema", () => {
 
   it("rejects a line with a single position", () => {
     const point = structuredClone(route7Line);
-    point.geometry.coordinates = [[124.9958, 11.2052]];
+    point.geometry.coordinates = [[125.0016, 11.203314]];
     expect(problems(RouteLineSchema, point)).toContain("geometry.coordinates");
   });
 });

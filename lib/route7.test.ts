@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";
 import { distanceKm } from "./geo";
+import { lineLengthKm, lineProblems } from "./route-line";
 import type { Place } from "./schema";
 
 const route = routeRepository
@@ -172,5 +173,31 @@ describe("route 7's pins", () => {
         ).toBeLessThanOrEqual(gap + 1);
       }
     }
+  });
+});
+
+describe("route 7's line (T8 to T11)", () => {
+  const line = routeRepository.routeLine(route);
+  if (!line) throw new Error("data/lines/7.geojson is missing");
+
+  it("passes T8 to T11", () => {
+    expect(lineProblems(route, line, stops, routeRepository.places())).toEqual(
+      [],
+    );
+  });
+
+  it("was checked by eye after the router traced it", () => {
+    expect(line.properties).toMatchObject({
+      path_source: "router_guess",
+      path_confidence: "checked_by_eye",
+    });
+  });
+
+  it("is about 14.08 km, against the LPTRP's 14.22 km", () => {
+    expect(lineLengthKm(line)).toBeCloseTo(14.08, 1);
+  });
+
+  it("makes route 7 complete, so it shows in production", () => {
+    expect(routeRepository.missingParts(route)).toEqual([]);
   });
 });

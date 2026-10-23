@@ -29,6 +29,11 @@ describe("listRoutes", () => {
   const missingOnePart: [MissingPart, RawDataset][] = [
     ["matrix_stops", { ...completeDataset(), routeStops: [] }],
     ["route_line", { ...completeDataset(), lines: {} }],
+    // A line that fails its checks counts as missing (T10: 14.02 km against 20).
+    [
+      "route_line",
+      { ...completeDataset(), routes: [{ ...route7, official_length_km: 20 }] },
+    ],
     [
       "fare_period",
       {

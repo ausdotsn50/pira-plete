@@ -121,27 +121,68 @@ export const fares2026 = {
   })),
 } satisfies z.input<typeof FarePeriodSchema>;
 
+// A there-and-back line that passes T8 to T11: 7 km north from 2 km south of
+// the Robinsons pin, about 22 m across, and 7 km back (14.02 km in all).
+// Robinsons is at km 2 going north and km 12.02 coming back.
 export const route7Line = {
   type: "Feature",
   properties: {
     lptrp_no: 7,
     path_source: "router_guess",
-    path_confidence: "router_guess",
+    path_confidence: "checked_by_eye",
     streets: [
+      {
+        lptrp_name: "Tabuan National Highway",
+        osm_name: "Tacloban-Baybay South Road",
+        from_km: 0,
+        to_km: 2.5,
+      },
       {
         lptrp_name: "Real Street",
         osm_name: "Real Street",
-        from_km: 0,
-        to_km: 4.3,
+        from_km: 2.5,
+        to_km: 6.5,
+      },
+      { lptrp_name: null, osm_name: "", from_km: 6.5, to_km: 6.56 },
+      {
+        lptrp_name: "Justice Romualdez Street",
+        osm_name: "Justice Romualdez Street",
+        from_km: 6.56,
+        to_km: 6.8,
+      },
+      {
+        lptrp_name: "Rizal Avenue",
+        osm_name: "Rizal Avenue",
+        from_km: 6.8,
+        to_km: 7.1,
+      },
+      {
+        lptrp_name: "Avenida Veteranos",
+        osm_name: "Avenida Veteranos",
+        from_km: 7.1,
+        to_km: 7.5,
+      },
+      {
+        lptrp_name: "Real Street",
+        osm_name: "Real Street",
+        from_km: 7.5,
+        to_km: 11.5,
+      },
+      {
+        lptrp_name: "Tabuan National Highway",
+        osm_name: "Tacloban-Baybay South Road",
+        from_km: 11.5,
+        to_km: 14.02,
       },
     ],
   },
   geometry: {
     type: "LineString",
     coordinates: [
-      [124.9958, 11.2052],
-      [125.0016, 11.2213],
-      [125.0043, 11.2431],
+      [125.0016, 11.203314],
+      [125.0016, 11.266266],
+      [125.0018, 11.266266],
+      [125.0018, 11.203314],
     ],
   },
 } satisfies z.input<typeof RouteLineSchema>;
