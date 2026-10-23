@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "lptrp_no": 7,
+    "name": "Tacloban City – Marasbaras",
+    "slug": "marasbaras",
+    "vehicle_class": "traditional_puj",
+    "lptrp_mode": "PUJ Class 2",
+    "authorized_units": 56,
+    "official_length_km": 14.22,
+    "street_sequence": [
+      "Marasbaras-Palo Border",
+      "Tabuan National Highway",
+      "Real Street",
+      "Justice Romualdez Street",
+      "Rizal Avenue",
+      "Avenida Veteranos",
+      "Real Street",
+      "Tabuan National Highway",
+      "Marasbaras-Palo Border"
+    ],
+    "circuit_km": 14,
+    "franchise_cases": [
+      "VIII-2019-0147"
+    ],
+    "flags": [
+      "The fare matrix (plate 084402) gives a 14 km circuit; the LPTRP gives 14.22 km."
+    ]
+  }
+]
