@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { km, peso, type Km, type Peso } from "./types";
+import { centavos, km, type Centavos, type Km } from "./types";
 
 // Stand-ins for any function that takes a fare or a distance.
-const asFare = (fare: Peso): Peso => fare;
+const asFare = (fare: Centavos): Centavos => fare;
 const asDistance = (distance: Km): Km => distance;
 
-describe("Peso and Km", () => {
+describe("Centavos and Km", () => {
   it("are plain numbers at runtime", () => {
-    expect(peso(12.75)).toBe(12.75);
+    expect(centavos(1275)).toBe(1275);
     expect(km(4.5)).toBe(4.5);
+  });
+
+  it("rejects a fraction of a centavo", () => {
+    expect(() => centavos(1275.5)).toThrow(RangeError);
   });
 
   // Each @ts-expect-error fails `pnpm typecheck` if its line ever compiles.
@@ -17,11 +21,11 @@ describe("Peso and Km", () => {
     // @ts-expect-error: a distance is not a fare.
     asFare(km(4));
     // @ts-expect-error: a fare is not a distance.
-    asDistance(peso(16));
-    // @ts-expect-error: a bare number has to go through peso() first.
-    asFare(16);
+    asDistance(centavos(1600));
+    // @ts-expect-error: a bare number has to go through centavos() first.
+    asFare(1600);
 
-    expect(asFare(peso(16))).toBe(16);
+    expect(asFare(centavos(1600))).toBe(1600);
     expect(asDistance(km(4))).toBe(4);
   });
 });

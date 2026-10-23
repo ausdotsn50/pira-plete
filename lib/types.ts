@@ -1,17 +1,22 @@
-// At runtime a Peso or a Km is a plain number. The brand exists only for the
+// At runtime Centavos and Km are plain numbers. The brand exists only for the
 // type checker, so a distance can never be passed where a fare is expected.
 declare const brand: unique symbol;
 
 type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 
-/** An amount in Philippine pesos. */
-export type Peso = Brand<number, "Peso">;
+/** An amount of money in whole centavos: 1600 is ₱16.00. */
+export type Centavos = Brand<number, "Centavos">;
 
 /** A distance in kilometres. */
 export type Km = Brand<number, "Km">;
 
-/** The one place a bare number becomes a Peso. */
-export const peso = (amount: number): Peso => amount as Peso;
+/** The one place a bare number becomes Centavos. A fraction of a centavo is always a bug. */
+export const centavos = (amount: number): Centavos => {
+  if (!Number.isInteger(amount)) {
+    throw new RangeError(`Centavos must be a whole number, got ${amount}`);
+  }
+  return amount as Centavos;
+};
 
 /** The one place a bare number becomes a Km. */
 export const km = (distance: number): Km => distance as Km;

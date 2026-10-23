@@ -1,0 +1,120 @@
+// Valid records shaped like the JSON in data/, for tests. Each test copies one
+// and breaks a single field, so a failure points at exactly that field.
+import type * as z from "zod";
+
+import type {
+  FarePeriodSchema,
+  PlaceSchema,
+  RouteLineSchema,
+  RouteSchema,
+  RouteStopSchema,
+} from "./schema";
+
+export const route7 = {
+  lptrp_no: 7,
+  name: "Tacloban City – Marasbaras",
+  slug: "marasbaras",
+  vehicle_class: "traditional_puj",
+  lptrp_mode: "PUJ Class 2",
+  authorized_units: 56,
+  official_length_km: 14.22,
+  street_sequence: [
+    "Marasbaras-Palo Border",
+    "Tabuan National Highway",
+    "Real Street",
+    "Justice Romualdez Street",
+    "Rizal Avenue",
+    "Avenida Veteranos",
+    "Real Street",
+    "Tabuan National Highway",
+    "Marasbaras-Palo Border",
+  ],
+  circuit_km: 14,
+  franchise_cases: ["VIII-2019-0147"],
+  flags: ["The matrix circuit is 14 km; the LPTRP gives 14.22 km."],
+} satisfies z.input<typeof RouteSchema>;
+
+export const places = [
+  { id: "nia", name: "NIA" },
+  {
+    id: "robinsons",
+    name: "Robinsons",
+    coords: { lat: 11.2213, lng: 125.0016, source: "manual" },
+  },
+  { id: "savemore", name: "Savemore", names_seen: ["Savemore Market"] },
+] satisfies z.input<typeof PlaceSchema>[];
+
+// Inbound starts at NIA (km 0 on the loop); outbound starts at Savemore (km 7).
+export const route7Stops = [
+  {
+    lptrp_no: 7,
+    place_id: "nia",
+    chainage_km: 0,
+    printed_direction: "inbound",
+    printed_km: 0,
+    matrix_plate: "084402",
+  },
+  {
+    lptrp_no: 7,
+    place_id: "robinsons",
+    chainage_km: 2,
+    printed_direction: "inbound",
+    printed_km: 2,
+    matrix_plate: "084402",
+  },
+  {
+    lptrp_no: 7,
+    place_id: "savemore",
+    chainage_km: 7,
+    printed_direction: "outbound",
+    printed_km: 0,
+    matrix_plate: "084402",
+  },
+  {
+    lptrp_no: 7,
+    place_id: "robinsons",
+    chainage_km: 12,
+    printed_direction: "outbound",
+    printed_km: 5,
+    matrix_plate: "084402",
+  },
+] satisfies z.input<typeof RouteStopSchema>[];
+
+// Add-on rates of 2026-09-28: ₱14.00 for the first 4 km, then ₱2.00 a km;
+// discounted ₱11.20 + ₱1.60 a km, rounded to the nearest 25 centavos.
+const addOn = (base: number, perKm: number, km: number) =>
+  Math.round((base + perKm * Math.max(0, km - 4)) / 25) * 25;
+
+export const fares2026 = {
+  id: "trad-2026-09-28",
+  vehicle_class: "traditional_puj",
+  effective_from: "2026-09-28",
+  source: "LTFRB PUJ General Fare Guide effective 2026-09-28",
+  table_origin: "transcribed",
+  base_km: 4,
+  rounding_step: 25,
+  regular: { base: 1400, per_km: 200 },
+  discounted: { base: 1120, per_km: 160 },
+  table: Array.from({ length: 50 }, (_, i) => ({
+    km: i + 1,
+    regular: addOn(1400, 200, i + 1),
+    discounted: addOn(1120, 160, i + 1),
+  })),
+} satisfies z.input<typeof FarePeriodSchema>;
+
+export const route7Line = {
+  type: "Feature",
+  properties: {
+    lptrp_no: 7,
+    path_source: "router_guess",
+    path_confidence: "router_guess",
+  },
+  geometry: {
+    type: "LineString",
+    coordinates: [
+      [124.9958, 11.2052],
+      [125.0016, 11.2213],
+      [125.0043, 11.2431],
+    ],
+  },
+} satisfies z.input<typeof RouteLineSchema>;

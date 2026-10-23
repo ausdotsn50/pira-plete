@@ -1,0 +1,153 @@
+// Zod schemas for every record in data/. A record is checked on its own here;
+// checks across files (does this stop's place exist?) are in dataset.ts.
+// Records stay valid while a route is incomplete: completeness.ts decides
+// whether a route has everything it needs to show.
+import * as z from "zod";
+
+import { centavos, km } from "./types";
+
+// Lowercase words joined by hyphens, for example "robinsons-south".
+const slug = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase words joined by hyphens");
+
+const text = z.string().min(1);
+
+const lptrpNo = z.int().min(1).max(20);
+
+const distance = z.number().nonnegative().transform(km);
+const length = z.number().positive().transform(km);
+const money = z.int().nonnegative().transform(centavos);
+
+export const VehicleClassSchema = z.enum(["traditional_puj", "modern_puj"]);
+export type VehicleClass = z.infer<typeof VehicleClassSchema>;
+
+// From the LPTRP (LTFRB MC 2024-035), except circuit_km, which comes from the
+// fare-landmark matrix and is missing until the matrix is entered.
+export const RouteSchema = z.strictObject({
+  lptrp_no: lptrpNo,
+  name: text,
+  slug,
+  vehicle_class: VehicleClassSchema,
+  lptrp_mode: text,
+  authorized_units: z.int().positive(),
+  official_length_km: length,
+  street_sequence: z
+    .array(text)
+    .min(2)
+    .refine(
+      (names) => names[0] === names.at(-1),
+      "must start and end at the same place: each LPTRP route is a closed loop",
+    ),
+  circuit_km: length.optional(),
+  franchise_cases: z.array(text).default([]),
+  livery_colour: text.optional(),
+  flags: z.array(text).default([]),
+});
+export type Route = z.infer<typeof RouteSchema>;
+
+export const PlaceSchema = z.strictObject({
+  id: slug,
+  name: text,
+  names_seen: z.array(text).default([]),
+  // One object, so a source can't exist without coordinates or the reverse.
+  coords: z
+    .strictObject({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+      source: z.enum(["manual", "survey"]),
+    })
+    .optional(),
+  osm_id: z
+    .string()
+    .regex(
+      /^(node|way|relation)\/\d+$/,
+      "use node/123, way/123 or relation/123",
+    )
+    .optional(),
+});
+export type Place = z.infer<typeof PlaceSchema>;
+
+// A landmark on a route's fare-landmark matrix. chainage_km is km along the
+// whole loop from km 0; printed_direction and printed_km are exactly as on
+// the matrix, kept only to check data entry against the plate.
+export const RouteStopSchema = z.strictObject({
+  lptrp_no: lptrpNo,
+  place_id: slug,
+  chainage_km: distance,
+  printed_direction: z.enum(["inbound", "outbound"]),
+  printed_km: z.int().nonnegative(),
+  matrix_plate: z
+    .string()
+    .regex(/^\d+$/, "use the plate number, for example 084402"),
+});
+export type RouteStop = z.infer<typeof RouteStopSchema>;
+
+const RatesSchema = z.strictObject({
+  base: money,
+  per_km: money,
+});
+
+const FareRowSchema = z.strictObject({
+  km: z.int().positive(),
+  regular: money,
+  discounted: money,
+});
+
+// One LTFRB fare guide for a vehicle class. A period runs until the next one
+// for the same class starts, so there is no end date. Amounts are centavos.
+export const FarePeriodSchema = z.strictObject({
+  id: slug,
+  vehicle_class: VehicleClassSchema,
+  effective_from: z.iso.date(),
+  source: text,
+  table_origin: z.enum(["transcribed", "computed"]),
+  base_km: z.int().positive(),
+  rounding_step: z.int().positive().transform(centavos),
+  regular: RatesSchema,
+  discounted: RatesSchema,
+  table: z
+    .array(FareRowSchema)
+    .length(50)
+    .superRefine((rows, ctx) => {
+      rows.forEach((row, i) => {
+        if (row.km !== i + 1) {
+          ctx.addIssue({
+            code: "custom",
+            message: `expected km ${i + 1}, got ${row.km}`,
+            path: [i, "km"],
+          });
+        }
+        if (row.discounted > row.regular) {
+          ctx.addIssue({
+            code: "custom",
+            message: "discounted fare is higher than the regular fare",
+            path: [i, "discounted"],
+          });
+        }
+      });
+    }),
+});
+export type FarePeriod = z.infer<typeof FarePeriodSchema>;
+
+// GeoJSON positions are [longitude, latitude]. The ranges catch a swapped pair
+// in Tacloban, where the latitude is about 11 and the longitude about 125.
+const PositionSchema = z.tuple([
+  z.number().min(-180).max(180),
+  z.number().min(-90).max(90),
+]);
+
+// One file per route: data/lines/<lptrp_no>.geojson.
+export const RouteLineSchema = z.strictObject({
+  type: z.literal("Feature"),
+  properties: z.strictObject({
+    lptrp_no: lptrpNo,
+    path_source: z.enum(["router_guess", "ridden"]),
+    path_confidence: z.enum(["router_guess", "checked_by_eye", "ridden"]),
+  }),
+  geometry: z.strictObject({
+    type: z.literal("LineString"),
+    coordinates: z.array(PositionSchema).min(2),
+  }),
+});
+export type RouteLine = z.infer<typeof RouteLineSchema>;
