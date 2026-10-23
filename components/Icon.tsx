@@ -29,8 +29,7 @@ const TONE_CLASS: Record<IconTone, string> = {
 // Each Ionicons file is one <svg> element: keep its viewBox and what's inside.
 const SVG_FILE = /^<svg\b[^>]*\bviewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>$/;
 
-type IconProps = {
-  name: IconName;
+type Look = {
   /** In px. The design system uses 14, 16, 18, 20, 22, 26 and 32. */
   size?: number;
   tone?: IconTone;
@@ -38,20 +37,23 @@ type IconProps = {
 };
 
 /**
- * An Ionicons 8.1.0 icon, inlined as SVG when the page is rendered on the
- * server, so it adds no client JavaScript. It draws in currentColor, which
- * `tone` sets from the tokens. Decorative: the element it sits in carries the
- * label.
+ * One Ionicons icon from its SVG file, drawn in currentColor, which `tone`
+ * sets from the tokens. Decorative: the element it sits in carries the label.
+ *
+ * Use Icon everywhere you can. IconSvg is for the rare client component that
+ * can't receive a server-rendered icon (app/error.tsx): import the one icon it
+ * needs by itself, for example `warningOutline` from "./icons.generated", so
+ * the build leaves the other icons out of the browser bundle.
  */
-export function Icon({
-  name,
+export function IconSvg({
+  svg,
   size = 20,
   tone = "asphalt",
   className,
-}: IconProps) {
-  const [, viewBox, markup] = SVG_FILE.exec(IONICONS[name]) ?? [];
+}: Look & { svg: string }) {
+  const [, viewBox, markup] = SVG_FILE.exec(svg) ?? [];
   if (!viewBox || markup === undefined) {
-    throw new Error(`"${name}" is not one of the app's Ionicons`);
+    throw new Error("Not an Ionicons SVG file");
   }
 
   return (
@@ -66,4 +68,15 @@ export function Icon({
       dangerouslySetInnerHTML={{ __html: markup }}
     />
   );
+}
+
+/**
+ * An Ionicons 8.1.0 icon by name, inlined as SVG when the page is rendered on
+ * the server, so it adds no client JavaScript. Client components get icons
+ * already rendered, as props, instead of importing this.
+ */
+export function Icon({ name, ...look }: Look & { name: IconName }) {
+  const svg = IONICONS[name] as string | undefined;
+  if (!svg) throw new Error(`"${name}" is not one of the app's Ionicons`);
+  return <IconSvg svg={svg} {...look} />;
 }

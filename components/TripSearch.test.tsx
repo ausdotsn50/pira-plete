@@ -20,6 +20,7 @@ const html = renderToStaticMarkup(
     landmarks={landmarks}
     caption="Marasbaras – Downtown, in route order"
     marker={<span>marker</span>}
+    locateIcon={<span>locate</span>}
   />,
 );
 
@@ -64,9 +65,27 @@ describe("TripSearch on open", () => {
     expect(html).toContain("<span>marker</span>");
   });
 
+  it('offers "Use my location" above the list, with an empty status line', () => {
+    expect(html).toMatch(
+      /<button type="button"[^>]*text-civic[^>]*><span>locate<\/span>Use my location<\/button><p role="status" class="small text-kerb"><\/p>/,
+    );
+  });
+
+  it('leaves out "Use my location" when no landmark is pinned', () => {
+    const unpinned = renderToStaticMarkup(
+      <TripSearch
+        landmarks={[{ id: "mikyu-mart", name: "Mikyu Mart" }]}
+        caption=""
+        marker={null}
+        locateIcon={null}
+      />,
+    );
+    expect(unpinned).not.toContain("Use my location");
+  });
+
   it('says "No routes yet." when no route is shown', () => {
     const empty = renderToStaticMarkup(
-      <TripSearch landmarks={[]} caption="" marker={null} />,
+      <TripSearch landmarks={[]} caption="" marker={null} locateIcon={null} />,
     );
     expect(empty).toContain("No routes yet.");
     expect(empty).not.toContain('role="listbox"');

@@ -5,6 +5,9 @@ import type { Landmark } from "@/lib/search";
 /** The field the landmark list is filling. */
 export type Field = "from" | "to";
 
+/** Where "Use my location" has got to. */
+export type LocationStatus = "idle" | "locating" | "notNear" | "failed";
+
 export type TripSearchState = {
   active: Field;
   from?: Landmark;
@@ -12,11 +15,15 @@ export type TripSearchState = {
   fromNear: boolean;
   /** Move keyboard focus into the list: true after the commuter does anything. */
   focusList: boolean;
+  location: LocationStatus;
 };
 
 export type TripSearchAction =
   | { type: "pickFrom"; landmark: Landmark }
+  | { type: "locate" }
   | { type: "located"; landmark: Landmark }
+  | { type: "notNear" }
+  | { type: "locationFailed" }
   | { type: "focusFrom" }
   | { type: "focusTo" };
 
@@ -24,6 +31,7 @@ export const initialState: TripSearchState = {
   active: "from",
   fromNear: false,
   focusList: false,
+  location: "idle",
 };
 
 export function tripSearchReducer(
@@ -38,14 +46,23 @@ export function tripSearchReducer(
         from: action.landmark,
         fromNear: false,
         focusList: true,
+        location: "idle",
       };
+    case "locate":
+      return { ...state, location: "locating" };
+    // Your location counts as where you board, so it moves on to To too.
     case "located":
       return {
         active: "to",
         from: action.landmark,
         fromNear: true,
         focusList: true,
+        location: "idle",
       };
+    case "notNear":
+      return { ...state, location: "notNear" };
+    case "locationFailed":
+      return { ...state, location: "failed" };
     case "focusFrom":
       return { ...state, active: "from", focusList: true };
     // "To" only opens once there's somewhere to board.

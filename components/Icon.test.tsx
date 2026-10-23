@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { Icon } from "./Icon";
+import { Icon, IconSvg } from "./Icon";
+import { warningOutline } from "./icons.generated";
 
 describe("Icon", () => {
   it("inlines the Ionicons markup in an svg that draws in currentColor", () => {
@@ -32,6 +33,18 @@ describe("Icon", () => {
     const html = renderToStaticMarkup(<Icon name="warning-outline" />);
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain('focusable="false"');
+  });
+
+  it("draws a single icon's file the same way with IconSvg", () => {
+    expect(
+      renderToStaticMarkup(
+        <IconSvg svg={warningOutline} size={22} tone="sail" />,
+      ),
+    ).toBe(
+      renderToStaticMarkup(
+        <Icon name="warning-outline" size={22} tone="sail" />,
+      ),
+    );
   });
 
   it("only takes the app's Ionicons", () => {

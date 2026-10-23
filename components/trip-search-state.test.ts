@@ -27,6 +27,7 @@ describe("tripSearchReducer", () => {
       active: "from",
       fromNear: false,
       focusList: false,
+      location: "idle",
     });
   });
 
@@ -36,6 +37,7 @@ describe("tripSearchReducer", () => {
       from: robinsons,
       fromNear: false,
       focusList: true,
+      location: "idle",
     });
   });
 
@@ -45,6 +47,29 @@ describe("tripSearchReducer", () => {
       landmark: nia,
     });
     expect(located).toMatchObject({ active: "to", from: nia, fromNear: true });
+  });
+
+  it("says it's finding your location, then that none is near", () => {
+    const locating = tripSearchReducer(initialState, { type: "locate" });
+    expect(locating).toMatchObject({ active: "from", location: "locating" });
+    expect(tripSearchReducer(locating, { type: "notNear" })).toMatchObject({
+      active: "from",
+      location: "notNear",
+    });
+  });
+
+  it("says when your location couldn't be found", () => {
+    const locating = tripSearchReducer(initialState, { type: "locate" });
+    expect(
+      tripSearchReducer(locating, { type: "locationFailed" }),
+    ).toMatchObject({ active: "from", location: "failed" });
+  });
+
+  it("clears the location message once something is picked", () => {
+    const notNear = { ...initialState, location: "notNear" as const };
+    expect(
+      tripSearchReducer(notNear, { type: "pickFrom", landmark: nia }).location,
+    ).toBe("idle");
   });
 
   it("goes back to From, keeping what was picked", () => {

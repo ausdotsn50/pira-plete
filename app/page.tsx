@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/AppHeader";
 import { FromToMarker } from "@/components/FromToMarker";
+import { Icon } from "@/components/Icon";
 import { SearchFooter } from "@/components/SearchFooter";
 import { TripSearch } from "@/components/TripSearch";
 import { routeRepository } from "@/lib/data";
@@ -26,6 +27,7 @@ export default function SearchPage() {
           // Route 7's direction of travel; revisit when a second route arrives.
           caption="Marasbaras – Downtown, in route order"
           marker={<FromToMarker length={35} />}
+          locateIcon={<Icon name="locate-outline" tone="civic" />}
         />
       </main>
       <SearchFooter />
