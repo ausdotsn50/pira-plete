@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import type { MissingPart } from "./completeness";
+import { parseDataset, type RawDataset } from "./dataset";
+import { createRouteRepository } from "./repository";
+import { completeDataset, fares2026, route7 } from "./test-fixtures";
+
+const repositoryFor = (raw: RawDataset) =>
+  createRouteRepository(parseDataset(raw));
+
+const listed = (raw: RawDataset, includeIncomplete: boolean) =>
+  repositoryFor(raw)
+    .listRoutes({ includeIncomplete })
+    .map((route) => route.lptrp_no);
+
+describe("listRoutes", () => {
+  it("lists a complete route in production", () => {
+    expect(listed(completeDataset(), false)).toEqual([7]);
+  });
+
+  // T12: a route missing any one of the four parts is left out in production.
+  // Part 1, the LPTRP structure, can't be missing: RouteSchema rejects a route
+  // without its street sequence (see schema.test.ts).
+  const missingOnePart: [MissingPart, RawDataset][] = [
+    ["matrix_stops", { ...completeDataset(), routeStops: [] }],
+    ["route_line", { ...completeDataset(), lines: {} }],
+    [
+      "fare_period",
+      {
+        ...completeDataset(),
+        fares: [{ ...fares2026, vehicle_class: "modern_puj" }],
+      },
+    ],
+  ];
+
+  it.each(missingOnePart)("leaves out a route missing its %s", (part, raw) => {
+    expect(listed(raw, false)).toEqual([]);
+    expect(listed(raw, true)).toEqual([7]);
+
+    const repository = repositoryFor(raw);
+    const [route] = repository.listRoutes({ includeIncomplete: true });
+    expect(route && repository.missingParts(route)).toEqual([part]);
+  });
+
+  it("lists routes in LPTRP number order", () => {
+    const route3 = {
+      ...route7,
+      lptrp_no: 3,
+      slug: "manlurip",
+      circuit_km: undefined,
+    };
+    expect(
+      listed({ ...completeDataset(), routes: [route7, route3] }, true),
+    ).toEqual([3, 7]);
+  });
+});
