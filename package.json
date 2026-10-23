@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "data:fares": "node scripts/build-fares.mts"
+    "data:fares": "node scripts/build-fares.mts",
+    "data:route7": "node scripts/build-route-7.mts"
   },
   "dependencies": {
     "next": "16.4.2",

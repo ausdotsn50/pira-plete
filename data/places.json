@@ -1,1 +1,90 @@
-[]
+[
+  {
+    "id": "nia",
+    "name": "NIA",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.190731,
+      "lng": 125.003436,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "mikyu-mart",
+    "name": "Mikyu Mart",
+    "names_seen": []
+  },
+  {
+    "id": "robinsons-south",
+    "name": "Robinsons",
+    "names_seen": [
+      "Robinsons South",
+      "Robinsons Tacloban"
+    ],
+    "coords": {
+      "lat": 11.207734,
+      "lng": 125.008724,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "aep-signshop",
+    "name": "AEP Signshop",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.216478,
+      "lng": 125.007217,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "kalipayan-road",
+    "name": "Kalipayan Road",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.224231,
+      "lng": 125.002647,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "redemptorist-church",
+    "name": "Redemptorist Church",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.232798,
+      "lng": 125.002061,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "sto-nino-church",
+    "name": "Sto Niño Church",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.241431,
+      "lng": 125.006184,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "savemore",
+    "name": "Savemore",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.246738,
+      "lng": 125.001241,
+      "source": "manual"
+    }
+  },
+  {
+    "id": "corner-sto-nino-st",
+    "name": "Corner Sto Niño St",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.24072,
+      "lng": 125.001902,
+      "source": "manual"
+    }
+  }
+]
