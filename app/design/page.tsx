@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 
+import { Button } from "@/components/Button";
+import { ErrorPanel } from "@/components/ErrorPanel";
 import { Icon, type IconName, type IconTone } from "@/components/Icon";
 import { IONICONS } from "@/components/icons.generated";
 import { Money } from "@/components/Money";
@@ -85,6 +87,21 @@ export default function DesignPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="section-title">Load error (H17)</h2>
+        <ErrorPanel
+          icon={
+            <Icon
+              name="warning-outline"
+              size={22}
+              tone="sail"
+              className="shrink-0"
+            />
+          }
+          action={<Button>Try again</Button>}
+        />
       </section>
     </main>
   );

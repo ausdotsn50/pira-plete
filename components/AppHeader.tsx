@@ -1,0 +1,21 @@
+import type { ReactNode } from "react";
+
+import { Logo } from "./Logo";
+
+type AppHeaderProps = {
+  /** Anything after the logo, on the same row. */
+  children?: ReactNode;
+};
+
+/**
+ * The civic blue band with the logo, about 56px tall. Slim, so the search
+ * fields and their results get the screen (decision 0005).
+ */
+export function AppHeader({ children }: AppHeaderProps) {
+  return (
+    <header className="on-civic flex shrink-0 items-center gap-2.5 bg-civic px-5 py-3 text-on-fill">
+      <Logo />
+      {children}
+    </header>
+  );
+}

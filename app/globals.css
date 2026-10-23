@@ -160,6 +160,17 @@
   html {
     line-height: 1.4;
   }
+
+  /* Keyboard focus, from the design system: a surface gap, then a civic
+     ring; on the blue headers, a civic gap, then a wheel ring. [tabindex]
+     covers the options in the landmark list. */
+  :where(button, a, input, [tabindex]):focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
+  .on-civic :where(button, a, input, [tabindex]):focus-visible {
+    box-shadow: var(--focus-ring-on-civic);
+  }
 }
 
 /* ---------------------------------------------------------------------------
