@@ -80,6 +80,48 @@ export function kmAlongLine(
   return best && km(best.along);
 }
 
+/** A pinned stop and where it sits along the line. */
+export type StopOnLine = {
+  stop: RouteStop;
+  place: Place & { coords: NonNullable<Place["coords"]> };
+  /** Km along the line; undefined when the stop isn't found near it. */
+  lineKm: Km | undefined;
+};
+
+/**
+ * Each pinned stop's place along the line, in chainage order. Each is looked
+ * for within 1 km either side of where its chainage puts it, counting on from
+ * the previous pinned stop's place on the line, so a place passed twice
+ * (Robinsons at km 2 and km 12) is matched on the right pass even when the
+ * stops between have no pin. Stops without a pin are left out.
+ */
+export function stopsAlongLine(
+  line: RouteLine,
+  stops: readonly RouteStop[],
+  places: readonly Place[],
+): StopOnLine[] {
+  const placesById = new Map(places.map((place) => [place.id, place]));
+  const found: StopOnLine[] = [];
+  let previous = { chainageKm: 0, lineKm: 0 };
+  for (const stop of [...stops].sort((a, b) => a.chainage_km - b.chainage_km)) {
+    const place = placesById.get(stop.place_id);
+    const coords = place?.coords;
+    if (!place || !coords) continue;
+    const expectedKm =
+      previous.lineKm + (stop.chainage_km - previous.chainageKm);
+    const lineKm = kmAlongLine(
+      line,
+      coords,
+      Math.max(previous.lineKm, expectedKm - 1),
+      expectedKm + 1,
+    );
+    found.push({ stop, place: { ...place, coords }, lineKm });
+    if (lineKm !== undefined)
+      previous = { chainageKm: stop.chainage_km, lineKm };
+  }
+  return found;
+}
+
 // Consecutive pieces of the same street become one.
 const collapse = (names: readonly string[]) =>
   names.filter((name, i) => name !== names[i - 1]);
@@ -137,34 +179,15 @@ export function lineProblems(
     );
   }
 
-  // T11. Stops in chainage order. Each is looked for within 1 km either side
-  // of where its chainage puts it, counting on from the previous pinned
-  // stop's place on the line, so a place passed twice (Robinsons at km 2 and
-  // km 12) is matched on the right pass even when the stops between have no
-  // pin.
-  const placesById = new Map(places.map((place) => [place.id, place]));
-  let previous = { chainageKm: 0, lineKm: 0 };
-  for (const stop of [...stops].sort((a, b) => a.chainage_km - b.chainage_km)) {
-    const place = placesById.get(stop.place_id);
-    if (!place?.coords) continue;
-    const expectedKm =
-      previous.lineKm + (stop.chainage_km - previous.chainageKm);
-    const lineKm = kmAlongLine(
-      line,
-      place.coords,
-      Math.max(previous.lineKm, expectedKm - 1),
-      expectedKm + 1,
-    );
+  // T11
+  for (const { stop, place, lineKm } of stopsAlongLine(line, stops, places)) {
     if (lineKm === undefined) {
       problems.push(`T11: ${place.name} isn't found along the line`);
-      continue;
-    }
-    if (Math.abs(lineKm - stop.chainage_km) > STOP_TOLERANCE_KM) {
+    } else if (Math.abs(lineKm - stop.chainage_km) > STOP_TOLERANCE_KM) {
       problems.push(
         `T11: ${place.name} is at km ${lineKm.toFixed(2)} along the line; its chainage is ${stop.chainage_km} km (±${STOP_TOLERANCE_KM} km)`,
       );
     }
-    previous = { chainageKm: stop.chainage_km, lineKm };
   }
 
   return problems;

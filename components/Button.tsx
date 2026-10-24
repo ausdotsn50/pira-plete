@@ -91,10 +91,16 @@ export function ButtonLink({
   icon,
   className,
   children,
-}: Look & { href: string }) {
+  onClick,
+}: Look & {
+  href: string;
+  /** Runs before the navigation; only from a client component. */
+  onClick?: () => void;
+}) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={buttonClass({ variant, size, block, className })}
     >
       {icon}
