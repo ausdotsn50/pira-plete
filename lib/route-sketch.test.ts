@@ -42,7 +42,7 @@ describe("routeSketch", () => {
         (sum, a) => sum + Math.sin((a.angle * Math.PI) / 180),
         0,
       ) / s.arrows.length;
-    expect(inbound.arrows.length).toBeGreaterThanOrEqual(5);
+    expect(inbound.arrows.length).toBeGreaterThanOrEqual(3);
     expect(meanSin(inbound)).toBeLessThan(-0.5);
     expect(meanSin(back)).toBeGreaterThan(0.5);
   });
@@ -85,6 +85,19 @@ describe("routeSketch", () => {
   it("draws the stretch on the way back for Robinsons → NIA", () => {
     const roles = Object.fromEntries(back.stops.map((s) => [s.name, s.role]));
     expect(roles).toMatchObject({ Robinsons: "board", NIA: "getOff" });
+  });
+
+  it("keeps arrows off the stop dots", () => {
+    for (const s of [inbound, back]) {
+      expect(s.arrows.length).toBeGreaterThanOrEqual(1);
+      for (const arrow of s.arrows) {
+        for (const stop of s.stops) {
+          expect(
+            Math.hypot(arrow.x - stop.x, arrow.y - stop.y),
+          ).toBeGreaterThanOrEqual(16);
+        }
+      }
+    }
   });
 
   it("builds plain SVG path strings", () => {

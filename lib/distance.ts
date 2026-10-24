@@ -44,3 +44,25 @@ export function shortestForwardPass(
   }
   return best;
 }
+
+/**
+ * Every stop a pass rides through, in ride order, from boarding to getting
+ * off, wrapping past km 0. Stops without a pin are included.
+ */
+export function stopsOnPass(
+  stops: readonly RouteStop[],
+  pass: Pass,
+  circuitKm: number,
+): RouteStop[] {
+  return stops
+    .filter(
+      (stop) =>
+        forwardKm(pass.from.chainage_km, stop.chainage_km, circuitKm) <=
+        pass.rideKm,
+    )
+    .sort(
+      (a, b) =>
+        forwardKm(pass.from.chainage_km, a.chainage_km, circuitKm) -
+        forwardKm(pass.from.chainage_km, b.chainage_km, circuitKm),
+    );
+}

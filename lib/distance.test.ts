@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";
-import { forwardKm, shortestForwardPass } from "./distance";
+import { forwardKm, shortestForwardPass, stopsOnPass } from "./distance";
 
 // Route 7 as the data files hold it: 14 km circuit, km 0 at NIA.
 const route = routeRepository
@@ -47,5 +47,32 @@ describe("shortestForwardPass on route 7", () => {
   it("finds no pass for the same place twice, or a place the route skips", () => {
     expect(pass("savemore", "savemore")).toBeUndefined();
     expect(pass("savemore", "nowhere")).toBeUndefined();
+  });
+});
+
+describe("stopsOnPass", () => {
+  const names = (from: string, to: string) => {
+    const found = shortestForwardPass(stops, circuitKm, from, to);
+    if (!found) throw new Error("no pass");
+    return stopsOnPass(stops, found, circuitKm).map((stop) => stop.place_id);
+  };
+
+  it("lists Robinsons → Savemore's 6 stops in ride order", () => {
+    expect(names("robinsons-south", "savemore")).toEqual([
+      "robinsons-south",
+      "aep-signshop",
+      "kalipayan-road",
+      "redemptorist-church",
+      "sto-nino-church",
+      "savemore",
+    ]);
+  });
+
+  it("wraps past km 0 on the way back, keeping the unpinned Mikyu Mart", () => {
+    expect(names("robinsons-south", "nia")).toEqual([
+      "robinsons-south",
+      "mikyu-mart",
+      "nia",
+    ]);
   });
 });

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/Button";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { Icon, type IconName, type IconTone } from "@/components/Icon";
+import { InfoNote } from "@/components/InfoNote";
 import { IONICONS } from "@/components/icons.generated";
 import { Money } from "@/components/Money";
 import { centavos } from "@/lib/types";
@@ -87,6 +88,16 @@ export default function DesignPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="section-title">Info note (H10)</h2>
+        <InfoNote>
+          Map not available — showing the route without the map
+        </InfoNote>
+        <p className="small text-kerb">
+          Shown on trip pages when the map can&apos;t load (W5 wires it up).
+        </p>
       </section>
 
       <section className="space-y-2">

@@ -43,6 +43,8 @@ const MAX_HEIGHT = 420;
 /** Around the trip: a quarter of its size, and at least this many km. */
 const MIN_MARGIN_KM = 0.3;
 const ARROW_EVERY_KM = 0.6;
+/** How far an arrow keeps from a stop's dot, in px. */
+const ARROW_CLEARANCE_PX = 16;
 /** Label sizes in px, as the component draws them. */
 export const LABEL_PX = 14;
 export const MAIN_LABEL_PX = 15;
@@ -248,13 +250,29 @@ export function routeSketch(
     };
   });
 
+  // An arrow on top of a stop's dot hides both: drop it, keeping at least
+  // the one nearest the middle of the trip.
+  const clear = arrows.filter((arrow) =>
+    stops.every(
+      (stop) =>
+        Math.hypot(arrow.x - stop.x, arrow.y - stop.y) >= ARROW_CLEARANCE_PX,
+    ),
+  );
+  const shownArrows =
+    clear.length > 0
+      ? clear
+      : arrows.slice(
+          Math.floor(arrows.length / 2),
+          Math.floor(arrows.length / 2) + 1,
+        );
+
   return {
     width,
     height: Math.round(height),
     routePath: path(flatLine),
     tripPath: path(trip),
     tripKm,
-    arrows,
+    arrows: shownArrows,
     stops,
   };
 }
