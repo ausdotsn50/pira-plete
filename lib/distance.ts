@@ -1,7 +1,8 @@
 // Ride distance along a route (decision 0006): km come from the fare
 // matrix's chainage, never from the traced line. UC02 part 1 adds the walk
 // rule and fares on top of this.
-import type { RouteStop } from "./schema";
+import { distanceKm } from "./geo";
+import type { Place, RouteStop } from "./schema";
 import { km, type Km } from "./types";
 
 /** The stops a trip boards and gets off at, and the km it rides between them. */
@@ -65,4 +66,49 @@ export function stopsOnPass(
         forwardKm(pass.from.chainage_km, a.chainage_km, circuitKm) -
         forwardKm(pass.from.chainage_km, b.chainage_km, circuitKm),
     );
+}
+
+/** Walking pace for walk times, in km/h. */
+export const WALK_KMH = 5;
+/** A ride this many times longer than the straight line is roundabout. */
+export const ROUNDABOUT_RATIO = 3;
+
+/**
+ * What the trip options show for a trip on one route:
+ * - "ride": the pass and its km. walkMinutes is set when the ride is
+ *   roundabout (more than 3× the straight line) but under half the loop,
+ *   such as Sto Niño Church → Corner Sto Niño St round the downtown loop:
+ *   the fare shows, with a note that walking is quicker.
+ * - "wrongWay": the ride would go more than halfway round the loop and is
+ *   roundabout, so the route only goes the other way here (build-spec
+ *   §4.1, refined 2026-10-24). No fare, only walk guidance.
+ * Undefined when the route doesn't serve both places. When either place has
+ * no pin, there's no straight line to compare, so it's always a ride.
+ */
+export type Trip =
+  | { kind: "ride"; pass: Pass; walkMinutes?: number }
+  | { kind: "wrongWay"; pass: Pass; straightKm: Km; walkMinutes: number };
+
+export function tripBetween(
+  stops: readonly RouteStop[],
+  circuitKm: number,
+  places: readonly Place[],
+  fromPlaceId: string,
+  toPlaceId: string,
+): Trip | undefined {
+  const pass = shortestForwardPass(stops, circuitKm, fromPlaceId, toPlaceId);
+  if (!pass) return undefined;
+  const pinOf = (id: string) => places.find((place) => place.id === id)?.coords;
+  const from = pinOf(fromPlaceId);
+  const to = pinOf(toPlaceId);
+  if (!from || !to) return { kind: "ride", pass };
+
+  const straightKm = distanceKm(from, to);
+  const walkMinutes = Math.max(1, Math.round((straightKm / WALK_KMH) * 60));
+  if (pass.rideKm <= ROUNDABOUT_RATIO * straightKm) {
+    return { kind: "ride", pass };
+  }
+  return pass.rideKm > circuitKm / 2
+    ? { kind: "wrongWay", pass, straightKm, walkMinutes }
+    : { kind: "ride", pass, walkMinutes };
 }

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";
-import { forwardKm, shortestForwardPass, stopsOnPass } from "./distance";
+import {
+  forwardKm,
+  shortestForwardPass,
+  stopsOnPass,
+  tripBetween,
+} from "./distance";
+import { fare } from "./fare";
+import { km } from "./types";
 
 // Route 7 as the data files hold it: 14 km circuit, km 0 at NIA.
 const route = routeRepository
@@ -74,5 +81,83 @@ describe("stopsOnPass", () => {
       "mikyu-mart",
       "nia",
     ]);
+  });
+});
+
+describe("tripBetween on route 7", () => {
+  const places = routeRepository.places();
+  const trip = (from: string, to: string) =>
+    tripBetween(stops, circuitKm, places, from, to);
+
+  it("gives every pair in one printed direction the matrix's km difference", () => {
+    for (const direction of ["inbound", "outbound"] as const) {
+      const printed = stops.filter((s) => s.printed_direction === direction);
+      for (const a of printed) {
+        for (const b of printed) {
+          if (b.printed_km <= a.printed_km || a.place_id === b.place_id)
+            continue;
+          const found = trip(a.place_id, b.place_id);
+          expect(found?.kind, `${a.place_id} → ${b.place_id}`).toBe("ride");
+          expect(found?.pass.rideKm, `${a.place_id} → ${b.place_id}`).toBe(
+            b.printed_km - a.printed_km,
+          );
+        }
+      }
+    }
+  });
+
+  it("rides the issue's four trips for their km", () => {
+    const rideKm = (from: string, to: string) => trip(from, to)?.pass.rideKm;
+    expect(rideKm("robinsons-south", "savemore")).toBe(5);
+    expect(rideKm("robinsons-south", "nia")).toBe(2);
+    expect(rideKm("nia", "corner-sto-nino-st")).toBe(8);
+    expect(rideKm("corner-sto-nino-st", "nia")).toBe(6);
+  });
+
+  it("sends a backward trip on the downtown loop on foot, with no fare", () => {
+    const found = trip("corner-sto-nino-st", "sto-nino-church");
+    expect(found?.kind).toBe("wrongWay");
+    if (found?.kind !== "wrongWay") return;
+    expect(found.straightKm).toBeCloseTo(0.47, 2);
+    expect(found.walkMinutes).toBe(6);
+  });
+
+  it("keeps a short ride round the loop, noting the walk is quicker", () => {
+    // 2 km round the loop for two places 0.47 km apart.
+    expect(trip("sto-nino-church", "corner-sto-nino-st")).toMatchObject({
+      kind: "ride",
+      pass: { rideKm: 2 },
+      walkMinutes: 6,
+    });
+    // An ordinary ride gets no walk note.
+    expect(trip("robinsons-south", "savemore")).not.toHaveProperty(
+      "walkMinutes",
+    );
+  });
+
+  it("skips the rule when an end has no pin (Mikyu Mart)", () => {
+    const found = trip("mikyu-mart", "robinsons-south");
+    expect(found?.kind).toBe("ride");
+    expect(found?.pass.rideKm).toBe(1);
+    expect(found).not.toHaveProperty("walkMinutes");
+  });
+
+  it("prices the issue's trips from the 2026-09-28 traditional table", () => {
+    const priced = (from: string, to: string) => {
+      const found = trip(from, to);
+      const f =
+        found &&
+        fare(
+          routeRepository.farePeriods(),
+          km(found.pass.rideKm),
+          route.vehicle_class,
+          "2026-10-24",
+        );
+      return f && [f.regular, f.discounted];
+    };
+    expect(priced("robinsons-south", "savemore")).toEqual([1600, 1275]);
+    expect(priced("robinsons-south", "nia")?.[0]).toBe(1400);
+    expect(priced("nia", "corner-sto-nino-st")?.[0]).toBe(2200);
+    expect(priced("corner-sto-nino-st", "nia")?.[0]).toBe(1800);
   });
 });
