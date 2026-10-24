@@ -100,6 +100,25 @@ describe("routeSketch", () => {
     }
   });
 
+  it("always labels where you board and get off, even on long names near the edge", () => {
+    // Corner Sto Niño St sits mid-frame with a long label; Sto Niño Church
+    // and Corner Sto Niño St are only 0.47 km apart on the loop ride.
+    for (const [from, to] of [
+      ["corner-sto-nino-st", "nia"],
+      ["sto-nino-church", "corner-sto-nino-st"],
+      ["nia", "corner-sto-nino-st"],
+    ] as const) {
+      const s = sketch(from, to);
+      const main = s.stops.filter(
+        (stop) => stop.role === "board" || stop.role === "getOff",
+      );
+      expect(
+        main.map((stop) => stop.labelled),
+        `${from} → ${to}`,
+      ).toEqual([true, true]);
+    }
+  });
+
   it("builds plain SVG path strings", () => {
     expect(inbound.tripPath).toMatch(/^M[\d.-]+ [\d.-]+( L[\d.-]+ [\d.-]+)+$/);
     expect(inbound.routePath.startsWith("M")).toBe(true);

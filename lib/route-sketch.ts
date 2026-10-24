@@ -15,11 +15,15 @@ export type SketchStop = {
   x: number;
   y: number;
   role: StopRole;
-  /** False when its label would overlap one already placed; the dot stays. */
+  /**
+   * False when its label fits nowhere without overlapping; the dot stays.
+   * Where you board and get off are always labelled.
+   */
   labelled: boolean;
-  /** Where the label starts, and which way it runs from there. */
+  /** The label's anchor point, and which way the text runs from it. */
   labelX: number;
-  labelAnchor: "start" | "end";
+  labelY: number;
+  labelAnchor: "start" | "end" | "middle";
 };
 
 export type Sketch = {
@@ -215,38 +219,95 @@ export function routeSketch(
     .filter(({ x, y }) => x >= 0 && x <= width && y >= 0 && y <= height)
     .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
 
-  // Labels right of the dot, or left near the right edge; skip a label that
-  // would overlap one already placed.
-  const placed: { left: number; right: number; top: number; bottom: number }[] =
-    [];
+  // Each label tries right of its dot, then left, then centred above, then
+  // below, and takes the first spot inside the frame that overlaps no label
+  // already placed and no other dot. Board and get-off go first and always
+  // get a spot; another stop's label is skipped when nothing is clear.
+  type Box = { left: number; right: number; top: number; bottom: number };
+  const DOT_PX = 9;
+  const dots: (Box & { placeId: string })[] = candidates.map(
+    ({ found, x, y }) => ({
+      placeId: found.stop.place_id,
+      left: x - DOT_PX,
+      right: x + DOT_PX,
+      top: y - DOT_PX,
+      bottom: y + DOT_PX,
+    }),
+  );
+  const overlaps = (a: Box, b: Box) =>
+    a.left < b.right &&
+    a.right > b.left &&
+    a.top < b.bottom &&
+    a.bottom > b.top;
+  const placed: Box[] = [];
   const stops = candidates.map(({ found, role, x, y }): SketchStop => {
     const main = role === "board" || role === "getOff";
     const size = main ? MAIN_LABEL_PX : LABEL_PX;
     const text = `${found.place.name}${ROLE_WORD[role] ? ` ${ROLE_WORD[role]}` : ""}`;
     const textWidth = text.length * size * 0.56;
-    const toRight = x + 12 + textWidth <= width;
-    const box = toRight
-      ? { left: x + 12, right: x + 12 + textWidth }
-      : { left: x - 12 - textWidth, right: x - 12 };
-    const vertical = { top: y - size * 0.7, bottom: y + size * 0.7 };
-    const clashes = placed.some(
-      (other) =>
-        box.left < other.right &&
-        box.right > other.left &&
-        vertical.top < other.bottom &&
-        vertical.bottom > other.top,
+    const half = size * 0.7;
+    // Centred labels slide sideways to stay inside the frame.
+    const centreX = Math.min(Math.max(x, textWidth / 2), width - textWidth / 2);
+    const spots = [
+      {
+        labelX: x + 12,
+        labelY: y,
+        labelAnchor: "start" as const,
+        left: x + 12,
+      },
+      {
+        labelX: x - 12,
+        labelY: y,
+        labelAnchor: "end" as const,
+        left: x - 12 - textWidth,
+      },
+      {
+        labelX: centreX,
+        labelY: y - 18,
+        labelAnchor: "middle" as const,
+        left: centreX - textWidth / 2,
+      },
+      {
+        labelX: centreX,
+        labelY: y + 20,
+        labelAnchor: "middle" as const,
+        left: centreX - textWidth / 2,
+      },
+    ].map((spot) => ({
+      ...spot,
+      box: {
+        left: spot.left,
+        right: spot.left + textWidth,
+        top: spot.labelY - half,
+        bottom: spot.labelY + half,
+      },
+    }));
+    const inside = spots.filter(
+      ({ box }) =>
+        box.left >= 0 &&
+        box.right <= width &&
+        box.top >= 0 &&
+        box.bottom <= height,
     );
-    const labelled = !clashes && box.left >= 0;
-    if (labelled) placed.push({ ...box, ...vertical });
+    const clear = inside.find(
+      ({ box }) =>
+        !placed.some((other) => overlaps(box, other)) &&
+        !dots.some(
+          (dot) => dot.placeId !== found.stop.place_id && overlaps(box, dot),
+        ),
+    );
+    const chosen = clear ?? (main ? (inside[0] ?? spots[2]) : undefined);
+    if (chosen) placed.push(chosen.box);
     return {
       placeId: found.stop.place_id,
       name: found.place.name,
       x: Number(x.toFixed(1)),
       y: Number(y.toFixed(1)),
       role,
-      labelled,
-      labelX: Number((toRight ? x + 12 : x - 12).toFixed(1)),
-      labelAnchor: toRight ? "start" : "end",
+      labelled: chosen !== undefined,
+      labelX: Number((chosen ?? spots[0]!).labelX.toFixed(1)),
+      labelY: Number((chosen ?? spots[0]!).labelY.toFixed(1)),
+      labelAnchor: (chosen ?? spots[0]!).labelAnchor,
     };
   });
 
