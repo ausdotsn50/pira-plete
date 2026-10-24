@@ -1,12 +1,19 @@
+import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 
-import { NewTripLink } from "@/components/NewTripLink";
+import { ProvenanceLine } from "@/components/ProvenanceLine";
+import { RouteOptionCard } from "@/components/RouteOptionCard";
 import { RouteSketch } from "@/components/RouteSketch";
+import { TripHeader } from "@/components/TripHeader";
+import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
-import { shortestForwardPass, stopsOnPass } from "@/lib/distance";
+import { manilaDate } from "@/lib/dates";
+import { stopsOnPass, tripBetween } from "@/lib/distance";
+import { fare } from "@/lib/fare";
 import { stopsAlongLine } from "@/lib/route-line";
 import { routeSketch } from "@/lib/route-sketch";
 import { isTripServed, searchLandmarks } from "@/lib/search";
+import { km } from "@/lib/types";
 
 const showIncomplete = process.env.NEXT_PUBLIC_SHOW_INCOMPLETE === "1";
 
@@ -26,7 +33,22 @@ export function generateStaticParams() {
   return all.flatMap((from) => all.map((to) => ({ from: from.id, to: to.id })));
 }
 
-/** Trip options (UC02, H03). A placeholder until UC02 builds it. */
+/**
+ * Today in Manila, for picking the fare period. Cached so the page stays
+ * prerendered, and refreshed hourly so a new LTFRB period applies within an
+ * hour of midnight without a rebuild.
+ */
+async function todayInManila(): Promise<string> {
+  "use cache";
+  cacheLife("hours");
+  return manilaDate(new Date());
+}
+
+/**
+ * Trip options (UC02 part 1, H03 and H04): the route that serves the trip,
+ * its ride in whole matrix km and both fares; or, for a backward trip on the
+ * one-way downtown loop, walk guidance and no fare (decision 0008).
+ */
 export default async function TripPage({
   params,
 }: PageProps<"/trip/[from]/[to]">) {
@@ -38,67 +60,93 @@ export default async function TripPage({
 
   const landmarks = searchLandmarks(routeRepository, routes);
   const nameOf = (id: string) =>
-    landmarks.find((landmark) => landmark.id === id)?.name;
+    landmarks.find((landmark) => landmark.id === id)?.name ?? id;
+  const places = routeRepository.places();
+  const today = await todayInManila();
 
-  // The first route that serves the trip, the pass it rides, and its sketch
-  // when the route has a line. UC07 shows every route that serves it.
-  const trip = routes.flatMap((route) => {
+  // The first route that serves the trip. UC07 shows every route that does.
+  const option = routes.flatMap((route) => {
+    if (route.circuit_km === undefined) return [];
     const stops = routeRepository.routeStops(route);
-    const pass =
-      route.circuit_km !== undefined &&
-      shortestForwardPass(stops, route.circuit_km, from, to);
-    if (!pass || route.circuit_km === undefined) return [];
+    const trip = tripBetween(stops, route.circuit_km, places, from, to);
+    if (!trip) return [];
     const line = routeRepository.routeLine(route);
-    const sketch =
-      line &&
-      routeSketch(
-        line,
-        stopsAlongLine(line, stops, routeRepository.places()),
-        pass,
-        route.circuit_km,
-      );
     return [
       {
         route,
-        sketch,
-        stops: stopsOnPass(stops, pass, route.circuit_km),
+        trip,
+        stops: stopsOnPass(stops, trip.pass, route.circuit_km),
+        sketch:
+          trip.kind === "ride" && line
+            ? routeSketch(
+                line,
+                stopsAlongLine(line, stops, places),
+                trip.pass,
+                route.circuit_km,
+              )
+            : undefined,
+        price:
+          trip.kind === "ride"
+            ? fare(
+                routeRepository.farePeriods(),
+                km(trip.pass.rideKm),
+                route.vehicle_class,
+                today,
+              )
+            : undefined,
       },
     ];
   })[0];
 
   return (
-    <main className="mx-auto flex w-full max-w-screen flex-col items-start gap-6 p-6">
-      <NewTripLink />
-      <h1 className="page-title">Trip options</h1>
-      <dl className="flex flex-col gap-2">
-        <div>
-          <dt className="label text-kerb">From</dt>
-          <dd className="body font-bold">{nameOf(from)}</dd>
-        </div>
-        <div>
-          <dt className="label text-kerb">To</dt>
-          <dd className="body font-bold">{nameOf(to)}</dd>
-        </div>
-      </dl>
-      {trip?.sketch && (
-        <RouteSketch
-          sketch={trip.sketch}
-          title={`Route ${trip.route.lptrp_no}, ${trip.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
-        />
-      )}
-      {trip && (
-        <section className="flex flex-col gap-2">
-          <h2 className="label text-kerb">Stops on this trip</h2>
-          <ol className="body flex flex-col gap-1">
-            {trip.stops.map((stop) => (
-              <li key={`${stop.place_id} ${stop.chainage_km}`}>
-                {nameOf(stop.place_id) ?? stop.place_id}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      <p className="body text-kerb">Trip options are coming soon.</p>
-    </main>
+    <div className="mx-auto flex min-h-dvh w-full max-w-screen flex-col bg-shoulder">
+      <TripHeader from={nameOf(from)} to={nameOf(to)} />
+      <main className="flex flex-col gap-3 px-4 pt-4.5 pb-5">
+        <h1 className="sr-only">Trip options</h1>
+        {option?.trip.kind === "wrongWay" && (
+          <WrongWayNote walkMinutes={option.trip.walkMinutes} />
+        )}
+        {option?.trip.kind === "ride" && (
+          <>
+            <p className="secondary px-1 text-kerb">1 route serves this trip</p>
+            {option.price ? (
+              <RouteOptionCard
+                route={option.route}
+                fare={option.price}
+                from={nameOf(from)}
+                to={nameOf(to)}
+                rideKm={option.trip.pass.rideKm}
+                walkMinutes={option.trip.walkMinutes}
+              />
+            ) : (
+              <p className="body text-kerb">
+                No LTFRB fare is published for this trip yet.
+              </p>
+            )}
+            {option.sketch && (
+              <RouteSketch
+                sketch={option.sketch}
+                title={`Route ${option.route.lptrp_no}, ${option.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
+              />
+            )}
+            <section className="flex flex-col gap-2 px-1 pt-2">
+              <h2 className="label text-kerb">Stops on this trip</h2>
+              <ol className="body flex flex-col gap-1">
+                {option.stops.map((stop) => (
+                  <li key={`${stop.place_id} ${stop.chainage_km}`}>
+                    {nameOf(stop.place_id)}
+                  </li>
+                ))}
+              </ol>
+            </section>
+            {option.price && (
+              <div className="px-1 pt-2">
+                <ProvenanceLine period={option.price.period} />
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
   );
 }

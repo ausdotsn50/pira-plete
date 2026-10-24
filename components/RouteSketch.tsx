@@ -79,7 +79,7 @@ function StopLabel({ stop }: { stop: SketchStop }) {
   return (
     <text
       x={stop.labelX}
-      y={stop.y}
+      y={stop.labelY}
       dy="0.35em"
       textAnchor={stop.labelAnchor}
       fontSize={role ? MAIN_LABEL_PX : LABEL_PX}
