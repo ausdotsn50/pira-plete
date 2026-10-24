@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { ButtonLink } from "@/components/Button";
+import { NewTripLink } from "@/components/NewTripLink";
 import { routeRepository } from "@/lib/data";
 import { isTripServed, searchLandmarks } from "@/lib/search";
 
@@ -38,9 +38,7 @@ export default async function TripPage({
 
   return (
     <main className="mx-auto flex w-full max-w-screen flex-col items-start gap-6 p-6">
-      <ButtonLink href="/" variant="text">
-        New trip
-      </ButtonLink>
+      <NewTripLink />
       <h1 className="page-title">Trip options</h1>
       <dl className="flex flex-col gap-2">
         <div>

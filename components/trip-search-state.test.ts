@@ -187,3 +187,19 @@ describe("moveIndex", () => {
     expect(moveIndex("Tab", 2, 9)).toBeUndefined();
   });
 });
+
+describe("after a trip", () => {
+  it("keeps where you're going in the To field, so Back finds both", () => {
+    expect(
+      tripSearchReducer(fromPicked, { type: "pickTo", landmark: savemore }),
+    ).toMatchObject({ from: robinsons, active: "to", query: "Savemore" });
+  });
+
+  it("starts empty again for a new trip", () => {
+    const after = tripSearchReducer(fromPicked, {
+      type: "pickTo",
+      landmark: savemore,
+    });
+    expect(tripSearchReducer(after, { type: "newTrip" })).toBe(initialState);
+  });
+});

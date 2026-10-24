@@ -5,7 +5,13 @@
 // icons) from the page, so no icon markup ships to the browser.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useReducer, useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useReducer,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import {
   LOCATION_RADIUS_KM,
@@ -17,6 +23,7 @@ import { ButtonLink } from "./Button";
 import { cx } from "./cx";
 import { EndpointCard } from "./EndpointCard";
 import { LandmarkList } from "./LandmarkList";
+import { takeNewTripRequest } from "./new-trip";
 import { ROW, ROW_ICON, ROW_INDENT, ROW_TEXT } from "./search-row";
 import {
   initialState,
@@ -70,6 +77,13 @@ export function TripSearch({
   const router = useRouter();
   const [state, dispatch] = useReducer(tripSearchReducer, initialState);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Next.js keeps this page alive, with its state, while a trip is open, so
+  // Back finds both fields filled. "New trip" asks for a fresh start instead;
+  // the effect runs each time the page comes back into view.
+  useEffect(() => {
+    if (takeNewTripRequest()) dispatch({ type: "newTrip" });
+  }, []);
   const listRef = useRef<HTMLDivElement>(null);
 
   const typing = state.query.trim() !== "";
@@ -82,6 +96,7 @@ export function TripSearch({
       dispatch({ type: "pickFrom", landmark });
     } else if (state.from) {
       // Picking where you're going opens the trip options straight away.
+      dispatch({ type: "pickTo", landmark });
       router.push(tripHref(state.from, landmark));
     }
   };
