@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { NewTripLink } from "@/components/NewTripLink";
+import { TripHeader } from "@/components/TripHeader";
 import { RouteSketch } from "@/components/RouteSketch";
 import { routeRepository } from "@/lib/data";
 import { shortestForwardPass, stopsOnPass } from "@/lib/distance";
@@ -67,38 +67,30 @@ export default async function TripPage({
   })[0];
 
   return (
-    <main className="mx-auto flex w-full max-w-screen flex-col items-start gap-6 p-6">
-      <NewTripLink />
-      <h1 className="page-title">Trip options</h1>
-      <dl className="flex flex-col gap-2">
-        <div>
-          <dt className="label text-kerb">From</dt>
-          <dd className="body font-bold">{nameOf(from)}</dd>
-        </div>
-        <div>
-          <dt className="label text-kerb">To</dt>
-          <dd className="body font-bold">{nameOf(to)}</dd>
-        </div>
-      </dl>
-      {trip?.sketch && (
-        <RouteSketch
-          sketch={trip.sketch}
-          title={`Route ${trip.route.lptrp_no}, ${trip.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
-        />
-      )}
-      {trip && (
-        <section className="flex flex-col gap-2">
-          <h2 className="label text-kerb">Stops on this trip</h2>
-          <ol className="body flex flex-col gap-1">
-            {trip.stops.map((stop) => (
-              <li key={`${stop.place_id} ${stop.chainage_km}`}>
-                {nameOf(stop.place_id) ?? stop.place_id}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      <p className="body text-kerb">Trip options are coming soon.</p>
-    </main>
+    <div className="mx-auto flex min-h-dvh w-full max-w-screen flex-col bg-shoulder">
+      <TripHeader from={nameOf(from) ?? from} to={nameOf(to) ?? to} />
+      <main className="flex flex-col items-start gap-6 px-4 pt-4.5 pb-5">
+        <h1 className="sr-only">Trip options</h1>
+        {trip?.sketch && (
+          <RouteSketch
+            sketch={trip.sketch}
+            title={`Route ${trip.route.lptrp_no}, ${trip.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
+          />
+        )}
+        {trip && (
+          <section className="flex flex-col gap-2">
+            <h2 className="label text-kerb">Stops on this trip</h2>
+            <ol className="body flex flex-col gap-1">
+              {trip.stops.map((stop) => (
+                <li key={`${stop.place_id} ${stop.chainage_km}`}>
+                  {nameOf(stop.place_id) ?? stop.place_id}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <p className="body text-kerb">Trip options are coming soon.</p>
+      </main>
+    </div>
   );
 }

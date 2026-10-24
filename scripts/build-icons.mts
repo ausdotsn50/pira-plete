@@ -31,6 +31,7 @@ const ICONS_IN_USE = [
   "cash-outline",
   "close-circle",
   "map-outline",
+  "walk-outline",
 ];
 
 const VERSION = "8.1.0";

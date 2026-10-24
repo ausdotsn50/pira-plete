@@ -1,0 +1,24 @@
+import { Icon } from "./Icon";
+
+/**
+ * Shown instead of a fare when the route only runs the other way between
+ * the two stops (H04, decision 0008). Never with a fare: the full-circuit
+ * fare for a short backward trip would mislead. "Show on map" comes with
+ * the map (W5); the route sketch below already shows the loop.
+ */
+export function WrongWayNote({ walkMinutes }: { walkMinutes: number }) {
+  return (
+    <section
+      role="note"
+      className="flex items-start gap-3 rounded-card border border-line-card bg-surface px-4 pt-4.5 pb-4"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-civic-tint">
+        <Icon name="walk-outline" size={22} tone="civic" />
+      </span>
+      <div className="flex flex-col gap-1 pt-0.5">
+        <p className="card-title">This route only goes the other way here.</p>
+        <p className="body text-kerb">About a {walkMinutes}-minute walk.</p>
+      </div>
+    </section>
+  );
+}
