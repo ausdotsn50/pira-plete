@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { parseDataset } from "./dataset";
-import { kmAlongLine, lineLengthKm, lineProblems } from "./route-line";
+import {
+  kmAlongLine,
+  lineLengthKm,
+  lineProblems,
+  stopsAlongLine,
+} from "./route-line";
 import {
   completeDataset,
   route7,
@@ -122,6 +127,20 @@ describe("lineProblems", () => {
     });
     expect(problems).toEqual([
       "T11: Robinsons is at km 2.00 along the line; its chainage is 2.5 km (±0.2 km)",
+    ]);
+  });
+});
+
+describe("stopsAlongLine", () => {
+  it("places each pinned stop on its pass, in chainage order", () => {
+    const { dataset, line } = parse();
+    expect(
+      stopsAlongLine(line, dataset.routeStops, dataset.places).map(
+        ({ stop, lineKm }) => [stop.chainage_km, Number(lineKm?.toFixed(2))],
+      ),
+    ).toEqual([
+      [2, 2],
+      [12, 12.02],
     ]);
   });
 });
