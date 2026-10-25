@@ -9,6 +9,7 @@ import { km } from "@/lib/types";
 import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
+import { RoutePicker } from "./RoutePicker";
 import { TripField } from "./TripField";
 import { WrongWayNote } from "./WrongWayNote";
 
@@ -78,6 +79,64 @@ describe("RouteOptionCard", () => {
       /^<section [^>]*class="[^"]*border-civic outline outline-civic/,
     );
     expect(chosen).toContain("Shown on the map");
+  });
+});
+
+describe("RouteOptionCard as a radio", () => {
+  const card = (checked: boolean) =>
+    renderToStaticMarkup(
+      <RouteOptionCard
+        route={route}
+        fare={fiveKm}
+        rideKm={5}
+        pick={{ name: "route", checked }}
+      />,
+    );
+
+  const radio = (html: string) => /<input [^>]*\/>/.exec(html)?.[0] ?? "";
+
+  it("is a radio named by the route, described by its ride and fares", () => {
+    const html = card(true);
+    const input = radio(html);
+    for (const attribute of [
+      'type="radio"',
+      'id="route-7"',
+      'name="route"',
+      'value="7"',
+      'aria-describedby="route-7-ride route-7-fares"',
+      'checked=""',
+    ]) {
+      expect(input).toContain(attribute);
+    }
+    expect(html).toMatch(
+      /<label for="route-7" class="[^"]*after:inset-0[^"]*">Marasbaras<\/label>/,
+    );
+    expect(html).toContain('id="route-7-ride"');
+    expect(html).toContain('id="route-7-fares"');
+  });
+
+  it("looks chosen only while it's checked", () => {
+    const html = card(false);
+    expect(radio(html)).not.toContain("checked");
+    expect(html).toMatch(
+      /^<section [^>]*class="[^"]*border-line-card[^"]*has-checked:border-civic/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*hidden group-has-checked:flex[^"]*">Shown on the map/,
+    );
+  });
+});
+
+describe("RoutePicker", () => {
+  it("groups the cards under a name for screen readers", () => {
+    const html = renderToStaticMarkup(
+      <RoutePicker trips={[]}>
+        <span>cards</span>
+      </RoutePicker>,
+    );
+    expect(html).toMatch(
+      /^<fieldset class="[^"]*"><legend class="sr-only">Routes for this trip<\/legend><span>cards<\/span><\/fieldset>$/,
+    );
   });
 });
 

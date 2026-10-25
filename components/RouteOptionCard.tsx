@@ -14,6 +14,11 @@ type RouteOptionCardProps = {
   walkMinutes?: number;
   /** The route the map draws: a civic border and "Shown on the map". */
   chosen?: boolean;
+  /**
+   * Set when several routes serve the trip: the card becomes a radio of the
+   * group `name` (RoutePicker), chosen while it's checked.
+   */
+  pick?: { name: string; checked: boolean };
 };
 
 /**
@@ -28,23 +33,53 @@ export function RouteOptionCard({
   rideKm,
   walkMinutes,
   chosen = false,
+  pick,
 }: RouteOptionCardProps) {
   const { title, detail } = routeTitle(route.name);
+  const id = `route-${route.lptrp_no}`;
   return (
     <section
       // The full LPTRP name; the card shows the short one.
       aria-label={route.name}
       className={cx(
-        "flex flex-col rounded-card border bg-surface",
+        "group relative flex flex-col rounded-card border bg-surface",
         // Border and outline make 2px without moving the content by 1px.
         chosen ? "border-civic outline outline-civic" : "border-line-card",
+        // As a radio, the checked one looks chosen, and the focus ring goes
+        // round the whole card.
+        pick &&
+          "has-checked:border-civic has-checked:outline has-checked:outline-civic has-focus-visible:shadow-focus",
       )}
     >
+      {pick && (
+        <input
+          type="radio"
+          id={id}
+          name={pick.name}
+          value={route.lptrp_no}
+          defaultChecked={pick.checked}
+          aria-describedby={`${id}-ride ${id}-fares`}
+          className="sr-only"
+        />
+      )}
       <div className="flex items-start justify-between gap-4 p-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="card-title text-balance">{title}</h2>
+          <h2 className="card-title text-balance">
+            {pick ? (
+              // The name labels the radio; its ::after covers the card, so a
+              // tap anywhere on it picks the route.
+              <label
+                htmlFor={id}
+                className="cursor-pointer after:absolute after:inset-0 after:rounded-card"
+              >
+                {title}
+              </label>
+            ) : (
+              title
+            )}
+          </h2>
           {detail && <p className="small">{detail}</p>}
-          <p className="caption text-kerb">
+          <p id={`${id}-ride`} className="caption text-kerb">
             {vehicleText(route)}, {rideKm} km ride
           </p>
           {walkMinutes !== undefined && (
@@ -53,15 +88,23 @@ export function RouteOptionCard({
             </p>
           )}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div
+          id={`${id}-fares`}
+          className="flex shrink-0 flex-col items-end gap-1"
+        >
           <Money amount={fare.regular} className="fare-card" />
           <span className="caption text-kerb">
             <Money amount={fare.discounted} /> discounted
           </span>
         </div>
       </div>
-      {chosen && (
-        <p className="label flex min-h-tap items-center border-t border-divider px-4 text-kerb">
+      {(chosen || pick) && (
+        <p
+          className={cx(
+            "label min-h-tap items-center border-t border-divider px-4 text-kerb",
+            pick ? "hidden group-has-checked:flex" : "flex",
+          )}
+        >
           Shown on the map
         </p>
       )}

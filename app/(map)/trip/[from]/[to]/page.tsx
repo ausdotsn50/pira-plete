@@ -6,13 +6,15 @@ import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
 import { ProvenanceLine } from "@/components/ProvenanceLine";
 import { RouteOptionCard } from "@/components/RouteOptionCard";
+import { RoutePicker } from "@/components/RoutePicker";
 import { TripField } from "@/components/TripField";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
 import { manilaDate } from "@/lib/dates";
 import { tripBetween } from "@/lib/distance";
-import { fare } from "@/lib/fare";
+import { fare, type Fare } from "@/lib/fare";
 import { lineStretch, stopsAlongLine } from "@/lib/route-line";
+import type { Route } from "@/lib/schema";
 import { isTripServed, searchLandmarks } from "@/lib/search";
 import { cheapestFirst, farePeriods } from "@/lib/trip-options";
 import { km } from "@/lib/types";
@@ -113,6 +115,13 @@ export default async function TripPage({
     option.trip.kind === "wrongWay" ? [option.trip] : [],
   )[0];
   const [first] = rides;
+  const several = rides.length > 1;
+  // What the map draws for each route, cheapest first.
+  const trips = rides.flatMap((ride) =>
+    ride.stretch
+      ? [{ lptrpNo: ride.route.lptrp_no, stretch: ride.stretch }]
+      : [],
+  );
   // Each LTFRB period once, under all the fares it priced.
   const periods = farePeriods(rides);
 
@@ -131,34 +140,34 @@ export default async function TripPage({
         )}
         {first && (
           <>
-            {/* The map draws the cheapest ride; picking another comes next. */}
-            {first.stretch && (
-              <MapTrip lptrpNo={first.route.lptrp_no} stretch={first.stretch} />
-            )}
             <p className="small mt-4 mb-2 text-kerb">
-              {rides.length === 1
-                ? "1 route serves this trip"
-                : `${rides.length} routes serve this trip, cheapest first`}
+              {several
+                ? `${rides.length} routes serve this trip, cheapest first`
+                : "1 route serves this trip"}
             </p>
-            <div className="flex flex-col gap-3">
-              {rides.map((ride) =>
-                ride.price ? (
-                  <RouteOptionCard
+            {several ? (
+              // Several routes: pick one, and the map draws it.
+              <RoutePicker trips={trips}>
+                {rides.map((ride) => (
+                  <Option
                     key={ride.route.lptrp_no}
-                    route={ride.route}
-                    fare={ride.price}
-                    rideKm={ride.trip.pass.rideKm}
-                    walkMinutes={ride.trip.walkMinutes}
-                    chosen={ride === first}
+                    ride={ride}
+                    pick={{ name: "route", checked: ride === first }}
                   />
-                ) : (
-                  <p key={ride.route.lptrp_no} className="body text-kerb">
-                    {ride.route.name}: no LTFRB fare is published for this trip
-                    yet.
-                  </p>
-                ),
-              )}
-            </div>
+                ))}
+              </RoutePicker>
+            ) : (
+              // One route: the same card, chosen, and its trip on the map.
+              <>
+                {first.stretch && (
+                  <MapTrip
+                    lptrpNo={first.route.lptrp_no}
+                    stretch={first.stretch}
+                  />
+                )}
+                <Option ride={first} chosen />
+              </>
+            )}
             {periods.map((period) => (
               <div key={period.id} className="mt-4">
                 <ProvenanceLine period={period} />
@@ -168,5 +177,40 @@ export default async function TripPage({
         )}
       </MapSheet>
     </>
+  );
+}
+
+type Ride = {
+  route: Route;
+  price?: Fare;
+  trip: { pass: { rideKm: number }; walkMinutes?: number };
+};
+
+/** One route's card, or a line saying it has no published fare yet. */
+function Option({
+  ride,
+  chosen,
+  pick,
+}: {
+  ride: Ride;
+  chosen?: boolean;
+  pick?: { name: string; checked: boolean };
+}) {
+  if (!ride.price) {
+    return (
+      <p className="body text-kerb">
+        {ride.route.name}: no LTFRB fare is published for this trip yet.
+      </p>
+    );
+  }
+  return (
+    <RouteOptionCard
+      route={ride.route}
+      fare={ride.price}
+      rideKm={ride.trip.pass.rideKm}
+      walkMinutes={ride.trip.walkMinutes}
+      chosen={chosen}
+      pick={pick}
+    />
   );
 }
