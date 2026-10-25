@@ -88,6 +88,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local-only folder, not in git.
     "exclude/**",
+    // MapLibre's worker, copied from node_modules (scripts/copy-map-worker.mts).
+    "public/map/maplibre-gl-worker.mjs",
   ]),
 ]);
 

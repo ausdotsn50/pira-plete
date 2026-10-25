@@ -1,0 +1,123 @@
+// The routes map pieces (UC05 part 1), rendered to HTML.
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import HomePage from "@/app/(map)/page";
+
+import { BackButton } from "./BackButton";
+import { MapLoader } from "./MapLoader";
+import { MapSheet } from "./MapSheet";
+import { RouteCards } from "./RouteCards";
+
+const route7 = {
+  href: "/routes/7-marasbaras",
+  name: "Tacloban City – Marasbaras",
+  details: "Traditional PUJ, loop, 9 stops",
+};
+
+describe("RouteCards", () => {
+  const html = renderToStaticMarkup(<RouteCards routes={[route7]} />);
+
+  it("links the card to the route page, named by the route alone", () => {
+    expect(html).toMatch(
+      /<a [^>]*href="\/routes\/7-marasbaras"[^>]*>Tacloban City – Marasbaras<\/a>/,
+    );
+  });
+
+  it("shows the details under the name, and no route number", () => {
+    expect(html).toContain("Traditional PUJ, loop, 9 stops");
+    expect(html).not.toContain(">7<");
+  });
+
+  it("without a photo, keeps the asphalt card with a faint bus", () => {
+    expect(html).toContain("bg-asphalt");
+    expect(html).not.toContain("<img");
+  });
+
+  it("shows a photo as decoration: the link already names the route", () => {
+    const withPhoto = renderToStaticMarkup(
+      <RouteCards
+        routes={[
+          {
+            ...route7,
+            photo: { src: "/routes/7-front-720.webp", width: 720, height: 346 },
+          },
+        ]}
+      />,
+    );
+    expect(withPhoto).toContain('alt=""');
+    expect(withPhoto).toContain('width="720"');
+    expect(withPhoto).toContain("object-position:50% 35%");
+  });
+
+  it("says so when no route is shown", () => {
+    expect(renderToStaticMarkup(<RouteCards routes={[]} />)).toContain(
+      "No routes to show yet.",
+    );
+  });
+});
+
+describe("BackButton", () => {
+  it("names itself by where it goes", () => {
+    const html = renderToStaticMarkup(
+      <BackButton href="/" label="Back to the map" />,
+    );
+    expect(html).toContain('href="/"');
+    expect(html).toContain('aria-label="Back to the map"');
+  });
+
+  it("floats over a map as a white circle, or sits plain on a page", () => {
+    const float = renderToStaticMarkup(<BackButton href="/" label="Back" />);
+    const plain = renderToStaticMarkup(
+      <BackButton href="/" label="Back" variant="plain" />,
+    );
+    expect(float).toContain("rounded-pill border border-line bg-surface");
+    expect(plain).not.toContain("bg-surface");
+  });
+});
+
+describe("MapSheet", () => {
+  it("marks itself for the map to frame the routes above it", () => {
+    const html = renderToStaticMarkup(
+      <MapSheet label="Routes">
+        <p>list</p>
+      </MapSheet>,
+    );
+    expect(html).toContain('data-map-sheet="fit"');
+    expect(html).toContain('aria-label="Routes"');
+    expect(html).toContain("<p>list</p>");
+  });
+});
+
+describe("the home", () => {
+  const html = renderToStaticMarkup(<HomePage />);
+
+  it("asks where you're going, and opens the search from its bar", () => {
+    expect(html).toContain("Where are you going?");
+    expect(html).toContain('href="/search"');
+    expect(html).toContain("Search a landmark, like Robinsons");
+  });
+
+  it("leads to the routes with a labelled button, not an icon alone", () => {
+    expect(html).toContain('href="/routes"');
+    expect(html).toContain("Browse routes");
+  });
+
+  it("shows the logo as a pill over the map", () => {
+    expect(html).toContain("Pira Plete");
+    expect(html).toContain("rounded-pill border border-line bg-surface");
+  });
+});
+
+describe("MapLoader", () => {
+  it("renders nothing on the server, so the page never waits for the map", () => {
+    const data = {
+      routes: { type: "FeatureCollection" as const, features: [] },
+      stops: { type: "FeatureCollection" as const, features: [] },
+      bounds: undefined,
+    };
+    expect(
+      renderToStaticMarkup(<MapLoader data={data} failed={<p>failed</p>} />),
+    ).toBe("");
+  });
+});

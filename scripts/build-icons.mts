@@ -32,6 +32,9 @@ const ICONS_IN_USE = [
   "close-circle",
   "map-outline",
   "walk-outline",
+  "search-outline",
+  "bus-outline",
+  "close",
 ];
 
 const VERSION = "8.1.0";

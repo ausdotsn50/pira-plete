@@ -14,18 +14,25 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
+    "postinstall": "node scripts/copy-map-worker.mts",
     "data:fares": "node scripts/build-fares.mts",
     "data:route7": "node scripts/build-route-7.mts",
     "data:trace": "node scripts/trace-route.mts",
+    "data:tiles": "node scripts/extract-tiles.mts",
     "icons": "node scripts/build-icons.mts"
   },
   "dependencies": {
+    "@protomaps/basemaps": "5.7.2",
+    "maplibre-gl": "6.14.0",
     "next": "16.4.2",
+    "pmtiles": "4.5.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "@maplibre/maplibre-gl-style-spec": "26.4.4",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
@@ -36,6 +43,7 @@
     "husky": "^9.1.7",
     "ionicons": "8.1.0",
     "lint-staged": "^17.6.0",
+    "pbf": "5.1.2",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",

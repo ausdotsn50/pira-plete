@@ -1,0 +1,119 @@
+import { namedFlavor } from "@protomaps/basemaps";
+import { describe, expect, it } from "vitest";
+
+import {
+  mapStyle,
+  ROUTE_LAYER_IDS,
+  routeFilters,
+  type MapColours,
+} from "./map-style";
+import type { RouteMapData } from "./route-map";
+
+// The token values from app/globals.css.
+const colours: MapColours = { surface: "#ffffff", asphalt: "#23262b" };
+const light = namedFlavor("light");
+const noRoutes: RouteMapData = {
+  routes: { type: "FeatureCollection", features: [] },
+  stops: { type: "FeatureCollection", features: [] },
+  bounds: undefined,
+};
+const style = mapStyle({
+  origin: "https://pira-plete.vercel.app",
+  colours,
+  data: noRoutes,
+});
+const ids = style.layers.map((layer) => layer.id);
+
+/** Every colour written anywhere inside a layer's paint. */
+function paintColours(value: unknown): string[] {
+  if (typeof value === "string") {
+    return /^(#|rgb|hsl)/i.test(value) ? [value] : [];
+  }
+  if (Array.isArray(value)) return value.flatMap(paintColours);
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(paintColours);
+  }
+  return [];
+}
+
+describe("mapStyle", () => {
+  it("draws the streets in Protomaps' colour version", () => {
+    const paint = (id: string) =>
+      style.layers.find((layer) => layer.id === id)?.paint;
+    expect(paint("water")).toMatchObject({ "fill-color": light.water });
+    // Parks take one of the light greens, by kind of park.
+    expect(paintColours(paint("landuse_park"))).toContain(light.park_b);
+    expect(paint("roads_labels_minor")).toMatchObject({
+      "text-color": light.roads_label_minor,
+    });
+  });
+
+  it("draws our own layers in our tokens, so the route stands out", () => {
+    const ours = style.layers.filter((layer) =>
+      (ROUTE_LAYER_IDS as readonly string[]).includes(layer.id),
+    );
+    const used = new Set(
+      ours.flatMap((layer) =>
+        paintColours("paint" in layer ? layer.paint : undefined),
+      ),
+    );
+    expect([...used].sort()).toEqual([colours.asphalt, colours.surface].sort());
+  });
+
+  it("leaves out one-way arrows, road shields and shops, and draws no icons", () => {
+    expect(ids).not.toContain("roads_oneway");
+    expect(ids).not.toContain("roads_shields");
+    expect(ids).not.toContain("pois");
+    for (const layer of style.layers) {
+      expect(layer.layout ?? {}).not.toHaveProperty("icon-image");
+    }
+  });
+
+  it("loads the street map and its fonts from the site itself", () => {
+    expect(style.sources.protomaps).toMatchObject({
+      type: "vector",
+      url: "pmtiles://https://pira-plete.vercel.app/map/tacloban.pmtiles",
+    });
+    expect(style.glyphs).toBe(
+      "https://pira-plete.vercel.app/map/fonts/{fontstack}/{range}.pbf",
+    );
+  });
+
+  it("credits Protomaps and OpenStreetMap", () => {
+    const { protomaps } = style.sources;
+    const attribution =
+      protomaps && "attribution" in protomaps ? protomaps.attribution : "";
+    expect(attribution).toContain("Protomaps");
+    expect(attribution).toContain("OpenStreetMap");
+  });
+
+  it("draws the routes under the street names, and the stops over everything", () => {
+    const routeLines = ids.indexOf("route-lines");
+    const types = style.layers.map((layer) => layer.type);
+    expect(types.slice(0, routeLines)).not.toContain("symbol");
+    expect(types[routeLines + 1]).toBe("symbol");
+    expect(ids.slice(-2)).toEqual(["stops", "stop-names"]);
+  });
+
+  it("draws the chosen route 5 px wide in asphalt", () => {
+    const routeLines = style.layers.find((layer) => layer.id === "route-lines");
+    expect(routeLines?.paint).toMatchObject({
+      "line-color": colours.asphalt,
+      "line-width": 5,
+    });
+  });
+
+  it("starts with every route hidden: streets only until one is chosen", () => {
+    for (const id of ROUTE_LAYER_IDS) {
+      const layer = style.layers.find((l) => l.id === id);
+      expect(layer?.layout).toMatchObject({ visibility: "none" });
+    }
+  });
+
+  it("keeps one route's line and the stops it passes", () => {
+    expect(routeFilters(7)).toEqual({
+      line: ["==", ["get", "lptrpNo"], 7],
+      stops: ["in", ",7,", ["get", "routes"]],
+    });
+  });
+});

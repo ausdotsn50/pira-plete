@@ -111,7 +111,7 @@ export function EndpointCard({
   );
 
   return (
-    <div className="flex shrink-0 gap-2.5 border-b border-line bg-surface px-4 pt-4 pb-3">
+    <div className="flex shrink-0 gap-2.5 border-b border-line bg-surface px-4 pt-1 pb-3">
       <div className="pt-4">{marker}</div>
       <div className="flex min-w-0 flex-grow flex-col gap-2">
         <div className={cx(BOX, fieldLook(active === "from", false))}>
