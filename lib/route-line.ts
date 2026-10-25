@@ -192,3 +192,63 @@ export function lineProblems(
 
   return problems;
 }
+
+/** Longitude, latitude: a point of the line. */
+type LngLat = [lng: number, lat: number];
+
+/**
+ * The stretch of the line a trip rides, from where you board to where you
+ * get off, for the map to draw (decision 0012). `pass` is the trip's pair of
+ * stops (`shortestForwardPass`) and `stopsOnLine` places the pinned stops on
+ * the line (`stopsAlongLine`); a stop without a pin is placed by its
+ * chainage, scaled to the line's length. A pass that wraps past km 0
+ * (Robinsons at km 12 to NIA) runs on from the line's end to its start.
+ */
+export function lineStretch(
+  line: RouteLine,
+  stopsOnLine: readonly StopOnLine[],
+  pass: { from: RouteStop; to: RouteStop },
+  circuitKm: number,
+): LngLat[] {
+  const coords = line.geometry.coordinates;
+  const vertexKm = [0];
+  for (let i = 1; i < coords.length; i++) {
+    vertexKm.push(
+      vertexKm[i - 1]! +
+        distanceKm(toLatLng(coords[i - 1]!), toLatLng(coords[i]!)),
+    );
+  }
+  const lineKm = vertexKm.at(-1)!;
+
+  const stopKm = (stop: RouteStop) =>
+    stopsOnLine.find(
+      (found) =>
+        found.stop.place_id === stop.place_id &&
+        found.stop.chainage_km === stop.chainage_km,
+    )?.lineKm ?? (stop.chainage_km * lineKm) / circuitKm;
+  const fromKm = stopKm(pass.from);
+  const toKm = stopKm(pass.to);
+
+  // The point `along` km down the line, between its two nearest vertices.
+  const pointAt = (along: number): LngLat => {
+    let i = 1;
+    while (i < vertexKm.length - 1 && vertexKm[i]! < along) i++;
+    const [aLng, aLat] = coords[i - 1]!;
+    const [bLng, bLat] = coords[i]!;
+    const span = vertexKm[i]! - vertexKm[i - 1]!;
+    const t = span > 0 ? (along - vertexKm[i - 1]!) / span : 0;
+    return [aLng + t * (bLng - aLng), aLat + t * (bLat - aLat)];
+  };
+  // The line between two km, its ends cut exactly where the stops are.
+  const between = (startKm: number, endKm: number): LngLat[] => [
+    pointAt(startKm),
+    ...coords
+      .filter((_, i) => vertexKm[i]! > startKm && vertexKm[i]! < endKm)
+      .map(([lng, lat]): LngLat => [lng, lat]),
+    pointAt(endKm),
+  ];
+
+  return toKm > fromKm
+    ? between(fromKm, toKm)
+    : [...between(fromKm, lineKm), ...between(0, toKm).slice(1)];
+}

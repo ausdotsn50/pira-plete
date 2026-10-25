@@ -5,12 +5,18 @@ import {
   mapStyle,
   ROUTE_LAYER_IDS,
   routeFilters,
+  tripFeatures,
   type MapColours,
 } from "./map-style";
 import type { RouteMapData } from "./route-map";
 
 // The token values from app/globals.css.
-const colours: MapColours = { surface: "#ffffff", asphalt: "#23262b" };
+const colours: MapColours = {
+  surface: "#ffffff",
+  asphalt: "#23262b",
+  civic: "#1f3a93",
+  wheel: "#ffc629",
+};
 const light = namedFlavor("light");
 const noRoutes: RouteMapData = {
   routes: { type: "FeatureCollection", features: [] },
@@ -91,8 +97,14 @@ describe("mapStyle", () => {
     const routeLines = ids.indexOf("route-lines");
     const types = style.layers.map((layer) => layer.type);
     expect(types.slice(0, routeLines)).not.toContain("symbol");
-    expect(types[routeLines + 1]).toBe("symbol");
-    expect(ids.slice(-2)).toEqual(["stops", "stop-names"]);
+    // Then the trip's two lines, then the first street name.
+    expect(ids.slice(routeLines + 1, routeLines + 3)).toEqual([
+      "trip-line",
+      "trip-dash",
+    ]);
+    expect(types[routeLines + 3]).toBe("symbol");
+    // The trip's ends sit on top of the stops.
+    expect(ids.slice(-3)).toEqual(["stops", "stop-names", "trip-ends"]);
   });
 
   it("draws the chosen route 5 px wide in asphalt", () => {
@@ -115,5 +127,59 @@ describe("mapStyle", () => {
       line: ["==", ["get", "lptrpNo"], 7],
       stops: ["in", ",7,", ["get", "routes"]],
     });
+  });
+});
+
+describe("the trip on the map", () => {
+  // Robinsons to Savemore on route 7, shortened to three points.
+  const stretch: [number, number][] = [
+    [125.0016, 11.2213],
+    [125.0031, 11.2302],
+    [125.0052, 11.2381],
+  ];
+
+  it("is the stretch as a line, with where you board and get off", () => {
+    const { features } = tripFeatures(stretch);
+    expect(features.map((feature) => feature.geometry.type)).toEqual([
+      "LineString",
+      "Point",
+      "Point",
+    ]);
+    expect(features[1]).toMatchObject({
+      properties: { end: "board" },
+      geometry: { coordinates: stretch[0] },
+    });
+    expect(features[2]).toMatchObject({
+      properties: { end: "getOff" },
+      geometry: { coordinates: stretch[2] },
+    });
+  });
+
+  it("draws nothing without a trip", () => {
+    expect(tripFeatures([]).features).toEqual([]);
+    expect(style.sources.trip).toMatchObject({
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+  });
+
+  it("sits on the route, the stretch under the street names, the ends on top", () => {
+    const at = (id: string) => ids.indexOf(id);
+    expect(at("trip-line")).toBeGreaterThan(at("route-lines"));
+    expect(at("trip-dash")).toBeGreaterThan(at("trip-line"));
+    expect(at("trip-dash")).toBeLessThan(at("roads_labels_minor"));
+    expect(ids.at(-1)).toBe("trip-ends");
+  });
+
+  it("uses our tokens: blue where you board, yellow on the way and where you get off", () => {
+    const trip = style.layers.filter((layer) => layer.id.startsWith("trip-"));
+    const used = new Set(
+      trip.flatMap((layer) =>
+        paintColours("paint" in layer ? layer.paint : undefined),
+      ),
+    );
+    expect([...used].sort()).toEqual(
+      [colours.asphalt, colours.civic, colours.surface, colours.wheel].sort(),
+    );
   });
 });

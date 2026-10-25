@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
 import { MapSheet } from "@/components/MapSheet";
+import { MapTrip } from "@/components/MapTrip";
 import { ProvenanceLine } from "@/components/ProvenanceLine";
 import { RouteOptionCard } from "@/components/RouteOptionCard";
 import { TripField } from "@/components/TripField";
@@ -11,6 +12,7 @@ import { routeRepository } from "@/lib/data";
 import { manilaDate } from "@/lib/dates";
 import { tripBetween } from "@/lib/distance";
 import { fare } from "@/lib/fare";
+import { lineStretch, stopsAlongLine } from "@/lib/route-line";
 import { isTripServed, searchLandmarks } from "@/lib/search";
 import { km } from "@/lib/types";
 
@@ -64,16 +66,27 @@ export default async function TripPage({
   const places = routeRepository.places();
   const today = await todayInManila();
 
-  // Every route that serves the trip (UC07): what it rides and its fare.
+  // Every route that serves the trip (UC07): what it rides, its fare, and
+  // the stretch of its line the map draws.
   const options = routes.flatMap((route) => {
     if (route.circuit_km === undefined) return [];
     const stops = routeRepository.routeStops(route);
     const trip = tripBetween(stops, route.circuit_km, places, from, to);
     if (!trip) return [];
+    const line = routeRepository.routeLine(route);
     return [
       {
         route,
         trip,
+        stretch:
+          trip.kind === "ride" && line
+            ? lineStretch(
+                line,
+                stopsAlongLine(line, stops, places),
+                trip.pass,
+                route.circuit_km,
+              )
+            : undefined,
         price:
           trip.kind === "ride"
             ? fare(
@@ -127,6 +140,10 @@ export default async function TripPage({
         )}
         {first && (
           <>
+            {/* The map draws the cheapest ride; picking another comes next. */}
+            {first.stretch && (
+              <MapTrip lptrpNo={first.route.lptrp_no} stretch={first.stretch} />
+            )}
             <p className="small mt-4 mb-2 text-kerb">
               {rides.length === 1
                 ? "1 route serves this trip"

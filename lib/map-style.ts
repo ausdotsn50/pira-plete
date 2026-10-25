@@ -6,6 +6,7 @@
 // place one of our colours is written.
 import type {
   ExpressionSpecification,
+  GeoJSONSourceSpecification,
   LayerSpecification,
   StyleSpecification,
 } from "@maplibre/maplibre-gl-style-spec";
@@ -15,16 +16,22 @@ import type { RouteMapData } from "./route-map";
 
 /** The token values our own layers use, as CSS colours. */
 export type MapColours = {
-  /** Stop fills and the halo around stop names. */
+  /** Stop fills, the halo around stop names, the inside of the board ring. */
   surface: string;
-  /** The chosen route, stop outlines and stop names. */
+  /** The chosen route, the trip's stretch, stop outlines and stop names. */
   asphalt: string;
+  /** The ring where you board, like the From marker. */
+  civic: string;
+  /** The trip's dashed centre line and the dot where you get off. */
+  wheel: string;
 };
 
 /** The CSS variable each map colour comes from. */
 export const MAP_TOKENS: Record<keyof MapColours, string> = {
   surface: "--surface",
   asphalt: "--asphalt",
+  civic: "--civic",
+  wheel: "--wheel",
 };
 
 /** The street map and its label fonts, in public/ (scripts/extract-tiles.mts). */
@@ -63,6 +70,103 @@ export function routeFilters(lptrpNo: number) {
     line: ["==", ["get", "lptrpNo"], lptrpNo] as ExpressionSpecification,
     stops: ["in", `,${lptrpNo},`, ["get", "routes"]] as ExpressionSpecification,
   };
+}
+
+/** How much of the route's line shows under a trip: the trip is the point. */
+export const ROUTE_UNDER_TRIP_OPACITY = 0.35;
+
+type LngLat = [lng: number, lat: number];
+
+/**
+ * A trip for the map's "trip" source: its stretch as a line, and a point
+ * where you board and where you get off. No stretch draws nothing.
+ */
+export function tripFeatures(
+  stretch: readonly LngLat[],
+): GeoJSON.FeatureCollection {
+  const first = stretch[0];
+  const last = stretch.at(-1);
+  if (!first || !last) return { type: "FeatureCollection", features: [] };
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: [...stretch] },
+      },
+      {
+        type: "Feature",
+        properties: { end: "board" },
+        geometry: { type: "Point", coordinates: first },
+      },
+      {
+        type: "Feature",
+        properties: { end: "getOff" },
+        geometry: { type: "Point", coordinates: last },
+      },
+    ],
+  };
+}
+
+/**
+ * The trip, as the trip boards draw it (decision 0012): the stretch dark and
+ * wider than the route, a yellow dashed centre line, a blue ring where you
+ * board and a yellow dot where you get off.
+ */
+function tripLayers(colours: MapColours) {
+  const isLine: ExpressionSpecification = [
+    "==",
+    ["geometry-type"],
+    "LineString",
+  ];
+  const lines: LayerSpecification[] = [
+    {
+      id: "trip-line",
+      type: "line",
+      source: "trip",
+      filter: isLine,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": colours.asphalt, "line-width": 8 },
+    },
+    {
+      id: "trip-dash",
+      type: "line",
+      source: "trip",
+      filter: isLine,
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": colours.wheel,
+        "line-width": 2,
+        "line-dasharray": [2, 2],
+      },
+    },
+  ];
+  const ends: LayerSpecification = {
+    id: "trip-ends",
+    type: "circle",
+    source: "trip",
+    filter: ["==", ["geometry-type"], "Point"],
+    paint: {
+      "circle-radius": 8,
+      "circle-color": [
+        "match",
+        ["get", "end"],
+        "board",
+        colours.surface,
+        colours.wheel,
+      ],
+      "circle-stroke-color": [
+        "match",
+        ["get", "end"],
+        "board",
+        colours.civic,
+        colours.asphalt,
+      ],
+      "circle-stroke-width": ["match", ["get", "end"], "board", 4, 2],
+    },
+  };
+  return { lines, ends };
 }
 
 /** The chosen route, under the street names, and its stops, over everything. */
@@ -145,6 +249,11 @@ export function mapStyle({
     });
   const firstLabel = street.findIndex((layer) => layer.type === "symbol");
   const route = routeLayers(colours);
+  const trip = tripLayers(colours);
+  const noTrip: GeoJSONSourceSpecification = {
+    type: "geojson",
+    data: tripFeatures([]),
+  };
 
   return {
     version: 8,
@@ -157,12 +266,16 @@ export function mapStyle({
       },
       routes: { type: "geojson", data: data.routes },
       stops: { type: "geojson", data: data.stops },
+      // Filled by the map while a trip page shows.
+      trip: noTrip,
     },
     layers: [
       ...street.slice(0, firstLabel),
       route.lines,
+      ...trip.lines,
       ...street.slice(firstLabel),
       ...route.stops,
+      trip.ends,
     ],
   };
 }
