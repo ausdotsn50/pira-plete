@@ -17,15 +17,19 @@
     "data:fares": "node scripts/build-fares.mts",
     "data:route7": "node scripts/build-route-7.mts",
     "data:trace": "node scripts/trace-route.mts",
+    "data:tiles": "node scripts/extract-tiles.mts",
     "icons": "node scripts/build-icons.mts"
   },
   "dependencies": {
+    "@protomaps/basemaps": "5.7.2",
     "next": "16.4.2",
+    "pmtiles": "4.5.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "3.0.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
@@ -36,6 +40,7 @@
     "husky": "^9.1.7",
     "ionicons": "8.1.0",
     "lint-staged": "^17.6.0",
+    "pbf": "5.1.2",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",
