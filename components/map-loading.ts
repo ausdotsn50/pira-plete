@@ -23,6 +23,15 @@ export function waitForMap(connection: Connection | undefined): boolean {
 }
 
 /**
+ * The route a page is about, from its address: 7 on /routes/7-marasbaras.
+ * The home and the routes list choose none, so the map shows streets only.
+ */
+export function chosenRoute(pathname: string): number | undefined {
+  const match = /^\/routes\/(\d+)(?:-|\/|$)/.exec(pathname);
+  return match ? Number(match[1]) : undefined;
+}
+
+/**
  * The map's colours, read from the CSS variables in globals.css. Throws when
  * one is missing, rather than draw a map in the wrong colours.
  */

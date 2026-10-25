@@ -4,6 +4,7 @@
 // variables named in MAP_TOKENS, so globals.css stays the only place a colour
 // is written.
 import type {
+  ExpressionSpecification,
   LayerSpecification,
   StyleSpecification,
 } from "@maplibre/maplibre-gl-style-spec";
@@ -25,9 +26,7 @@ export type MapColours = {
   lineCard: string;
   /** Street and place names. */
   kerb: string;
-  /** The routes' lines. */
-  routeOff: string;
-  /** Stop outlines and stop names. */
+  /** The chosen route, stop outlines and stop names. */
   asphalt: string;
 };
 
@@ -39,12 +38,22 @@ export const MAP_TOKENS: Record<keyof MapColours, string> = {
   line: "--line",
   lineCard: "--line-card",
   kerb: "--kerb",
-  routeOff: "--route-off",
   asphalt: "--asphalt",
 };
 
 /** The street map and its label fonts, in public/ (scripts/extract-tiles.mts). */
 export const TILES_PATH = "/map/tacloban.pmtiles";
+
+/**
+ * What the tile file covers: Tacloban City's box (west, south, east, north)
+ * and zoom 10 upwards (decision 0009). The map can't pan outside the box or
+ * zoom out below 10, so it never shows ground the file has no streets for.
+ * scripts/extract-tiles.test.ts checks these against the file itself.
+ */
+export const TILES_BOX: [number, number, number, number] = [
+  124.891, 11.175, 125.088, 11.361,
+];
+export const TILES_MIN_ZOOM = 10;
 const GLYPHS_PATH = "/map/fonts/{fontstack}/{range}.pbf";
 
 const ATTRIBUTION =
@@ -107,20 +116,35 @@ export function tokenFlavor(colours: MapColours): Flavor {
   return { ...light, ...recoloured, landcover, pois: undefined };
 }
 
-/** The routes, under the street names, and their stops, over everything. */
+/**
+ * The layers that draw a route. They start hidden: the map shows streets only
+ * until a route is chosen, then shows that route alone (decision 0010).
+ */
+export const ROUTE_LAYER_IDS = ["route-lines", "stops", "stop-names"] as const;
+
+/** Filters that keep one route's line, and the stops it passes. */
+export function routeFilters(lptrpNo: number) {
+  return {
+    line: ["==", ["get", "lptrpNo"], lptrpNo] as ExpressionSpecification,
+    stops: ["in", `,${lptrpNo},`, ["get", "routes"]] as ExpressionSpecification,
+  };
+}
+
+/** The chosen route, under the street names, and its stops, over everything. */
 function routeLayers(colours: MapColours) {
   const lines: LayerSpecification = {
     id: "route-lines",
     type: "line",
     source: "routes",
-    layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": colours.routeOff, "line-width": 4 },
+    layout: { "line-join": "round", "line-cap": "round", visibility: "none" },
+    paint: { "line-color": colours.asphalt, "line-width": 5 },
   };
   const stops: LayerSpecification[] = [
     {
       id: "stops",
       type: "circle",
       source: "stops",
+      layout: { visibility: "none" },
       // Full size (H07) from zoom 13, where a whole route fits a phone and its
       // stops are named; smaller when the whole city shows, so they don't
       // pile up on the line.
@@ -145,6 +169,7 @@ function routeLayers(colours: MapColours) {
       source: "stops",
       minzoom: 13,
       layout: {
+        visibility: "none",
         "text-field": ["get", "name"],
         "text-font": ["Noto Sans Medium"],
         "text-size": 13,

@@ -15,7 +15,15 @@ export type RouteFeature = {
 
 export type StopFeature = {
   type: "Feature";
-  properties: { placeId: string; name: string };
+  properties: {
+    placeId: string;
+    name: string;
+    /**
+     * The routes through it, as ",7,9,": map styles can test a text for
+     * ",7," but can't read a list from a feature's properties.
+     */
+    routes: string;
+  };
   geometry: { type: "Point"; coordinates: Position };
 };
 
@@ -49,10 +57,21 @@ export function routeMapData(
     });
     for (const stop of repository.routeStops(route)) {
       const place = places.get(stop.place_id);
-      if (!place?.coords || stopFeatures.has(place.id)) continue;
+      if (!place?.coords) continue;
+      const seen = stopFeatures.get(place.id);
+      if (seen) {
+        if (!seen.properties.routes.includes(`,${route.lptrp_no},`)) {
+          seen.properties.routes += `${route.lptrp_no},`;
+        }
+        continue;
+      }
       stopFeatures.set(place.id, {
         type: "Feature",
-        properties: { placeId: place.id, name: place.name },
+        properties: {
+          placeId: place.id,
+          name: place.name,
+          routes: `,${route.lptrp_no},`,
+        },
         geometry: {
           type: "Point",
           coordinates: [place.coords.lng, place.coords.lat],

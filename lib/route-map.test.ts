@@ -61,6 +61,13 @@ describe("routeMapData", () => {
     ]);
   });
 
+  it("notes which routes pass each stop, once each", () => {
+    // Robinsons is passed twice on route 7's loop: still ",7," once.
+    expect(data.stops.features.map((s) => s.properties.routes)).toEqual(
+      Array(8).fill(",7,"),
+    );
+  });
+
   it("draws a place passed twice on the loop as one stop", () => {
     // The fixture passes Robinsons at km 2 and km 12; NIA and Savemore have no pin.
     const { stops } = routeMapData(fixture, fixtureRoutes);

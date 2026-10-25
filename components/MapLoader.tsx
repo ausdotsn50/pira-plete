@@ -65,10 +65,13 @@ export function MapLoader({ data, failed }: MapLoaderProps) {
   return <MapCanvas data={data} onError={fail} />;
 }
 
-/** Centred in the map's frame, clear of the sheet's 20px overlap. */
+/**
+ * Near the top of the map, under the floating buttons: the sheet covers
+ * the lower part of the screen.
+ */
 function Centred({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-5 pb-5">
+    <div className="absolute inset-x-0 top-20 flex flex-col items-center gap-3 px-5">
       {children}
     </div>
   );

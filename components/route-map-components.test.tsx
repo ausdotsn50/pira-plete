@@ -2,9 +2,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import HomePage from "@/app/(map)/page";
+
+import { BackButton } from "./BackButton";
 import { MapLoader } from "./MapLoader";
+import { MapSheet } from "./MapSheet";
 import { RouteList } from "./RouteList";
-import { RouteMap } from "./RouteMap";
 
 const route7 = {
   lptrpNo: 7,
@@ -33,20 +36,55 @@ describe("RouteList", () => {
   });
 });
 
-describe("RouteMap", () => {
-  const html = renderToStaticMarkup(
-    <RouteMap back={{ href: "/", label: "Back to trip search" }}>
-      <p>the map</p>
-    </RouteMap>,
-  );
-
-  it("names its back button by where it goes", () => {
+describe("BackButton", () => {
+  it("names itself by where it goes", () => {
+    const html = renderToStaticMarkup(
+      <BackButton href="/" label="Back to the map" />,
+    );
     expect(html).toContain('href="/"');
-    expect(html).toContain('aria-label="Back to trip search"');
+    expect(html).toContain('aria-label="Back to the map"');
   });
 
-  it("holds the map", () => {
-    expect(html).toContain("<p>the map</p>");
+  it("floats over a map as a white circle, or sits plain on a page", () => {
+    const float = renderToStaticMarkup(<BackButton href="/" label="Back" />);
+    const plain = renderToStaticMarkup(
+      <BackButton href="/" label="Back" variant="plain" />,
+    );
+    expect(float).toContain("rounded-pill border border-line bg-surface");
+    expect(plain).not.toContain("bg-surface");
+  });
+});
+
+describe("MapSheet", () => {
+  it("marks itself for the map to frame the routes above it", () => {
+    const html = renderToStaticMarkup(
+      <MapSheet label="Routes">
+        <p>list</p>
+      </MapSheet>,
+    );
+    expect(html).toContain('data-map-sheet=""');
+    expect(html).toContain('aria-label="Routes"');
+    expect(html).toContain("<p>list</p>");
+  });
+});
+
+describe("the home", () => {
+  const html = renderToStaticMarkup(<HomePage />);
+
+  it("asks where you're going, and opens the search from its bar", () => {
+    expect(html).toContain("Where are you going?");
+    expect(html).toContain('href="/search"');
+    expect(html).toContain("Search a landmark, like Robinsons");
+  });
+
+  it("leads to the routes with a labelled button, not an icon alone", () => {
+    expect(html).toContain('href="/routes"');
+    expect(html).toContain("Browse routes");
+  });
+
+  it("shows the logo as a pill over the map", () => {
+    expect(html).toContain("Pira Plete");
+    expect(html).toContain("rounded-pill border border-line bg-surface");
   });
 });
 

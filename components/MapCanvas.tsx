@@ -1,7 +1,9 @@
 "use client";
 
-// The routes map itself: MapLibre drawing our tile file in the token colours,
-// with the routes on top. Loaded only in the browser, through MapLoader.
+// The map itself: MapLibre drawing our tile file in the token colours, with
+// the chosen route on top. Loaded only in the browser, through MapLoader. It lives
+// in the map pages' shared layout, so it stays loaded from page to page and
+// re-frames the routes above whichever sheet the page shows.
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
@@ -9,14 +11,23 @@ import {
   AttributionControl,
   Map as MapLibreMap,
   setWorkerUrl,
+  type LngLatBoundsLike,
+  type PaddingOptions,
 } from "maplibre-gl";
-import { PMTiles, Protocol } from "pmtiles";
+import { usePathname } from "next/navigation";
+import { Protocol } from "pmtiles";
 import { useEffect, useRef } from "react";
 
-import { mapStyle, TILES_PATH } from "@/lib/map-style";
+import {
+  mapStyle,
+  ROUTE_LAYER_IDS,
+  routeFilters,
+  TILES_BOX,
+  TILES_MIN_ZOOM,
+} from "@/lib/map-style";
 import type { RouteMapData } from "@/lib/route-map";
 
-import { readMapColours } from "./map-loading";
+import { chosenRoute, readMapColours } from "./map-loading";
 
 // Once per page load. pmtiles:// URLs read tiles out of our one file with
 // range requests; the worker comes from public/ (scripts/copy-map-worker.mts).
@@ -24,8 +35,50 @@ const protocol = new Protocol();
 addProtocol("pmtiles", protocol.tile);
 setWorkerUrl("/map/maplibre-gl-worker.mjs");
 
-/** Room around the routes: under the back button, and above the sheet's overlap. */
-const PADDING = { top: 72, right: 24, bottom: 40, left: 24 };
+/**
+ * Room around the routes: under the floating buttons at the top, and above
+ * the sheet the page shows (the element marked data-map-sheet) and any
+ * button floating on its edge, like the home's "Browse routes".
+ */
+function padding(map: MapLibreMap): PaddingOptions {
+  const frame = map.getContainer().getBoundingClientRect();
+  const sheet = document.querySelector("[data-map-sheet]");
+  const covered = sheet
+    ? Math.max(frame.bottom - sheet.getBoundingClientRect().top, 0)
+    : 0;
+  return { top: 72, right: 24, bottom: covered + 72, left: 24 };
+}
+
+/** What the map frames: the chosen route, or the area all routes cover. */
+function framed(
+  data: RouteMapData,
+  chosen: number | undefined,
+): LngLatBoundsLike | undefined {
+  const line = data.routes.features.find(
+    (feature) => feature.properties.lptrpNo === chosen,
+  );
+  if (!line) return data.bounds;
+  const lngs = line.geometry.coordinates.map(([lng]) => lng);
+  const lats = line.geometry.coordinates.map(([, lat]) => lat);
+  return [
+    Math.min(...lngs),
+    Math.min(...lats),
+    Math.max(...lngs),
+    Math.max(...lats),
+  ];
+}
+
+/** Streets only, or the chosen route's line and stops alone (decision 0010). */
+function showRoute(map: MapLibreMap, chosen: number | undefined) {
+  for (const id of ROUTE_LAYER_IDS) {
+    map.setLayoutProperty(id, "visibility", chosen ? "visible" : "none");
+  }
+  if (!chosen) return;
+  const filters = routeFilters(chosen);
+  map.setFilter("route-lines", filters.line);
+  map.setFilter("stops", filters.stops);
+  map.setFilter("stop-names", filters.stops);
+}
 
 type MapCanvasProps = {
   data: RouteMapData;
@@ -35,14 +88,17 @@ type MapCanvasProps = {
 
 export default function MapCanvas({ data, onError }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  // Set once the style has loaded: only then can layers be shown or hidden.
+  const readyRef = useRef(false);
+  const chosen = chosenRoute(usePathname());
+  const chosenRef = useRef(chosen);
 
   useEffect(() => {
     const element = container.current;
     if (!element) return;
     const origin = window.location.origin;
     const styles = getComputedStyle(document.documentElement);
-    const tiles = new PMTiles(origin + TILES_PATH);
-    protocol.add(tiles);
 
     let map: MapLibreMap;
     try {
@@ -55,10 +111,12 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
           ),
           data,
         }),
-        bounds: data.bounds,
-        fitBoundsOptions: { padding: PADDING },
         attributionControl: false,
-        // North stays up, like the list under the map.
+        // Only where the tile file has streets (decision 0009): no panning
+        // past Tacloban City, no zooming out to blank ground.
+        maxBounds: TILES_BOX,
+        minZoom: TILES_MIN_ZOOM,
+        // North stays up, like the lists in the sheets.
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -67,39 +125,41 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       onError();
       return;
     }
+    mapRef.current = map;
     map.touchZoomRotate.disableRotation();
     map.addControl(new AttributionControl({ compact: false }), "top-right");
+    const first = framed(data, chosenRef.current) ?? TILES_BOX;
+    map.fitBounds(first, { padding: padding(map), animate: false });
 
     // Until the first draw, any error means there's no usable map.
     let loaded = false;
-    map.once("load", () => (loaded = true));
+    map.once("load", () => {
+      loaded = true;
+      readyRef.current = true;
+      showRoute(map, chosenRef.current);
+    });
     map.on("error", () => {
       if (!loaded) onError();
     });
 
-    // Keep the map inside the tile file's box and zooms (decision 0009).
-    let removed = false;
-    tiles
-      .getHeader()
-      .then((header) => {
-        if (removed) return;
-        const box: [number, number, number, number] = [
-          header.minLon,
-          header.minLat,
-          header.maxLon,
-          header.maxLat,
-        ];
-        map.setMinZoom(header.minZoom);
-        map.setMaxBounds(box);
-        if (!data.bounds) map.fitBounds(box, { padding: PADDING });
-      })
-      .catch(onError);
-
     return () => {
-      removed = true;
+      readyRef.current = false;
+      mapRef.current = null;
       map.remove();
     };
   }, [data, onError]);
+
+  // A new page: show its route, if it has one, and frame it above the sheet.
+  useEffect(() => {
+    chosenRef.current = chosen;
+    const map = mapRef.current;
+    if (!map) return;
+    if (readyRef.current) showRoute(map, chosen);
+    const bounds = framed(data, chosen);
+    if (!bounds) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.fitBounds(bounds, { padding: padding(map), duration: still ? 0 : 400 });
+  }, [chosen, data]);
 
   // maplibre-gl.css makes the map's own element position: relative, so it
   // fills a frame that's positioned here instead.

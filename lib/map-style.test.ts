@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { mapStyle, type MapColours } from "./map-style";
+import {
+  mapStyle,
+  ROUTE_LAYER_IDS,
+  routeFilters,
+  type MapColours,
+} from "./map-style";
 import type { RouteMapData } from "./route-map";
 
 // The token values from app/globals.css.
@@ -11,7 +16,6 @@ const colours: MapColours = {
   line: "#dcdfe3",
   lineCard: "#e1e4e8",
   kerb: "#5f646b",
-  routeOff: "#7c838c",
   asphalt: "#23262b",
 };
 const noRoutes: RouteMapData = {
@@ -100,11 +104,25 @@ describe("mapStyle", () => {
     expect(ids.slice(-2)).toEqual(["stops", "stop-names"]);
   });
 
-  it("draws each route 4 px wide in route-off", () => {
+  it("draws the chosen route 5 px wide in asphalt", () => {
     const routeLines = style.layers.find((layer) => layer.id === "route-lines");
     expect(routeLines?.paint).toMatchObject({
-      "line-color": colours.routeOff,
-      "line-width": 4,
+      "line-color": colours.asphalt,
+      "line-width": 5,
+    });
+  });
+
+  it("starts with every route hidden: streets only until one is chosen", () => {
+    for (const id of ROUTE_LAYER_IDS) {
+      const layer = style.layers.find((l) => l.id === id);
+      expect(layer?.layout).toMatchObject({ visibility: "none" });
+    }
+  });
+
+  it("keeps one route's line and the stops it passes", () => {
+    expect(routeFilters(7)).toEqual({
+      line: ["==", ["get", "lptrpNo"], 7],
+      stops: ["in", ",7,", ["get", "routes"]],
     });
   });
 });

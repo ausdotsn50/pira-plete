@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readMapColours, waitForMap } from "./map-loading";
+import { chosenRoute, readMapColours, waitForMap } from "./map-loading";
 
 describe("waitForMap", () => {
   it("loads the map straight away on a normal connection", () => {
@@ -22,6 +22,23 @@ describe("waitForMap", () => {
   });
 });
 
+describe("chosenRoute", () => {
+  it("reads the route number from a route page's address", () => {
+    expect(chosenRoute("/routes/7-marasbaras")).toBe(7);
+    expect(chosenRoute("/routes/19-sagkahan")).toBe(19);
+  });
+
+  it("chooses no route on the home or the routes list", () => {
+    expect(chosenRoute("/")).toBeUndefined();
+    expect(chosenRoute("/routes")).toBeUndefined();
+  });
+
+  it("isn't fooled by a number elsewhere in the address", () => {
+    expect(chosenRoute("/trip/robinsons/savemore")).toBeUndefined();
+    expect(chosenRoute("/routes/7x")).toBeUndefined();
+  });
+});
+
 describe("readMapColours", () => {
   // The values app/globals.css sets.
   const tokens: Record<string, string> = {
@@ -31,7 +48,6 @@ describe("readMapColours", () => {
     "--line": " #dcdfe3",
     "--line-card": " #e1e4e8",
     "--kerb": " #5f646b",
-    "--route-off": " #7c838c",
     "--asphalt": " #23262b",
   };
 
@@ -43,7 +59,6 @@ describe("readMapColours", () => {
       line: "#dcdfe3",
       lineCard: "#e1e4e8",
       kerb: "#5f646b",
-      routeOff: "#7c838c",
       asphalt: "#23262b",
     });
   });

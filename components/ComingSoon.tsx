@@ -11,7 +11,7 @@ export function ComingSoon({ title, body }: ComingSoonProps) {
     <main className="mx-auto flex w-full max-w-screen flex-col items-start gap-4 p-6">
       <h1 className="page-title">{title}</h1>
       <p className="body text-kerb">{body}</p>
-      <ButtonLink href="/" variant="outline">
+      <ButtonLink href="/search" variant="outline">
         Back to search
       </ButtonLink>
     </main>
