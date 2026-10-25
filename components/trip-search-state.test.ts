@@ -194,12 +194,4 @@ describe("after a trip", () => {
       tripSearchReducer(fromPicked, { type: "pickTo", landmark: savemore }),
     ).toMatchObject({ from: robinsons, active: "to", query: "Savemore" });
   });
-
-  it("starts empty again for a new trip", () => {
-    const after = tripSearchReducer(fromPicked, {
-      type: "pickTo",
-      landmark: savemore,
-    });
-    expect(tripSearchReducer(after, { type: "newTrip" })).toBe(initialState);
-  });
 });

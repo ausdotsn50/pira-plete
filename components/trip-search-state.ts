@@ -34,8 +34,7 @@ export type TripSearchAction =
   | { type: "type"; query: string }
   | { type: "clearQuery" }
   | { type: "clearFrom" }
-  | { type: "pickTo"; landmark: Landmark }
-  | { type: "newTrip" };
+  | { type: "pickTo"; landmark: Landmark };
 
 export const initialState: TripSearchState = {
   active: "from",
@@ -92,8 +91,6 @@ export function tripSearchReducer(
     // The trip opens next; To keeps the name, so Back finds both fields filled.
     case "pickTo":
       return { ...state, query: action.landmark.name };
-    case "newTrip":
-      return initialState;
     case "clearFrom":
       return {
         active: "from",

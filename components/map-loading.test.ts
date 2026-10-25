@@ -44,12 +44,16 @@ describe("readMapColours", () => {
   const tokens: Record<string, string> = {
     "--surface": " #ffffff",
     "--asphalt": " #23262b",
+    "--civic": " #1f3a93",
+    "--wheel": " #ffc629",
   };
 
   it("reads each colour from its variable, without the leading space", () => {
     expect(readMapColours((variable) => tokens[variable] ?? "")).toEqual({
       surface: "#ffffff",
       asphalt: "#23262b",
+      civic: "#1f3a93",
+      wheel: "#ffc629",
     });
   });
 

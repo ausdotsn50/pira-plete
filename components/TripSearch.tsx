@@ -5,13 +5,7 @@
 // icons) from the page, so no icon markup ships to the browser.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useEffect,
-  useReducer,
-  useRef,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useReducer, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import {
   LOCATION_RADIUS_KM,
@@ -23,7 +17,6 @@ import { ButtonLink } from "./Button";
 import { cx } from "./cx";
 import { EndpointCard } from "./EndpointCard";
 import { LandmarkList } from "./LandmarkList";
-import { takeNewTripRequest } from "./new-trip";
 import { ROW, ROW_ICON, ROW_INDENT, ROW_TEXT } from "./search-row";
 import {
   initialState,
@@ -79,11 +72,7 @@ export function TripSearch({
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Next.js keeps this page alive, with its state, while a trip is open, so
-  // Back finds both fields filled. "New trip" asks for a fresh start instead;
-  // the effect runs each time the page comes back into view.
-  useEffect(() => {
-    if (takeNewTripRequest()) dispatch({ type: "newTrip" });
-  }, []);
+  // Back and the trip's field ("Change the trip") find both fields filled.
   const listRef = useRef<HTMLDivElement>(null);
 
   const typing = state.query.trim() !== "";

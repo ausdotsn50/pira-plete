@@ -1,6 +1,6 @@
 // The trip options pieces (H03, H04), rendered to HTML.
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "@/lib/data";
 import { fare } from "@/lib/fare";
@@ -9,11 +9,9 @@ import { km } from "@/lib/types";
 import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
-import { TripHeader } from "./TripHeader";
+import { RoutePicker } from "./RoutePicker";
+import { TripField } from "./TripField";
 import { WrongWayNote } from "./WrongWayNote";
-
-// NewTripLink is a client component; the link itself is plain HTML here.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
@@ -27,48 +25,136 @@ const fiveKm = fare(
 );
 if (!fiveKm) throw new Error("no fare");
 
-describe("TripHeader", () => {
-  it("is the civic band with New trip, then From and To", () => {
+describe("TripField", () => {
+  it("is one link to the search, named for the trip, with From over To", () => {
     const html = renderToStaticMarkup(
-      <TripHeader from="Robinsons" to="Savemore" />,
+      <TripField from="Robinsons" to="Savemore" />,
     );
-    expect(html).toMatch(/^<header class="on-civic [^"]*bg-civic/);
-    expect(html).toMatch(/<a [^>]*href="\/"[^>]*>New trip<\/a>/);
-    expect(html).toContain(
-      '<dt class="caption text-civic-subtext">From</dt><dd class="header-value">Robinsons</dd>',
+    expect(html).toMatch(/^<a [^>]*href="\/search"/);
+    expect(html).toMatch(
+      /^<a [^>]*aria-label="Change the trip, Robinsons to Savemore"/,
     );
-    expect(html).toContain(
-      '<dt class="caption text-civic-subtext">To</dt><dd class="header-value">Savemore</dd>',
+    expect(html).toMatch(/^<a [^>]*class="[^"]*bg-shoulder/);
+    expect(html.indexOf(">Robinsons<")).toBeLessThan(
+      html.indexOf(">Savemore<"),
     );
+    expect(html).toContain(">Edit</span>");
+    // One link only: the field is the whole target.
+    expect(html.match(/<a /g)).toHaveLength(1);
   });
 });
 
 describe("RouteOptionCard", () => {
-  const card = (walkMinutes?: number) =>
+  const card = (
+    options: {
+      walkMinutes?: number;
+      chosen?: boolean;
+      detailsHref?: string;
+    } = {},
+  ) =>
     renderToStaticMarkup(
-      <RouteOptionCard
-        route={route}
-        fare={fiveKm}
-        from="Robinsons"
-        to="Savemore"
-        rideKm={5}
-        walkMinutes={walkMinutes}
-      />,
+      <RouteOptionCard route={route} fare={fiveKm} rideKm={5} {...options} />,
     );
 
-  it("shows both fares, the ride in whole km and the two ends", () => {
+  it("names the destination, keeping the full LPTRP name for screen readers", () => {
     const html = card();
-    expect(html).toMatch(
-      /fare-card">₱16\.00<\/span><span class="caption text-kerb">regular<\/span>/,
+    expect(html).toMatch(/^<section aria-label="Tacloban City – Marasbaras"/);
+    expect(html).toContain(
+      '<h2 class="card-title text-balance">Marasbaras</h2>',
     );
-    expect(html).toMatch(/font-bold">₱12\.75<\/span>student, senior, PWD/);
-    expect(html).toContain("5 km ride");
-    expect(html).toContain("<span>Robinsons</span>");
+  });
+
+  it("shows the vehicle and the ride, and both fares", () => {
+    const html = card();
+    expect(html).toContain("Jeepney, 5 km ride");
+    expect(html).toMatch(/fare-card">₱16\.00<\/span>/);
+    expect(html).toMatch(/">₱12\.75<\/span> discounted/);
     expect(html).not.toContain("Walking is quicker");
   });
 
   it("adds a walk line when walking is quicker", () => {
-    expect(card(6)).toContain("Walking is quicker: about 6 minutes.");
+    expect(card({ walkMinutes: 6 })).toContain(
+      "Walking is quicker: about 6 minutes.",
+    );
+  });
+
+  it("marks the route the map draws", () => {
+    expect(card()).not.toContain("Shown on the map");
+    const chosen = card({ chosen: true });
+    expect(chosen).toMatch(
+      /^<section [^>]*class="[^"]*border-civic outline outline-civic/,
+    );
+    expect(chosen).toContain("Shown on the map");
+  });
+
+  it("links the chosen card to the route's details, named for the route", () => {
+    const html = card({
+      chosen: true,
+      detailsHref: "/trip/robinsons-south/savemore/7",
+    });
+    expect(html).toMatch(
+      /<a [^>]*href="\/trip\/robinsons-south\/savemore\/7"[^>]*>Details<span class="sr-only">: Marasbaras<\/span>/,
+    );
+    // The status stays plain text, outside the link.
+    expect(html).toContain('<span class="text-kerb">Shown on the map</span>');
+  });
+});
+
+describe("RouteOptionCard as a radio", () => {
+  const card = (checked: boolean) =>
+    renderToStaticMarkup(
+      <RouteOptionCard
+        route={route}
+        fare={fiveKm}
+        rideKm={5}
+        pick={{ name: "route", checked }}
+      />,
+    );
+
+  const radio = (html: string) => /<input [^>]*\/>/.exec(html)?.[0] ?? "";
+
+  it("is a radio named by the route, described by its ride and fares", () => {
+    const html = card(true);
+    const input = radio(html);
+    for (const attribute of [
+      'type="radio"',
+      'id="route-7"',
+      'name="route"',
+      'value="7"',
+      'aria-describedby="route-7-ride route-7-fares"',
+      'checked=""',
+    ]) {
+      expect(input).toContain(attribute);
+    }
+    expect(html).toMatch(
+      /<label for="route-7" class="[^"]*after:inset-0[^"]*">Marasbaras<\/label>/,
+    );
+    expect(html).toContain('id="route-7-ride"');
+    expect(html).toContain('id="route-7-fares"');
+  });
+
+  it("looks chosen only while it's checked", () => {
+    const html = card(false);
+    expect(radio(html)).not.toContain("checked");
+    expect(html).toMatch(
+      /^<section [^>]*class="[^"]*border-line-card[^"]*has-checked:border-civic/,
+    );
+    expect(html).toMatch(
+      /class="[^"]*hidden group-has-checked:flex[^"]*"><span class="text-kerb">Shown on the map/,
+    );
+  });
+});
+
+describe("RoutePicker", () => {
+  it("groups the cards under a name for screen readers", () => {
+    const html = renderToStaticMarkup(
+      <RoutePicker trips={[]}>
+        <span>cards</span>
+      </RoutePicker>,
+    );
+    expect(html).toMatch(
+      /^<fieldset class="[^"]*"><legend class="sr-only">Routes for this trip<\/legend><span>cards<\/span><\/fieldset>$/,
+    );
   });
 });
 
@@ -102,7 +188,9 @@ describe("WrongWayNote", () => {
     const html = renderToStaticMarkup(<WrongWayNote walkMinutes={6} />);
     expect(html).toMatch(/^<section role="note"/);
     expect(html).toContain("This route only goes the other way here.");
-    expect(html).toContain("About a 6-minute walk.");
+    expect(html).toContain(
+      "About a 6-minute walk. Riding would take you round the whole loop.",
+    );
     expect(html).not.toContain("₱");
   });
 });

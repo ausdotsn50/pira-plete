@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 /**
- * A neutral note in civic tint, for explaining a fallback, such as the route
- * sketch standing in for the map (H10). Not for warnings or errors.
+ * A neutral note in civic tint, for explaining a fallback, such as the map
+ * not loading. Not for warnings or errors.
  */
 export function InfoNote({ children }: { children: ReactNode }) {
   return (

@@ -4,8 +4,14 @@
 import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";
+import { shortestForwardPass } from "./distance";
 import { distanceKm } from "./geo";
-import { lineLengthKm, lineProblems } from "./route-line";
+import {
+  lineLengthKm,
+  lineProblems,
+  lineStretch,
+  stopsAlongLine,
+} from "./route-line";
 import type { Place } from "./schema";
 
 const route = routeRepository
@@ -199,5 +205,56 @@ describe("route 7's line (T8 to T11)", () => {
 
   it("makes route 7 complete, so it shows in production", () => {
     expect(routeRepository.missingParts(route)).toEqual([]);
+  });
+});
+
+describe("route 7's ride stretches, for the map", () => {
+  const line = routeRepository.routeLine(route);
+  if (!line) throw new Error("data/lines has no line for route 7");
+  const onLine = stopsAlongLine(line, stops, routeRepository.places());
+  const stretch = (from: string, to: string) => {
+    const pass = shortestForwardPass(stops, circuitKm, from, to);
+    if (!pass) throw new Error(`route 7 doesn't ride ${from} to ${to}`);
+    return lineStretch(line, onLine, pass, circuitKm);
+  };
+  const at = ([lng, lat]: [number, number]) => ({ lng, lat });
+  const lengthKm = (points: [number, number][]) =>
+    points
+      .slice(1)
+      .reduce(
+        (sum, point, i) => sum + distanceKm(at(points[i]!), at(point)),
+        0,
+      );
+  const pin = (id: string) => {
+    const coords = placesById.get(id)?.coords;
+    if (!coords) throw new Error(`${id} has no pin`);
+    return coords;
+  };
+
+  it("runs from the board pin to the get-off pin, as long as the ride", () => {
+    // Robinsons (km 2) to Savemore (km 7): a 5 km ride.
+    const points = stretch("robinsons-south", "savemore");
+    expect(distanceKm(at(points[0]!), pin("robinsons-south"))).toBeLessThan(
+      0.05,
+    );
+    expect(distanceKm(at(points.at(-1)!), pin("savemore"))).toBeLessThan(0.05);
+    expect(lengthKm(points)).toBeCloseTo(5, 0);
+  });
+
+  it("wraps past the loop's start without a jump", () => {
+    // Robinsons on the way back (km 12) to NIA (km 0): 2 km, past the end.
+    const points = stretch("robinsons-south", "nia");
+    expect(distanceKm(at(points[0]!), pin("robinsons-south"))).toBeLessThan(
+      0.05,
+    );
+    expect(distanceKm(at(points.at(-1)!), pin("nia"))).toBeLessThan(0.05);
+    expect(lengthKm(points)).toBeCloseTo(2, 0);
+  });
+
+  it("places a stop without a pin by its chainage", () => {
+    // Mikyu Mart has no pin; the ride to Savemore still ends at Savemore.
+    const points = stretch("mikyu-mart", "savemore");
+    expect(points.length).toBeGreaterThan(2);
+    expect(distanceKm(at(points.at(-1)!), pin("savemore"))).toBeLessThan(0.05);
   });
 });
