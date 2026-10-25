@@ -64,8 +64,9 @@ export default async function TripPage({
   const places = routeRepository.places();
   const today = await todayInManila();
 
-  // The first route that serves the trip. UC07 shows every route that does.
-  const option = routes.flatMap((route) => {
+  // Every route that serves the trip (UC07): what it rides, its fare, and its
+  // sketch.
+  const options = routes.flatMap((route) => {
     if (route.circuit_km === undefined) return [];
     const stops = routeRepository.routeStops(route);
     const trip = tripBetween(stops, route.circuit_km, places, from, to);
@@ -96,54 +97,87 @@ export default async function TripPage({
             : undefined,
       },
     ];
-  })[0];
+  });
+
+  // The routes that ride it, cheapest first; equal fares keep LPTRP order.
+  // A route that only goes the other way here is left out while another
+  // rides it; when none does, the wrong-way note shows once.
+  const rides = options
+    .flatMap((option) =>
+      option.trip.kind === "ride" ? [{ ...option, trip: option.trip }] : [],
+    )
+    .sort(
+      (a, b) =>
+        (a.price?.regular ?? Infinity) - (b.price?.regular ?? Infinity) ||
+        a.route.lptrp_no - b.route.lptrp_no,
+    );
+  const wrongWay = options.flatMap((option) =>
+    option.trip.kind === "wrongWay" ? [option.trip] : [],
+  )[0];
+  const [first] = rides;
+  // Each LTFRB period once, under all the fares it priced.
+  const periods = [
+    ...new Map(
+      rides.flatMap((ride) =>
+        ride.price ? [[ride.price.period.id, ride.price.period] as const] : [],
+      ),
+    ).values(),
+  ];
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-screen flex-col bg-shoulder">
       <TripHeader from={nameOf(from)} to={nameOf(to)} />
       <main className="flex flex-col gap-3 px-4 pt-4.5 pb-5">
         <h1 className="sr-only">Trip options</h1>
-        {option?.trip.kind === "wrongWay" && (
-          <WrongWayNote walkMinutes={option.trip.walkMinutes} />
+        {!first && wrongWay && (
+          <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
         )}
-        {option?.trip.kind === "ride" && (
+        {first && (
           <>
-            <p className="secondary px-1 text-kerb">1 route serves this trip</p>
-            {option.price ? (
-              <RouteOptionCard
-                route={option.route}
-                fare={option.price}
-                from={nameOf(from)}
-                to={nameOf(to)}
-                rideKm={option.trip.pass.rideKm}
-                walkMinutes={option.trip.walkMinutes}
-              />
-            ) : (
-              <p className="body text-kerb">
-                No LTFRB fare is published for this trip yet.
-              </p>
+            <p className="secondary px-1 text-kerb">
+              {rides.length === 1
+                ? "1 route serves this trip"
+                : `${rides.length} routes serve this trip, cheapest first`}
+            </p>
+            {rides.map((ride) =>
+              ride.price ? (
+                <RouteOptionCard
+                  key={ride.route.lptrp_no}
+                  route={ride.route}
+                  fare={ride.price}
+                  from={nameOf(from)}
+                  to={nameOf(to)}
+                  rideKm={ride.trip.pass.rideKm}
+                  walkMinutes={ride.trip.walkMinutes}
+                />
+              ) : (
+                <p key={ride.route.lptrp_no} className="body text-kerb">
+                  {ride.route.name}: no LTFRB fare is published for this trip
+                  yet.
+                </p>
+              ),
             )}
-            {option.sketch && (
+            {first.sketch && (
               <RouteSketch
-                sketch={option.sketch}
-                title={`Route ${option.route.lptrp_no}, ${option.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
+                sketch={first.sketch}
+                title={`Route ${first.route.lptrp_no}, ${first.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
               />
             )}
             <section className="flex flex-col gap-2 px-1 pt-2">
               <h2 className="label text-kerb">Stops on this trip</h2>
               <ol className="body flex flex-col gap-1">
-                {option.stops.map((stop) => (
+                {first.stops.map((stop) => (
                   <li key={`${stop.place_id} ${stop.chainage_km}`}>
                     {nameOf(stop.place_id)}
                   </li>
                 ))}
               </ol>
             </section>
-            {option.price && (
-              <div className="px-1 pt-2">
-                <ProvenanceLine period={option.price.period} />
+            {periods.map((period) => (
+              <div key={period.id} className="px-1 pt-2">
+                <ProvenanceLine period={period} />
               </div>
-            )}
+            ))}
           </>
         )}
       </main>
