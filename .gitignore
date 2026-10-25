@@ -45,6 +45,9 @@ next-env.d.ts
 # data scripts: cached API responses (geocoding, routing)
 /data-cache/
 
+# MapLibre's worker, copied from node_modules after every install
+/public/map/maplibre-gl-worker.mjs
+
 # docs files
 CLAUDE.md
 exclude/
