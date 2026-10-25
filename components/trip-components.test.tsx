@@ -44,31 +44,40 @@ describe("TripField", () => {
 });
 
 describe("RouteOptionCard", () => {
-  const card = (walkMinutes?: number) =>
+  const card = (options: { walkMinutes?: number; chosen?: boolean } = {}) =>
     renderToStaticMarkup(
-      <RouteOptionCard
-        route={route}
-        fare={fiveKm}
-        from="Robinsons"
-        to="Savemore"
-        rideKm={5}
-        walkMinutes={walkMinutes}
-      />,
+      <RouteOptionCard route={route} fare={fiveKm} rideKm={5} {...options} />,
     );
 
-  it("shows both fares, the ride in whole km and the two ends", () => {
+  it("names the destination, keeping the full LPTRP name for screen readers", () => {
     const html = card();
-    expect(html).toMatch(
-      /fare-card">₱16\.00<\/span><span class="caption text-kerb">regular<\/span>/,
+    expect(html).toMatch(/^<section aria-label="Tacloban City – Marasbaras"/);
+    expect(html).toContain(
+      '<h2 class="card-title text-balance">Marasbaras</h2>',
     );
-    expect(html).toMatch(/font-bold">₱12\.75<\/span>student, senior, PWD/);
-    expect(html).toContain("5 km ride");
-    expect(html).toContain("<span>Robinsons</span>");
+  });
+
+  it("shows the vehicle and the ride, and both fares", () => {
+    const html = card();
+    expect(html).toContain("Jeepney, 5 km ride");
+    expect(html).toMatch(/fare-card">₱16\.00<\/span>/);
+    expect(html).toMatch(/">₱12\.75<\/span> discounted/);
     expect(html).not.toContain("Walking is quicker");
   });
 
   it("adds a walk line when walking is quicker", () => {
-    expect(card(6)).toContain("Walking is quicker: about 6 minutes.");
+    expect(card({ walkMinutes: 6 })).toContain(
+      "Walking is quicker: about 6 minutes.",
+    );
+  });
+
+  it("marks the route the map draws", () => {
+    expect(card()).not.toContain("Shown on the map");
+    const chosen = card({ chosen: true });
+    expect(chosen).toMatch(
+      /^<section [^>]*class="[^"]*border-civic outline outline-civic/,
+    );
+    expect(chosen).toContain("Shown on the map");
   });
 });
 

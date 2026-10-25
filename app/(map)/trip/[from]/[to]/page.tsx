@@ -14,6 +14,7 @@ import { tripBetween } from "@/lib/distance";
 import { fare } from "@/lib/fare";
 import { lineStretch, stopsAlongLine } from "@/lib/route-line";
 import { isTripServed, searchLandmarks } from "@/lib/search";
+import { cheapestFirst, farePeriods } from "@/lib/trip-options";
 import { km } from "@/lib/types";
 
 const showIncomplete = process.env.NEXT_PUBLIC_SHOW_INCOMPLETE === "1";
@@ -103,27 +104,17 @@ export default async function TripPage({
   // The routes that ride it, cheapest first; equal fares keep LPTRP order.
   // A route that only goes the other way here is left out while another
   // rides it; when none does, the wrong-way note shows once.
-  const rides = options
-    .flatMap((option) =>
+  const rides = cheapestFirst(
+    options.flatMap((option) =>
       option.trip.kind === "ride" ? [{ ...option, trip: option.trip }] : [],
-    )
-    .sort(
-      (a, b) =>
-        (a.price?.regular ?? Infinity) - (b.price?.regular ?? Infinity) ||
-        a.route.lptrp_no - b.route.lptrp_no,
-    );
+    ),
+  );
   const wrongWay = options.flatMap((option) =>
     option.trip.kind === "wrongWay" ? [option.trip] : [],
   )[0];
   const [first] = rides;
   // Each LTFRB period once, under all the fares it priced.
-  const periods = [
-    ...new Map(
-      rides.flatMap((ride) =>
-        ride.price ? [[ride.price.period.id, ride.price.period] as const] : [],
-      ),
-    ).values(),
-  ];
+  const periods = farePeriods(rides);
 
   return (
     <>
@@ -156,10 +147,9 @@ export default async function TripPage({
                     key={ride.route.lptrp_no}
                     route={ride.route}
                     fare={ride.price}
-                    from={nameOf(from)}
-                    to={nameOf(to)}
                     rideKm={ride.trip.pass.rideKm}
                     walkMinutes={ride.trip.walkMinutes}
+                    chosen={ride === first}
                   />
                 ) : (
                   <p key={ride.route.lptrp_no} className="body text-kerb">
