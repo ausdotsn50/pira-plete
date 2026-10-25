@@ -18,7 +18,7 @@ export function FromToMarker({
   length = 35,
   className,
 }: FromToMarkerProps) {
-  const iconTone = tone === "civic" ? "on-fill" : "asphalt";
+  const onCivic = tone === "civic";
   return (
     <span
       aria-hidden="true"
@@ -27,7 +27,11 @@ export function FromToMarker({
       style={{ height: 45 + length }}
     >
       <span className="absolute top-0 left-0">
-        <Icon name="radio-button-on" tone={iconTone} className="block" />
+        <Icon
+          name="radio-button-on"
+          tone={onCivic ? "on-fill" : "civic"}
+          className="block"
+        />
       </span>
       <span
         className={cx(
@@ -37,7 +41,21 @@ export function FromToMarker({
         style={{ height: length }}
       />
       <span className="absolute left-0" style={{ top: 25 + length }}>
-        <Icon name="location-outline" tone={iconTone} className="block" />
+        {onCivic ? (
+          <Icon name="location-outline" tone="on-fill" className="block" />
+        ) : (
+          // The get-off marker: a wheel-yellow pin with an asphalt outline,
+          // like the get-off stop on the map. Yellow alone on white is 1.6:1,
+          // so the outline carries the shape.
+          <span className="relative block size-icon-md">
+            <Icon name="location" tone="wheel" className="absolute inset-0" />
+            <Icon
+              name="location-outline"
+              tone="asphalt"
+              className="absolute inset-0"
+            />
+          </span>
+        )}
       </span>
     </span>
   );
