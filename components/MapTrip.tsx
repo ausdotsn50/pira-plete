@@ -9,10 +9,10 @@ import { showTrip, type ShownTrip } from "./map-trip";
  * hides a page it keeps for Back, which runs this effect's cleanup, so a
  * hidden trip page takes its trip off the map.
  */
-export function MapTrip({ lptrpNo, stretch }: ShownTrip) {
+export function MapTrip({ trip }: { trip: ShownTrip }) {
   useEffect(() => {
-    showTrip({ lptrpNo, stretch });
+    showTrip(trip);
     return () => showTrip(undefined);
-  }, [lptrpNo, stretch]);
+  }, [trip]);
   return null;
 }

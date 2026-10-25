@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
  * Shown instead of a fare when the route only runs the other way between
  * the two stops (H04, decision 0008). Never with a fare: the full-circuit
  * fare for a short backward trip would mislead. The map behind the sheet
- * shows the loop.
+ * shows the walk between the two places (board 9).
  */
 export function WrongWayNote({ walkMinutes }: { walkMinutes: number }) {
   return (
@@ -17,7 +17,10 @@ export function WrongWayNote({ walkMinutes }: { walkMinutes: number }) {
       </span>
       <div className="flex flex-col gap-1 pt-0.5">
         <p className="card-title">This route only goes the other way here.</p>
-        <p className="body text-kerb">About a {walkMinutes}-minute walk.</p>
+        <p className="body text-kerb">
+          About a {walkMinutes}-minute walk. Riding would take you round the
+          whole loop.
+        </p>
       </div>
     </section>
   );

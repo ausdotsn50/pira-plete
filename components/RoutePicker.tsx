@@ -6,12 +6,12 @@
 // address (?route=9) so a shared link opens on it.
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { showTrip, type ShownTrip } from "./map-trip";
+import { showTrip, type ShownRide } from "./map-trip";
 import { addressFor, pickedRoute } from "./route-pick";
 
 type RoutePickerProps = {
   /** Each route's trip for the map, cheapest first, as the cards are. */
-  trips: ShownTrip[];
+  trips: ShownRide[];
   /** The cards, each a radio named "route" with its LPTRP number as value. */
   children: ReactNode;
 };

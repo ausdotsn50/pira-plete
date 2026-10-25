@@ -4,6 +4,7 @@ import { onTripChange, showTrip, shownTrip } from "./map-trip";
 
 describe("the trip on the map", () => {
   const robinsonsToSavemore = {
+    kind: "ride" as const,
     lptrpNo: 7,
     stretch: [
       [125.0016, 11.2213],

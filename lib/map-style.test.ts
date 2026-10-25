@@ -97,12 +97,13 @@ describe("mapStyle", () => {
     const routeLines = ids.indexOf("route-lines");
     const types = style.layers.map((layer) => layer.type);
     expect(types.slice(0, routeLines)).not.toContain("symbol");
-    // Then the trip's two lines, then the first street name.
-    expect(ids.slice(routeLines + 1, routeLines + 3)).toEqual([
+    // Then the trip's lines, then the first street name.
+    expect(ids.slice(routeLines + 1, routeLines + 4)).toEqual([
       "trip-line",
       "trip-dash",
+      "trip-walk",
     ]);
-    expect(types[routeLines + 3]).toBe("symbol");
+    expect(types[routeLines + 4]).toBe("symbol");
     // The trip's ends sit on top of the stops.
     expect(ids.slice(-3)).toEqual(["stops", "stop-names", "trip-ends"]);
   });
@@ -137,14 +138,22 @@ describe("the trip on the map", () => {
     [125.0031, 11.2302],
     [125.0052, 11.2381],
   ];
+  const ride = { kind: "ride" as const, lptrpNo: 7, stretch };
+  // Corner Sto Niño St to Sto Niño Church: route 7 only goes the other way.
+  const walk = {
+    kind: "walk" as const,
+    from: [125.0005, 11.2429] as [number, number],
+    to: [125.0038, 11.2449] as [number, number],
+  };
 
-  it("is the stretch as a line, with where you board and get off", () => {
-    const { features } = tripFeatures(stretch);
+  it("is the ride as a line, with where you board and get off", () => {
+    const { features } = tripFeatures(ride);
     expect(features.map((feature) => feature.geometry.type)).toEqual([
       "LineString",
       "Point",
       "Point",
     ]);
+    expect(features[0]?.properties).toEqual({ way: "ride" });
     expect(features[1]).toMatchObject({
       properties: { end: "board" },
       geometry: { coordinates: stretch[0] },
@@ -155,19 +164,42 @@ describe("the trip on the map", () => {
     });
   });
 
+  it("is a walk as a straight line between the two places", () => {
+    const { features } = tripFeatures(walk);
+    expect(features[0]).toMatchObject({
+      properties: { way: "walk" },
+      geometry: { coordinates: [walk.from, walk.to] },
+    });
+    expect(features.slice(1).map((feature) => feature.properties)).toEqual([
+      { end: "board" },
+      { end: "getOff" },
+    ]);
+  });
+
   it("draws nothing without a trip", () => {
-    expect(tripFeatures([]).features).toEqual([]);
+    expect(tripFeatures(undefined).features).toEqual([]);
     expect(style.sources.trip).toMatchObject({
       type: "geojson",
       data: { type: "FeatureCollection", features: [] },
     });
   });
 
-  it("sits on the route, the stretch under the street names, the ends on top", () => {
+  it("draws a ride as the dark line and dash, and a walk as dots", () => {
+    // Not every kind of layer can have a filter, so look for one.
+    const filterOf = (id: string) => {
+      const layer = style.layers.find((l) => l.id === id);
+      return JSON.stringify(layer && "filter" in layer ? layer.filter : null);
+    };
+    expect(filterOf("trip-line")).toContain('"ride"');
+    expect(filterOf("trip-dash")).toContain('"ride"');
+    expect(filterOf("trip-walk")).toContain('"walk"');
+  });
+
+  it("sits on the route, the lines under the street names, the ends on top", () => {
     const at = (id: string) => ids.indexOf(id);
     expect(at("trip-line")).toBeGreaterThan(at("route-lines"));
     expect(at("trip-dash")).toBeGreaterThan(at("trip-line"));
-    expect(at("trip-dash")).toBeLessThan(at("roads_labels_minor"));
+    expect(at("trip-walk")).toBeLessThan(at("roads_labels_minor"));
     expect(ids.at(-1)).toBe("trip-ends");
   });
 

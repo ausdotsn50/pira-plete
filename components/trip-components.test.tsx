@@ -170,7 +170,9 @@ describe("WrongWayNote", () => {
     const html = renderToStaticMarkup(<WrongWayNote walkMinutes={6} />);
     expect(html).toMatch(/^<section role="note"/);
     expect(html).toContain("This route only goes the other way here.");
-    expect(html).toContain("About a 6-minute walk.");
+    expect(html).toContain(
+      "About a 6-minute walk. Riding would take you round the whole loop.",
+    );
     expect(html).not.toContain("₱");
   });
 });

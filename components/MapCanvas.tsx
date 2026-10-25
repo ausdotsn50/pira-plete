@@ -41,6 +41,12 @@ addProtocol("pmtiles", protocol.tile);
 setWorkerUrl("/map/maplibre-gl-worker.mjs");
 
 /**
+ * The closest the map frames anything: a short walk (Corner Sto Niño St to
+ * Sto Niño Church is under half a km) still shows the streets around it.
+ */
+const FRAME_MAX_ZOOM = 16;
+
+/**
  * The sheet the page shows (the element marked data-map-sheet). Next.js
  * keeps recent pages in the document, hidden, so a page left earlier still
  * has its sheet there: only the one with a box on screen counts.
@@ -70,7 +76,8 @@ function padding(map: MapLibreMap): PaddingOptions {
   // the routes can't fit and MapLibre leaves the view wherever it was.
   const top = 72;
   const bottom = Math.min(covered + 72, frame.height - top - 120);
-  return { top, right: 24, bottom: Math.max(bottom, 0), left: 24 };
+  // 40px at the sides: a trip's end markers stay clear of the screen edge.
+  return { top, right: 40, bottom: Math.max(bottom, 0), left: 40 };
 }
 
 /** Whether the page's sheet is a tall list (the routes list). */
@@ -99,7 +106,10 @@ function framed(
   chosen: number | undefined,
   trip: ShownTrip | undefined,
 ): LngLatBoundsLike | undefined {
-  if (trip && trip.stretch.length > 0) return boxAround(trip.stretch);
+  if (trip?.kind === "ride" && trip.stretch.length > 0) {
+    return boxAround(trip.stretch);
+  }
+  if (trip?.kind === "walk") return boxAround([trip.from, trip.to]);
   const line = data.routes.features.find(
     (feature) => feature.properties.lptrpNo === chosen,
   );
@@ -108,7 +118,8 @@ function framed(
 
 /**
  * Streets only, or the chosen route's line and stops alone (decision 0010).
- * With a trip, the trip on top and the route faint under it (0012).
+ * With a ride, the ride on top and the route faint under it; with a walk,
+ * the walk alone (0012).
  */
 function showRoute(
   map: MapLibreMap,
@@ -117,12 +128,12 @@ function showRoute(
 ) {
   // The map redraws once the new data is in; nothing here waits for it.
   void (map.getSource("trip") as GeoJSONSource | undefined)?.setData(
-    tripFeatures(trip?.stretch ?? []),
+    tripFeatures(trip),
   );
   map.setPaintProperty(
     "route-lines",
     "line-opacity",
-    trip ? ROUTE_UNDER_TRIP_OPACITY : 1,
+    trip?.kind === "ride" ? ROUTE_UNDER_TRIP_OPACITY : 1,
   );
   for (const id of ROUTE_LAYER_IDS) {
     map.setLayoutProperty(id, "visibility", chosen ? "visible" : "none");
@@ -149,7 +160,13 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
   // in the address.
   const trip = useSyncExternalStore(onTripChange, shownTrip, () => undefined);
   const pathRoute = chosenRoute(usePathname());
-  const chosen = trip?.lptrpNo ?? pathRoute;
+  // A walk draws no route (decision 0008: never the loop's full circuit).
+  const chosen =
+    trip?.kind === "ride"
+      ? trip.lptrpNo
+      : trip?.kind === "walk"
+        ? undefined
+        : pathRoute;
   const shownRef = useRef({ chosen, trip });
 
   useEffect(() => {
@@ -188,7 +205,11 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     map.addControl(new AttributionControl({ compact: false }), "top-right");
     const first =
       framed(data, shownRef.current.chosen, shownRef.current.trip) ?? TILES_BOX;
-    map.fitBounds(first, { padding: padding(map), animate: false });
+    map.fitBounds(first, {
+      padding: padding(map),
+      maxZoom: FRAME_MAX_ZOOM,
+      animate: false,
+    });
 
     // Until the first draw, any error means there's no usable map.
     let loaded = false;
@@ -221,7 +242,11 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     const bounds = framed(data, chosen, trip);
     if (!bounds) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    map.fitBounds(bounds, { padding: padding(map), duration: still ? 0 : 400 });
+    map.fitBounds(bounds, {
+      padding: padding(map),
+      maxZoom: FRAME_MAX_ZOOM,
+      duration: still ? 0 : 400,
+    });
   }, [chosen, trip, data]);
 
   // maplibre-gl.css makes the map's own element position: relative, so it

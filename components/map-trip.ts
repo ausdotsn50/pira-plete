@@ -3,15 +3,12 @@
 // while it shows, and the map reads it (decision 0012). No React here, so it
 // can be tested on its own.
 
-/** Longitude, latitude. */
-type LngLat = [lng: number, lat: number];
+import type { MapTrip } from "@/lib/map-style";
 
-export type ShownTrip = {
-  /** The route that rides it, drawn faint under the trip. */
-  lptrpNo: number;
-  /** The ride along the route's line, from boarding to getting off. */
-  stretch: LngLat[];
-};
+/** A ride along a route, or the walk for a wrong-way trip. */
+export type ShownTrip = MapTrip;
+/** A ride along a route: what each card of a route picker draws. */
+export type ShownRide = Extract<MapTrip, { kind: "ride" }>;
 
 let shown: ShownTrip | undefined;
 const listeners = new Set<() => void>();

@@ -78,22 +78,50 @@ export const ROUTE_UNDER_TRIP_OPACITY = 0.35;
 type LngLat = [lng: number, lat: number];
 
 /**
- * A trip for the map's "trip" source: its stretch as a line, and a point
- * where you board and where you get off. No stretch draws nothing.
+ * What a trip page asks the map to draw (decision 0012): a ride along a
+ * route's line, or, when the route only goes the other way (decision 0008),
+ * the walk between the two places, with no route.
+ */
+export type MapTrip =
+  | {
+      kind: "ride";
+      /** The route that rides it, drawn faint under the ride. */
+      lptrpNo: number;
+      /** The ride along the route's line, from boarding to getting off. */
+      stretch: LngLat[];
+    }
+  | {
+      kind: "walk";
+      /** The two places' pins: where you are, and where you're going. */
+      from: LngLat;
+      to: LngLat;
+    };
+
+/**
+ * A trip for the map's "trip" source: the ride, or the walk as a straight
+ * line, and a point at each end (where you board or start, and where you
+ * get off or arrive). No trip draws nothing.
  */
 export function tripFeatures(
-  stretch: readonly LngLat[],
+  trip: MapTrip | undefined,
 ): GeoJSON.FeatureCollection {
-  const first = stretch[0];
-  const last = stretch.at(-1);
-  if (!first || !last) return { type: "FeatureCollection", features: [] };
+  const path = !trip
+    ? []
+    : trip.kind === "ride"
+      ? trip.stretch
+      : [trip.from, trip.to];
+  const first = path[0];
+  const last = path.at(-1);
+  if (!trip || !first || !last) {
+    return { type: "FeatureCollection", features: [] };
+  }
   return {
     type: "FeatureCollection",
     features: [
       {
         type: "Feature",
-        properties: {},
-        geometry: { type: "LineString", coordinates: [...stretch] },
+        properties: { way: trip.kind },
+        geometry: { type: "LineString", coordinates: [...path] },
       },
       {
         type: "Feature",
@@ -110,22 +138,22 @@ export function tripFeatures(
 }
 
 /**
- * The trip, as the trip boards draw it (decision 0012): the stretch dark and
- * wider than the route, a yellow dashed centre line, a blue ring where you
- * board and a yellow dot where you get off.
+ * The trip, as the trip boards draw it (decision 0012): a ride dark and
+ * wider than the route with a yellow dashed centre line, or a walk as a
+ * dotted line; a blue ring at the start and a yellow dot at the end.
  */
 function tripLayers(colours: MapColours) {
-  const isLine: ExpressionSpecification = [
-    "==",
-    ["geometry-type"],
-    "LineString",
+  const isWay = (way: MapTrip["kind"]): ExpressionSpecification => [
+    "all",
+    ["==", ["geometry-type"], "LineString"],
+    ["==", ["get", "way"], way],
   ];
   const lines: LayerSpecification[] = [
     {
       id: "trip-line",
       type: "line",
       source: "trip",
-      filter: isLine,
+      filter: isWay("ride"),
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": colours.asphalt, "line-width": 8 },
     },
@@ -133,12 +161,25 @@ function tripLayers(colours: MapColours) {
       id: "trip-dash",
       type: "line",
       source: "trip",
-      filter: isLine,
+      filter: isWay("ride"),
       layout: { "line-join": "round" },
       paint: {
         "line-color": colours.wheel,
         "line-width": 2,
         "line-dasharray": [2, 2],
+      },
+    },
+    {
+      id: "trip-walk",
+      type: "line",
+      source: "trip",
+      filter: isWay("walk"),
+      // Round dots: a zero-length dash with round caps, every 2 widths.
+      layout: { "line-cap": "round" },
+      paint: {
+        "line-color": colours.asphalt,
+        "line-width": 4,
+        "line-dasharray": [0, 2],
       },
     },
   ];
@@ -252,7 +293,7 @@ export function mapStyle({
   const trip = tripLayers(colours);
   const noTrip: GeoJSONSourceSpecification = {
     type: "geojson",
-    data: tripFeatures([]),
+    data: tripFeatures(undefined),
   };
 
   return {

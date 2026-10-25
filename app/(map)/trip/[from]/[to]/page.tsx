@@ -114,12 +114,26 @@ export default async function TripPage({
   const wrongWay = options.flatMap((option) =>
     option.trip.kind === "wrongWay" ? [option.trip] : [],
   )[0];
+  // The walk the map draws instead: the wrong-way rule only applies when
+  // both places have a pin (decision 0008), so both are found.
+  const pinOf = (id: string) => {
+    const coords = places.find((place) => place.id === id)?.coords;
+    return coords && ([coords.lng, coords.lat] as [number, number]);
+  };
+  const walkFrom = pinOf(from);
+  const walkTo = pinOf(to);
   const [first] = rides;
   const several = rides.length > 1;
   // What the map draws for each route, cheapest first.
   const trips = rides.flatMap((ride) =>
     ride.stretch
-      ? [{ lptrpNo: ride.route.lptrp_no, stretch: ride.stretch }]
+      ? [
+          {
+            kind: "ride" as const,
+            lptrpNo: ride.route.lptrp_no,
+            stretch: ride.stretch,
+          },
+        ]
       : [],
   );
   // Each LTFRB period once, under all the fares it priced.
@@ -135,6 +149,9 @@ export default async function TripPage({
         </div>
         {!first && wrongWay && (
           <div className="mt-6">
+            {walkFrom && walkTo && (
+              <MapTrip trip={{ kind: "walk", from: walkFrom, to: walkTo }} />
+            )}
             <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
           </div>
         )}
@@ -161,8 +178,11 @@ export default async function TripPage({
               <>
                 {first.stretch && (
                   <MapTrip
-                    lptrpNo={first.route.lptrp_no}
-                    stretch={first.stretch}
+                    trip={{
+                      kind: "ride",
+                      lptrpNo: first.route.lptrp_no,
+                      stretch: first.stretch,
+                    }}
                   />
                 )}
                 <Option ride={first} chosen />
