@@ -1,4 +1,3 @@
-import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
@@ -10,42 +9,26 @@ import { RoutePicker } from "@/components/RoutePicker";
 import { TripField } from "@/components/TripField";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
-import { manilaDate } from "@/lib/dates";
-import { tripBetween } from "@/lib/distance";
-import { fare, type Fare } from "@/lib/fare";
-import { lineStretch, stopsAlongLine } from "@/lib/route-line";
-import type { Route } from "@/lib/schema";
-import { isTripServed, searchLandmarks } from "@/lib/search";
-import { cheapestFirst, farePeriods } from "@/lib/trip-options";
-import { km } from "@/lib/types";
+import { isTripServed } from "@/lib/search";
+import { farePeriods } from "@/lib/trip-options";
 
-const showIncomplete = process.env.NEXT_PUBLIC_SHOW_INCOMPLETE === "1";
+import {
+  detailsHref,
+  landmarkPairs,
+  shownRoutes,
+  tripOptions,
+  type Ride,
+} from "../../trip-data";
 
 /**
- * Every pair of landmarks on every route in data/, complete or not, so the
- * list is never empty (Cache Components needs at least one). Pairs no shown
- * route serves, the same place twice included, reach notFound() while
- * prerendering, so they're served as real 404s. An id that isn't a landmark
- * at all can't be listed here: it gets the not-found page with noindex, but
- * a 200 status, because the page has already started streaming.
+ * Every pair of landmarks. Pairs no shown route serves, the same place twice
+ * included, reach notFound() while prerendering, so they're served as real
+ * 404s. An id that isn't a landmark at all can't be listed here: it gets the
+ * not-found page with noindex, but a 200 status, because the page has
+ * already started streaming.
  */
 export function generateStaticParams() {
-  const all = searchLandmarks(
-    routeRepository,
-    routeRepository.listRoutes({ includeIncomplete: true }),
-  );
-  return all.flatMap((from) => all.map((to) => ({ from: from.id, to: to.id })));
-}
-
-/**
- * Today in Manila, for picking the fare period. Cached so the page stays
- * prerendered, and refreshed hourly so a new LTFRB period applies within an
- * hour of midnight without a rebuild.
- */
-async function todayInManila(): Promise<string> {
-  "use cache";
-  cacheLife("hours");
-  return manilaDate(new Date());
+  return landmarkPairs();
 }
 
 /**
@@ -58,68 +41,11 @@ export default async function TripPage({
   params,
 }: PageProps<"/trip/[from]/[to]">) {
   const { from, to } = await params;
-  const routes = routeRepository.listRoutes({
-    includeIncomplete: showIncomplete,
-  });
-  if (!isTripServed(routeRepository, routes, from, to)) notFound();
+  if (!isTripServed(routeRepository, shownRoutes(), from, to)) notFound();
 
-  const landmarks = searchLandmarks(routeRepository, routes);
-  const nameOf = (id: string) =>
-    landmarks.find((landmark) => landmark.id === id)?.name ?? id;
-  const places = routeRepository.places();
-  const today = await todayInManila();
-
-  // Every route that serves the trip (UC07): what it rides, its fare, and
-  // the stretch of its line the map draws.
-  const options = routes.flatMap((route) => {
-    if (route.circuit_km === undefined) return [];
-    const stops = routeRepository.routeStops(route);
-    const trip = tripBetween(stops, route.circuit_km, places, from, to);
-    if (!trip) return [];
-    const line = routeRepository.routeLine(route);
-    return [
-      {
-        route,
-        trip,
-        stretch:
-          trip.kind === "ride" && line
-            ? lineStretch(
-                line,
-                stopsAlongLine(line, stops, places),
-                trip.pass,
-                route.circuit_km,
-              )
-            : undefined,
-        price:
-          trip.kind === "ride"
-            ? fare(
-                routeRepository.farePeriods(),
-                km(trip.pass.rideKm),
-                route.vehicle_class,
-                today,
-              )
-            : undefined,
-      },
-    ];
-  });
-
-  // The routes that ride it, cheapest first; equal fares keep LPTRP order.
-  // A route that only goes the other way here is left out while another
-  // rides it; when none does, the wrong-way note shows once.
-  const rides = cheapestFirst(
-    options.flatMap((option) =>
-      option.trip.kind === "ride" ? [{ ...option, trip: option.trip }] : [],
-    ),
-  );
-  const wrongWay = options.flatMap((option) =>
-    option.trip.kind === "wrongWay" ? [option.trip] : [],
-  )[0];
-  // The walk the map draws instead: the wrong-way rule only applies when
+  const { rides, wrongWay, nameOf, pinOf } = await tripOptions(from, to);
+  // The walk the map draws for a wrong-way trip: the rule only applies when
   // both places have a pin (decision 0008), so both are found.
-  const pinOf = (id: string) => {
-    const coords = places.find((place) => place.id === id)?.coords;
-    return coords && ([coords.lng, coords.lat] as [number, number]);
-  };
   const walkFrom = pinOf(from);
   const walkTo = pinOf(to);
   const [first] = rides;
@@ -170,6 +96,7 @@ export default async function TripPage({
                     key={ride.route.lptrp_no}
                     ride={ride}
                     pick={{ name: "route", checked: ride === first }}
+                    detailsHref={detailsHref(from, to, ride.route.lptrp_no)}
                   />
                 ))}
               </RoutePicker>
@@ -185,7 +112,11 @@ export default async function TripPage({
                     }}
                   />
                 )}
-                <Option ride={first} chosen />
+                <Option
+                  ride={first}
+                  chosen
+                  detailsHref={detailsHref(from, to, first.route.lptrp_no)}
+                />
               </>
             )}
             {periods.map((period) => (
@@ -200,21 +131,17 @@ export default async function TripPage({
   );
 }
 
-type Ride = {
-  route: Route;
-  price?: Fare;
-  trip: { pass: { rideKm: number }; walkMinutes?: number };
-};
-
 /** One route's card, or a line saying it has no published fare yet. */
 function Option({
   ride,
   chosen,
   pick,
+  detailsHref,
 }: {
   ride: Ride;
   chosen?: boolean;
   pick?: { name: string; checked: boolean };
+  detailsHref: string;
 }) {
   if (!ride.price) {
     return (
@@ -231,6 +158,7 @@ function Option({
       walkMinutes={ride.trip.walkMinutes}
       chosen={chosen}
       pick={pick}
+      detailsHref={detailsHref}
     />
   );
 }

@@ -1,8 +1,11 @@
+import Link from "next/link";
+
 import type { Fare } from "@/lib/fare";
 import { routeTitle, vehicleText } from "@/lib/route-words";
 import type { Route } from "@/lib/schema";
 
 import { cx } from "./cx";
+import { Icon } from "./Icon";
 import { Money } from "./Money";
 
 type RouteOptionCardProps = {
@@ -19,13 +22,15 @@ type RouteOptionCardProps = {
    * group `name` (RoutePicker), chosen while it's checked.
    */
   pick?: { name: string; checked: boolean };
+  /** The route's details for this trip, linked from the chosen card. */
+  detailsHref?: string;
 };
 
 /**
  * One route that serves the trip (board 8, decision 0012): the destination
  * and what tells it apart, the vehicle and the ride, and both fares on the
  * right, the regular one large. The same card whether one route serves the
- * trip or several. "Details" joins "Shown on the map" with the trip details.
+ * trip or several. The chosen card links to the route's details.
  */
 export function RouteOptionCard({
   route,
@@ -34,6 +39,7 @@ export function RouteOptionCard({
   walkMinutes,
   chosen = false,
   pick,
+  detailsHref,
 }: RouteOptionCardProps) {
   const { title, detail } = routeTitle(route.name);
   const id = `route-${route.lptrp_no}`;
@@ -99,14 +105,24 @@ export function RouteOptionCard({
         </div>
       </div>
       {(chosen || pick) && (
-        <p
+        <div
           className={cx(
-            "label min-h-tap items-center border-t border-divider px-4 text-kerb",
+            "label min-h-tap items-center justify-between border-t border-divider pl-4",
             pick ? "hidden group-has-checked:flex" : "flex",
           )}
         >
-          Shown on the map
-        </p>
+          <span className="text-kerb">Shown on the map</span>
+          {detailsHref && (
+            <Link
+              href={detailsHref}
+              // Over the radio label's ::after, so it's the link that's tapped.
+              className="relative z-10 flex min-h-tap items-center gap-0.5 px-4 text-civic"
+            >
+              Details<span className="sr-only">: {title}</span>
+              <Icon name="chevron-forward" size={16} tone="civic" />
+            </Link>
+          )}
+        </div>
       )}
     </section>
   );

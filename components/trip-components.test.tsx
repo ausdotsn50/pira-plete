@@ -45,7 +45,13 @@ describe("TripField", () => {
 });
 
 describe("RouteOptionCard", () => {
-  const card = (options: { walkMinutes?: number; chosen?: boolean } = {}) =>
+  const card = (
+    options: {
+      walkMinutes?: number;
+      chosen?: boolean;
+      detailsHref?: string;
+    } = {},
+  ) =>
     renderToStaticMarkup(
       <RouteOptionCard route={route} fare={fiveKm} rideKm={5} {...options} />,
     );
@@ -79,6 +85,18 @@ describe("RouteOptionCard", () => {
       /^<section [^>]*class="[^"]*border-civic outline outline-civic/,
     );
     expect(chosen).toContain("Shown on the map");
+  });
+
+  it("links the chosen card to the route's details, named for the route", () => {
+    const html = card({
+      chosen: true,
+      detailsHref: "/trip/robinsons-south/savemore/7",
+    });
+    expect(html).toMatch(
+      /<a [^>]*href="\/trip\/robinsons-south\/savemore\/7"[^>]*>Details<span class="sr-only">: Marasbaras<\/span>/,
+    );
+    // The status stays plain text, outside the link.
+    expect(html).toContain('<span class="text-kerb">Shown on the map</span>');
   });
 });
 
@@ -122,7 +140,7 @@ describe("RouteOptionCard as a radio", () => {
       /^<section [^>]*class="[^"]*border-line-card[^"]*has-checked:border-civic/,
     );
     expect(html).toMatch(
-      /class="[^"]*hidden group-has-checked:flex[^"]*">Shown on the map/,
+      /class="[^"]*hidden group-has-checked:flex[^"]*"><span class="text-kerb">Shown on the map/,
     );
   });
 });
