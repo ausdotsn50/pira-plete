@@ -1,17 +1,16 @@
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 
+import { BackButton } from "@/components/BackButton";
+import { MapSheet } from "@/components/MapSheet";
 import { ProvenanceLine } from "@/components/ProvenanceLine";
 import { RouteOptionCard } from "@/components/RouteOptionCard";
-import { RouteSketch } from "@/components/RouteSketch";
-import { TripHeader } from "@/components/TripHeader";
+import { TripField } from "@/components/TripField";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
 import { manilaDate } from "@/lib/dates";
-import { stopsOnPass, tripBetween } from "@/lib/distance";
+import { tripBetween } from "@/lib/distance";
 import { fare } from "@/lib/fare";
-import { stopsAlongLine } from "@/lib/route-line";
-import { routeSketch } from "@/lib/route-sketch";
 import { isTripServed, searchLandmarks } from "@/lib/search";
 import { km } from "@/lib/types";
 
@@ -45,9 +44,10 @@ async function todayInManila(): Promise<string> {
 }
 
 /**
- * Trip options (UC02 part 1, H03 and H04): the route that serves the trip,
- * its ride in whole matrix km and both fares; or, for a backward trip on the
- * one-way downtown loop, walk guidance and no fare (decision 0008).
+ * Trip options (UC02 part 1, H03 and H04, on the map since decision 0012):
+ * the routes that serve the trip, each with its ride in whole matrix km and
+ * both fares; or, for a backward trip on the one-way downtown loop, walk
+ * guidance and no fare (decision 0008).
  */
 export default async function TripPage({
   params,
@@ -64,28 +64,16 @@ export default async function TripPage({
   const places = routeRepository.places();
   const today = await todayInManila();
 
-  // Every route that serves the trip (UC07): what it rides, its fare, and its
-  // sketch.
+  // Every route that serves the trip (UC07): what it rides and its fare.
   const options = routes.flatMap((route) => {
     if (route.circuit_km === undefined) return [];
     const stops = routeRepository.routeStops(route);
     const trip = tripBetween(stops, route.circuit_km, places, from, to);
     if (!trip) return [];
-    const line = routeRepository.routeLine(route);
     return [
       {
         route,
         trip,
-        stops: stopsOnPass(stops, trip.pass, route.circuit_km),
-        sketch:
-          trip.kind === "ride" && line
-            ? routeSketch(
-                line,
-                stopsAlongLine(line, stops, places),
-                trip.pass,
-                route.circuit_km,
-              )
-            : undefined,
         price:
           trip.kind === "ride"
             ? fare(
@@ -125,62 +113,53 @@ export default async function TripPage({
   ];
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-screen flex-col bg-shoulder">
-      <TripHeader from={nameOf(from)} to={nameOf(to)} />
-      <main className="flex flex-col gap-3 px-4 pt-4.5 pb-5">
+    <>
+      <BackButton href="/search" label="Back to search" />
+      <MapSheet label="Trip options">
         <h1 className="sr-only">Trip options</h1>
+        <div className="mt-5">
+          <TripField from={nameOf(from)} to={nameOf(to)} />
+        </div>
         {!first && wrongWay && (
-          <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
+          <div className="mt-6">
+            <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
+          </div>
         )}
         {first && (
           <>
-            <p className="secondary px-1 text-kerb">
+            <p className="small mt-4 mb-2 text-kerb">
               {rides.length === 1
                 ? "1 route serves this trip"
                 : `${rides.length} routes serve this trip, cheapest first`}
             </p>
-            {rides.map((ride) =>
-              ride.price ? (
-                <RouteOptionCard
-                  key={ride.route.lptrp_no}
-                  route={ride.route}
-                  fare={ride.price}
-                  from={nameOf(from)}
-                  to={nameOf(to)}
-                  rideKm={ride.trip.pass.rideKm}
-                  walkMinutes={ride.trip.walkMinutes}
-                />
-              ) : (
-                <p key={ride.route.lptrp_no} className="body text-kerb">
-                  {ride.route.name}: no LTFRB fare is published for this trip
-                  yet.
-                </p>
-              ),
-            )}
-            {first.sketch && (
-              <RouteSketch
-                sketch={first.sketch}
-                title={`Route ${first.route.lptrp_no}, ${first.route.name}, with ${nameOf(from)} to ${nameOf(to)} highlighted`}
-              />
-            )}
-            <section className="flex flex-col gap-2 px-1 pt-2">
-              <h2 className="label text-kerb">Stops on this trip</h2>
-              <ol className="body flex flex-col gap-1">
-                {first.stops.map((stop) => (
-                  <li key={`${stop.place_id} ${stop.chainage_km}`}>
-                    {nameOf(stop.place_id)}
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <div className="flex flex-col gap-3">
+              {rides.map((ride) =>
+                ride.price ? (
+                  <RouteOptionCard
+                    key={ride.route.lptrp_no}
+                    route={ride.route}
+                    fare={ride.price}
+                    from={nameOf(from)}
+                    to={nameOf(to)}
+                    rideKm={ride.trip.pass.rideKm}
+                    walkMinutes={ride.trip.walkMinutes}
+                  />
+                ) : (
+                  <p key={ride.route.lptrp_no} className="body text-kerb">
+                    {ride.route.name}: no LTFRB fare is published for this trip
+                    yet.
+                  </p>
+                ),
+              )}
+            </div>
             {periods.map((period) => (
-              <div key={period.id} className="px-1 pt-2">
+              <div key={period.id} className="mt-4">
                 <ProvenanceLine period={period} />
               </div>
             ))}
           </>
         )}
-      </main>
-    </div>
+      </MapSheet>
+    </>
   );
 }

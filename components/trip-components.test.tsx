@@ -1,6 +1,6 @@
 // The trip options pieces (H03, H04), rendered to HTML.
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "@/lib/data";
 import { fare } from "@/lib/fare";
@@ -9,11 +9,8 @@ import { km } from "@/lib/types";
 import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
-import { TripHeader } from "./TripHeader";
+import { TripField } from "./TripField";
 import { WrongWayNote } from "./WrongWayNote";
-
-// NewTripLink is a client component; the link itself is plain HTML here.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
@@ -27,19 +24,22 @@ const fiveKm = fare(
 );
 if (!fiveKm) throw new Error("no fare");
 
-describe("TripHeader", () => {
-  it("is the civic band with New trip, then From and To", () => {
+describe("TripField", () => {
+  it("is one link to the search, named for the trip, with From over To", () => {
     const html = renderToStaticMarkup(
-      <TripHeader from="Robinsons" to="Savemore" />,
+      <TripField from="Robinsons" to="Savemore" />,
     );
-    expect(html).toMatch(/^<header class="on-civic [^"]*bg-civic/);
-    expect(html).toMatch(/<a [^>]*href="\/"[^>]*>New trip<\/a>/);
-    expect(html).toContain(
-      '<dt class="caption text-civic-subtext">From</dt><dd class="header-value">Robinsons</dd>',
+    expect(html).toMatch(/^<a [^>]*href="\/search"/);
+    expect(html).toMatch(
+      /^<a [^>]*aria-label="Change the trip, Robinsons to Savemore"/,
     );
-    expect(html).toContain(
-      '<dt class="caption text-civic-subtext">To</dt><dd class="header-value">Savemore</dd>',
+    expect(html).toMatch(/^<a [^>]*class="[^"]*bg-shoulder/);
+    expect(html.indexOf(">Robinsons<")).toBeLessThan(
+      html.indexOf(">Savemore<"),
     );
+    expect(html).toContain(">Edit</span>");
+    // One link only: the field is the whole target.
+    expect(html.match(/<a /g)).toHaveLength(1);
   });
 });
 

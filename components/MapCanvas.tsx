@@ -36,13 +36,24 @@ addProtocol("pmtiles", protocol.tile);
 setWorkerUrl("/map/maplibre-gl-worker.mjs");
 
 /**
+ * The sheet the page shows (the element marked data-map-sheet). Next.js
+ * keeps recent pages in the document, hidden, so a page left earlier still
+ * has its sheet there: only the one with a box on screen counts.
+ */
+function shownSheet(): Element | undefined {
+  return [...document.querySelectorAll("[data-map-sheet]")].find(
+    (sheet) => sheet.getClientRects().length > 0,
+  );
+}
+
+/**
  * Room around the routes: under the floating buttons at the top, and above
- * the sheet the page shows (the element marked data-map-sheet) and any
- * button floating on its edge, like the home's "Browse routes".
+ * the sheet the page shows and any button floating on its edge, like the
+ * home's "Browse routes".
  */
 function padding(map: MapLibreMap): PaddingOptions {
   const frame = map.getContainer().getBoundingClientRect();
-  const sheet = document.querySelector("[data-map-sheet]");
+  const sheet = shownSheet();
   // A tall sheet is a list, not a view of the map: frame as if it were the
   // home's small sheet, so a fresh load still shows the city at the top.
   const covered = !sheet
@@ -59,11 +70,7 @@ function padding(map: MapLibreMap): PaddingOptions {
 
 /** Whether the page's sheet is a tall list (the routes list). */
 function tallSheet(): boolean {
-  return (
-    document
-      .querySelector("[data-map-sheet]")
-      ?.getAttribute("data-map-sheet") === "tall"
-  );
+  return shownSheet()?.getAttribute("data-map-sheet") === "tall";
 }
 
 /** What the map frames: the chosen route, or the area all routes cover. */

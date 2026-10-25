@@ -3,8 +3,8 @@ import { Icon } from "./Icon";
 /**
  * Shown instead of a fare when the route only runs the other way between
  * the two stops (H04, decision 0008). Never with a fare: the full-circuit
- * fare for a short backward trip would mislead. "Show on map" comes with
- * the map (W5); the route sketch below already shows the loop.
+ * fare for a short backward trip would mislead. The map behind the sheet
+ * shows the loop.
  */
 export function WrongWayNote({ walkMinutes }: { walkMinutes: number }) {
   return (
