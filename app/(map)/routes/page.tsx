@@ -4,8 +4,10 @@ import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
 import { Icon } from "@/components/Icon";
 import { MapSheet } from "@/components/MapSheet";
-import { RouteList } from "@/components/RouteList";
+import { liveryText } from "@/components/LiveryLine";
+import { RouteCards } from "@/components/RouteCards";
 import { routeRepository } from "@/lib/data";
+import { routeHref } from "@/lib/route-map";
 
 export const metadata: Metadata = { title: "Routes – Pira Plete" };
 
@@ -21,15 +23,16 @@ export default function RoutesPage() {
   const routes = routeRepository.listRoutes({
     includeIncomplete: showIncomplete,
   });
-  const items = routes.map((route) => ({
-    lptrpNo: route.lptrp_no,
-    name: route.name,
-    vehicleClass: route.vehicle_class,
-    liveryColour: route.livery_colour,
-    stopCount: new Set(
+  const cards = routes.map((route) => {
+    const stops = new Set(
       routeRepository.routeStops(route).map((stop) => stop.place_id),
-    ).size,
-  }));
+    ).size;
+    return {
+      href: routeHref(route),
+      name: route.name,
+      details: `${liveryText(route.vehicle_class, route.livery_colour)}, loop, ${stops} stops`,
+    };
+  });
 
   return (
     <>
@@ -45,7 +48,7 @@ export default function RoutesPage() {
             <Icon name="close" />
           </Link>
         </div>
-        <RouteList routes={items} />
+        <RouteCards routes={cards} />
       </MapSheet>
     </>
   );

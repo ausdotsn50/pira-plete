@@ -1,3 +1,4 @@
+import { namedFlavor } from "@protomaps/basemaps";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,15 +10,8 @@ import {
 import type { RouteMapData } from "./route-map";
 
 // The token values from app/globals.css.
-const colours: MapColours = {
-  concrete: "#edeeef",
-  bay: "#bfddf0",
-  surface: "#ffffff",
-  line: "#dcdfe3",
-  lineCard: "#e1e4e8",
-  kerb: "#5f646b",
-  asphalt: "#23262b",
-};
+const colours: MapColours = { surface: "#ffffff", asphalt: "#23262b" };
+const light = namedFlavor("light");
 const noRoutes: RouteMapData = {
   routes: { type: "FeatureCollection", features: [] },
   stops: { type: "FeatureCollection", features: [] },
@@ -43,30 +37,27 @@ function paintColours(value: unknown): string[] {
 }
 
 describe("mapStyle", () => {
-  it("uses only the token colours", () => {
+  it("draws the streets in Protomaps' colour version", () => {
+    const paint = (id: string) =>
+      style.layers.find((layer) => layer.id === id)?.paint;
+    expect(paint("water")).toMatchObject({ "fill-color": light.water });
+    // Parks take one of the light greens, by kind of park.
+    expect(paintColours(paint("landuse_park"))).toContain(light.park_b);
+    expect(paint("roads_labels_minor")).toMatchObject({
+      "text-color": light.roads_label_minor,
+    });
+  });
+
+  it("draws our own layers in our tokens, so the route stands out", () => {
+    const ours = style.layers.filter((layer) =>
+      (ROUTE_LAYER_IDS as readonly string[]).includes(layer.id),
+    );
     const used = new Set(
-      style.layers.flatMap((layer) =>
+      ours.flatMap((layer) =>
         paintColours("paint" in layer ? layer.paint : undefined),
       ),
     );
-    expect(used.size).toBeGreaterThan(0);
-    for (const colour of used) {
-      expect(Object.values(colours)).toContain(colour);
-    }
-  });
-
-  it("writes street and place names in kerb on a surface halo", () => {
-    for (const id of [
-      "roads_labels_minor",
-      "roads_labels_major",
-      "places_subplace",
-    ]) {
-      const layer = style.layers.find((l) => l.id === id);
-      expect(layer?.paint).toMatchObject({
-        "text-color": colours.kerb,
-        "text-halo-color": colours.surface,
-      });
-    }
+    expect([...used].sort()).toEqual([colours.asphalt, colours.surface].sort());
   });
 
   it("leaves out one-way arrows, road shields and shops, and draws no icons", () => {

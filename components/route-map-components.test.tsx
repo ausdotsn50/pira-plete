@@ -7,30 +7,51 @@ import HomePage from "@/app/(map)/page";
 import { BackButton } from "./BackButton";
 import { MapLoader } from "./MapLoader";
 import { MapSheet } from "./MapSheet";
-import { RouteList } from "./RouteList";
+import { RouteCards } from "./RouteCards";
 
 const route7 = {
-  lptrpNo: 7,
+  href: "/routes/7-marasbaras",
   name: "Tacloban City – Marasbaras",
-  vehicleClass: "traditional_puj" as const,
-  stopCount: 9,
+  details: "Traditional PUJ, loop, 9 stops",
 };
 
-describe("RouteList", () => {
-  const html = renderToStaticMarkup(<RouteList routes={[route7]} />);
+describe("RouteCards", () => {
+  const html = renderToStaticMarkup(<RouteCards routes={[route7]} />);
 
-  it("shows the LPTRP number, read out as a route number", () => {
-    expect(html).toContain('<span class="sr-only">Route </span>7');
+  it("links the card to the route page, named by the route alone", () => {
+    expect(html).toMatch(
+      /<a [^>]*href="\/routes\/7-marasbaras"[^>]*>Tacloban City – Marasbaras<\/a>/,
+    );
   });
 
-  it("shows the name, the vehicle and the stops", () => {
-    expect(html).toContain("Tacloban City – Marasbaras");
-    expect(html).toContain("Traditional PUJ");
-    expect(html).toContain("Loop, 9 stops");
+  it("shows the details under the name, and no route number", () => {
+    expect(html).toContain("Traditional PUJ, loop, 9 stops");
+    expect(html).not.toContain(">7<");
+  });
+
+  it("without a photo, keeps the asphalt card with a faint bus", () => {
+    expect(html).toContain("bg-asphalt");
+    expect(html).not.toContain("<img");
+  });
+
+  it("shows a photo as decoration: the link already names the route", () => {
+    const withPhoto = renderToStaticMarkup(
+      <RouteCards
+        routes={[
+          {
+            ...route7,
+            photo: { src: "/routes/7-front-720.webp", width: 720, height: 346 },
+          },
+        ]}
+      />,
+    );
+    expect(withPhoto).toContain('alt=""');
+    expect(withPhoto).toContain('width="720"');
+    expect(withPhoto).toContain("object-position:50% 35%");
   });
 
   it("says so when no route is shown", () => {
-    expect(renderToStaticMarkup(<RouteList routes={[]} />)).toContain(
+    expect(renderToStaticMarkup(<RouteCards routes={[]} />)).toContain(
       "No routes to show yet.",
     );
   });
@@ -62,7 +83,7 @@ describe("MapSheet", () => {
         <p>list</p>
       </MapSheet>,
     );
-    expect(html).toContain('data-map-sheet=""');
+    expect(html).toContain('data-map-sheet="fit"');
     expect(html).toContain('aria-label="Routes"');
     expect(html).toContain("<p>list</p>");
   });

@@ -1,43 +1,29 @@
 // The routes map's style for MapLibre (decision 0009): Protomaps' street map
-// recoloured from the design tokens (design system README, Maps), with the
-// routes drawn on top. The map component reads the token values from the CSS
-// variables named in MAP_TOKENS, so globals.css stays the only place a colour
-// is written.
+// in its own colour version ("light", Dina's choice, 2026-10-25: green parks,
+// blue water, coloured place names), with the chosen route drawn on top in
+// our tokens so it stands out. The map component reads those token values
+// from the CSS variables named in MAP_TOKENS, so globals.css stays the only
+// place one of our colours is written.
 import type {
   ExpressionSpecification,
   LayerSpecification,
   StyleSpecification,
 } from "@maplibre/maplibre-gl-style-spec";
-import { layers, namedFlavor, type Flavor } from "@protomaps/basemaps";
+import { layers, namedFlavor } from "@protomaps/basemaps";
 
 import type { RouteMapData } from "./route-map";
 
-/** The token values the map uses, as CSS colours. */
+/** The token values our own layers use, as CSS colours. */
 export type MapColours = {
-  /** Land, and every kind of land use (hidden). */
-  concrete: string;
-  /** Water. */
-  bay: string;
-  /** Roads, stop fills and the halo around labels. */
+  /** Stop fills and the halo around stop names. */
   surface: string;
-  /** Road edges and boundaries. */
-  line: string;
-  /** Buildings: a shade darker than the land. */
-  lineCard: string;
-  /** Street and place names. */
-  kerb: string;
   /** The chosen route, stop outlines and stop names. */
   asphalt: string;
 };
 
 /** The CSS variable each map colour comes from. */
 export const MAP_TOKENS: Record<keyof MapColours, string> = {
-  concrete: "--concrete",
-  bay: "--bay",
   surface: "--surface",
-  line: "--line",
-  lineCard: "--line-card",
-  kerb: "--kerb",
   asphalt: "--asphalt",
 };
 
@@ -45,13 +31,14 @@ export const MAP_TOKENS: Record<keyof MapColours, string> = {
 export const TILES_PATH = "/map/tacloban.pmtiles";
 
 /**
- * What the tile file covers: Tacloban City's box (west, south, east, north)
- * and zoom 10 upwards (decision 0009). The map can't pan outside the box or
+ * What the tile file covers: Tacloban City's box (west, south, east, north),
+ * reaching south to Palo and Tanauan so a route can be framed above a tall
+ * sheet, and zoom 10 upwards (decision 0009). The map can't pan outside the box or
  * zoom out below 10, so it never shows ground the file has no streets for.
  * scripts/extract-tiles.test.ts checks these against the file itself.
  */
 export const TILES_BOX: [number, number, number, number] = [
-  124.891, 11.175, 125.088, 11.361,
+  124.891, 10.975, 125.088, 11.361,
 ];
 export const TILES_MIN_ZOOM = 10;
 const GLYPHS_PATH = "/map/fonts/{fontstack}/{range}.pbf";
@@ -63,58 +50,6 @@ const ATTRIBUTION =
 // (the app's only icons are Ionicons): one-way arrows, road number shields,
 // and shops and other places of interest, which the map leaves out.
 const LEFT_OUT = new Set(["roads_oneway", "roads_shields", "pois"]);
-
-// Road surfaces that aren't a tunnel or a bridge.
-const ROADS = new Set([
-  "other",
-  "minor_service",
-  "minor_a",
-  "minor_b",
-  "link",
-  "major",
-  "highway",
-  "pier",
-  "runway",
-]);
-const FONTS = new Set(["regular", "bold", "italic"]);
-
-/** The token for one of the street map's colours, by its name in the flavor. */
-function tokenFor(key: string, colours: MapColours): string {
-  if (key === "water") return colours.bay;
-  if (key.endsWith("_halo")) return colours.surface;
-  // city_label, roads_label_minor and the like.
-  if (key.includes("_label")) return colours.kerb;
-  if (key.includes("casing") || key === "boundaries" || key === "railway") {
-    return colours.line;
-  }
-  if (key === "buildings") return colours.lineCard;
-  if (
-    ROADS.has(key) ||
-    key.startsWith("tunnel_") ||
-    key.startsWith("bridges_")
-  ) {
-    return colours.surface;
-  }
-  // The land, and every kind of land use: parks, schools, beaches and so on.
-  return colours.concrete;
-}
-
-/** Protomaps' light flavor with every colour swapped for a token. */
-export function tokenFlavor(colours: MapColours): Flavor {
-  const light = namedFlavor("light");
-  const recoloured = Object.fromEntries(
-    Object.entries(light)
-      .filter(([key, value]) => typeof value === "string" && !FONTS.has(key))
-      .map(([key]) => [key, tokenFor(key, colours)]),
-  );
-  const landcover = light.landcover && {
-    ...light.landcover,
-    ...Object.fromEntries(
-      Object.keys(light.landcover).map((key) => [key, colours.concrete]),
-    ),
-  };
-  return { ...light, ...recoloured, landcover, pois: undefined };
-}
 
 /**
  * The layers that draw a route. They start hidden: the map shows streets only
@@ -187,8 +122,8 @@ function routeLayers(colours: MapColours) {
 }
 
 /**
- * The whole style: the street map from this site's `origin`, recoloured, with
- * the routes and stops in `data` on top.
+ * The whole style: the street map from this site's `origin`, in Protomaps'
+ * colour version, with the routes and stops in `data` on top.
  */
 export function mapStyle({
   origin,
@@ -199,7 +134,7 @@ export function mapStyle({
   colours: MapColours;
   data: RouteMapData;
 }): StyleSpecification {
-  const street = layers("protomaps", tokenFlavor(colours), { lang: "en" })
+  const street = layers("protomaps", namedFlavor("light"), { lang: "en" })
     .filter((layer) => !LEFT_OUT.has(layer.id))
     .map((layer) => {
       // Town dots are icons too, but only below zoom 8, which the map never shows.

@@ -43,10 +43,27 @@ setWorkerUrl("/map/maplibre-gl-worker.mjs");
 function padding(map: MapLibreMap): PaddingOptions {
   const frame = map.getContainer().getBoundingClientRect();
   const sheet = document.querySelector("[data-map-sheet]");
-  const covered = sheet
-    ? Math.max(frame.bottom - sheet.getBoundingClientRect().top, 0)
-    : 0;
-  return { top: 72, right: 24, bottom: covered + 72, left: 24 };
+  // A tall sheet is a list, not a view of the map: frame as if it were the
+  // home's small sheet, so a fresh load still shows the city at the top.
+  const covered = !sheet
+    ? 0
+    : tallSheet()
+      ? frame.height * 0.2
+      : Math.max(frame.bottom - sheet.getBoundingClientRect().top, 0);
+  // A tall sheet leaves little map: keep at least 120px for the routes, or
+  // the routes can't fit and MapLibre leaves the view wherever it was.
+  const top = 72;
+  const bottom = Math.min(covered + 72, frame.height - top - 120);
+  return { top, right: 24, bottom: Math.max(bottom, 0), left: 24 };
+}
+
+/** Whether the page's sheet is a tall list (the routes list). */
+function tallSheet(): boolean {
+  return (
+    document
+      .querySelector("[data-map-sheet]")
+      ?.getAttribute("data-map-sheet") === "tall"
+  );
 }
 
 /** What the map frames: the chosen route, or the area all routes cover. */
@@ -155,6 +172,9 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     const map = mapRef.current;
     if (!map) return;
     if (readyRef.current) showRoute(map, chosen);
+    // A list sheet with no route chosen: nothing new to show, so the view
+    // stays where it was (the home's) as the list rises over it.
+    if (!chosen && tallSheet()) return;
     const bounds = framed(data, chosen);
     if (!bounds) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

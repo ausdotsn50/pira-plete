@@ -22,7 +22,7 @@ export function MapSheet({ label, size = "fit", children }: MapSheetProps) {
   return (
     <section
       aria-label={label}
-      data-map-sheet=""
+      data-map-sheet={size}
       className={cx(
         "absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-sheet border-t border-line bg-surface px-5 pb-[max(20px,env(safe-area-inset-bottom))]",
         size === "tall" && "top-[23dvh] overflow-y-auto",

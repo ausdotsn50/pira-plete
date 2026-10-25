@@ -5,23 +5,28 @@ const CLASS_WORDS: Record<VehicleClass, string> = {
   modern_puj: "modern PUJ",
 };
 
+/**
+ * The route's vehicle in words: "Yellow jeepney, traditional PUJ", or just
+ * "Traditional PUJ" while the colour isn't known. The colour is always a word.
+ */
+export function liveryText(vehicleClass: VehicleClass, colour?: string) {
+  const text = colour
+    ? `${colour} jeepney, ${CLASS_WORDS[vehicleClass]}`
+    : CLASS_WORDS[vehicleClass];
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 type LiveryLineProps = {
   vehicleClass: VehicleClass;
   /** The livery colour as a word, when it's known ("yellow"). */
   colour?: string;
 };
 
-/**
- * The route's vehicle in words: "yellow jeepney, traditional PUJ", or just
- * "Traditional PUJ" while the colour isn't known. The colour is always a word.
- */
+/** The route's vehicle in words, as a caption (see liveryText). */
 export function LiveryLine({ vehicleClass, colour }: LiveryLineProps) {
-  const text = colour
-    ? `${colour} jeepney, ${CLASS_WORDS[vehicleClass]}`
-    : CLASS_WORDS[vehicleClass];
   return (
     <span className="caption text-kerb">
-      {text.charAt(0).toUpperCase() + text.slice(1)}
+      {liveryText(vehicleClass, colour)}
     </span>
   );
 }

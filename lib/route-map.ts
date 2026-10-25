@@ -34,6 +34,11 @@ export type RouteMapData = {
   bounds: [number, number, number, number] | undefined;
 };
 
+/** A route's page: /routes/7-marasbaras (its LPTRP number, then its slug). */
+export function routeHref(route: Pick<Route, "lptrp_no" | "slug">): string {
+  return `/routes/${route.lptrp_no}-${route.slug}`;
+}
+
 /**
  * The lines and stops of the given routes. A route without a traced line is
  * left out; a place on several routes, or twice on one loop, is one stop,

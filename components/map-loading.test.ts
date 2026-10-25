@@ -42,32 +42,22 @@ describe("chosenRoute", () => {
 describe("readMapColours", () => {
   // The values app/globals.css sets.
   const tokens: Record<string, string> = {
-    "--concrete": " #edeeef",
-    "--bay": " #bfddf0",
     "--surface": " #ffffff",
-    "--line": " #dcdfe3",
-    "--line-card": " #e1e4e8",
-    "--kerb": " #5f646b",
     "--asphalt": " #23262b",
   };
 
   it("reads each colour from its variable, without the leading space", () => {
     expect(readMapColours((variable) => tokens[variable] ?? "")).toEqual({
-      concrete: "#edeeef",
-      bay: "#bfddf0",
       surface: "#ffffff",
-      line: "#dcdfe3",
-      lineCard: "#e1e4e8",
-      kerb: "#5f646b",
       asphalt: "#23262b",
     });
   });
 
   it("names the variable that's missing", () => {
-    const withoutBay = (variable: string) =>
-      variable === "--bay" ? "" : (tokens[variable] ?? "");
-    expect(() => readMapColours(withoutBay)).toThrow(
-      "The map needs --bay, set in globals.css",
+    const withoutAsphalt = (variable: string) =>
+      variable === "--asphalt" ? "" : (tokens[variable] ?? "");
+    expect(() => readMapColours(withoutAsphalt)).toThrow(
+      "The map needs --asphalt, set in globals.css",
     );
   });
 });

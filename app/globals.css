@@ -46,6 +46,12 @@
     110,
     0.55
   ); /* Behind a modal bottom sheet (the report sheet). */
+  --photo-shade: rgba(
+    35,
+    38,
+    43,
+    0.8
+  ); /* Asphalt at 80%, behind white text on a photo (route cards, decision 0010). Over the lightest photo, white text still reads about 8:1. Never the scrim, which reads 3.4:1 over white. */
   --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #1f3a93;
   --focus-ring-on-civic: 0 0 0 2px #1f3a93, 0 0 0 4px #ffc629;
 }

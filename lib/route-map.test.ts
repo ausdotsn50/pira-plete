@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { routeRepository } from "./data";
 import { parseDataset } from "./dataset";
 import { createRouteRepository } from "./repository";
-import { routeMapData } from "./route-map";
+import { routeHref, routeMapData } from "./route-map";
 import { completeDataset } from "./test-fixtures";
 
 const fixture = createRouteRepository(parseDataset(completeDataset()));
@@ -14,6 +14,12 @@ const routes = routeRepository.listRoutes({ includeIncomplete: true });
 const route7 = routes.find((route) => route.lptrp_no === 7);
 if (!route7) throw new Error("Route 7 should be in data/routes.json");
 const data = routeMapData(routeRepository, [route7]);
+
+describe("routeHref", () => {
+  it("gives a route's page from its number and slug", () => {
+    expect(routeHref(route7)).toBe("/routes/7-marasbaras");
+  });
+});
 
 describe("routeMapData", () => {
   it("draws route 7's traced line, with its number and name", () => {
