@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { routeTitle, vehicleKind, vehicleText } from "./route-words";
+import { routeTitle, vehicleText } from "./route-words";
 
 // Names as LTFRB MC 2024-035 prints them.
 describe("routeTitle", () => {
@@ -43,30 +43,11 @@ describe("routeTitle", () => {
 });
 
 describe("vehicleText", () => {
-  it("names the vehicle a commuter looks for, by its LPTRP class", () => {
-    expect(vehicleText({ lptrp_mode: "PUJ Class 2" })).toBe("Jeepney");
-    expect(vehicleText({ lptrp_mode: "PUJ Class 1" })).toBe("Multicab");
-  });
-
-  it("puts the colour first, as a word, when it's known", () => {
-    expect(
-      vehicleText({ lptrp_mode: "PUJ Class 1", livery_colour: "yellow" }),
-    ).toBe("Yellow multicab");
-  });
-
-  it("names any other mode as the LPTRP prints it", () => {
-    expect(vehicleText({ lptrp_mode: "Premium Mini Bus (35 capacity)" })).toBe(
-      "Premium mini bus (35 capacity)",
+  it("names the fare class, never a vehicle the data doesn't know", () => {
+    // Route 7 is "PUJ Class 2" and runs yellow multicabs, not jeepneys.
+    expect(vehicleText({ vehicle_class: "traditional_puj" })).toBe(
+      "Traditional PUJ",
     );
-  });
-});
-
-describe("vehicleKind", () => {
-  it("sorts routes into jeepneys and multicabs by LPTRP class", () => {
-    expect(vehicleKind({ lptrp_mode: "PUJ Class 2" })).toBe("jeepney");
-    expect(vehicleKind({ lptrp_mode: "PUJ Class 1" })).toBe("multicab");
-    expect(
-      vehicleKind({ lptrp_mode: "Premium Mini Bus (35 capacity)" }),
-    ).toBeUndefined();
+    expect(vehicleText({ vehicle_class: "modern_puj" })).toBe("Modern PUJ");
   });
 });

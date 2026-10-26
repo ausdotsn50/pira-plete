@@ -4,12 +4,12 @@ import { Greeting } from "@/components/Greeting";
 import { Icon } from "@/components/Icon";
 import { MapControls } from "@/components/MapControls";
 import { MapSheet } from "@/components/MapSheet";
-import { VehicleShortcut } from "@/components/VehicleShortcut";
+import { RoutesShortcut } from "@/components/RoutesShortcut";
 
 /**
  * The home (board 24, decision 0013): the map of Tacloban with no logo on
- * it; the map's buttons on the right and the jeepney and multicab routes on
- * the left, just above the sheet; and the sheet with a greeting and the
+ * it; the map's buttons on the right and the way into the routes on the
+ * left, just above the sheet; and the sheet with a greeting and the
  * search bar that opens the trip search. Landmarks are the search's job.
  */
 export default function HomePage() {
@@ -22,21 +22,9 @@ export default function HomePage() {
           compassIcon={<Icon name="navigate" size={22} tone="accent" />}
         />
       </div>
-      <nav
-        aria-label="Routes by vehicle"
-        className="absolute bottom-full left-4 mb-4 flex gap-3"
-      >
-        <VehicleShortcut
-          href="/routes/jeepneys"
-          label="Jeepneys"
-          ring="accent"
-        />
-        <VehicleShortcut
-          href="/routes/multicabs"
-          label="Multicabs"
-          ring="accent-2"
-        />
-      </nav>
+      <div className="absolute bottom-full left-4 mb-4">
+        <RoutesShortcut />
+      </div>
       <div className="mt-5 mb-3">
         <Greeting />
       </div>

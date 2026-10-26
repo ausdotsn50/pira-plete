@@ -99,10 +99,11 @@ describe("the home", () => {
     expect(html).toContain("Search a landmark, like Robinsons");
   });
 
-  it("leads to the jeepney and multicab routes, each named", () => {
-    expect(html).toContain('aria-label="Routes by vehicle"');
-    expect(html).toMatch(/href="\/routes\/jeepneys"[^>]*>.*Jeepneys<\/span>/);
-    expect(html).toMatch(/href="\/routes\/multicabs"[^>]*>.*Multicabs<\/span>/);
+  it("leads to all the routes from one labelled shortcut", () => {
+    expect(html).toMatch(
+      /<a [^>]*href="\/routes"[^>]*aria-label="All routes"|<a [^>]*aria-label="All routes"[^>]*href="\/routes"/,
+    );
+    expect(html).toContain(">Routes</span>");
   });
 
   it("has no logo on the map, and ends with the map credit", () => {

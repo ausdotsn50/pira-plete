@@ -105,8 +105,8 @@ export default async function TripDetailsPage({
                 label: "Info",
                 panel: (
                   <InfoNote>
-                    Coming soon: the stops on this ride, and how to spot the{" "}
-                    {vehicleText(route).toLowerCase()}.
+                    Coming soon: the stops on this ride, and how to spot its
+                    vehicle.
                   </InfoNote>
                 ),
               },

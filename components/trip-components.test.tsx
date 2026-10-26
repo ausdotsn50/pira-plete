@@ -66,7 +66,7 @@ describe("RouteOptionCard", () => {
 
   it("shows the vehicle and the ride, and both fares", () => {
     const html = card();
-    expect(html).toContain("Jeepney, 5 km ride");
+    expect(html).toContain("Traditional PUJ, 5 km ride");
     expect(html).toMatch(/fare-card">₱16\.00<\/span>/);
     expect(html).toMatch(/">₱12\.75<\/span> discounted/);
     expect(html).not.toContain("Walking is quicker");
