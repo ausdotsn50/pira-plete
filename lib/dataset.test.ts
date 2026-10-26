@@ -140,3 +140,31 @@ describe("parseDataset", () => {
     ).toContain("lines/7.geojson: no route 7 in routes.json");
   });
 });
+
+describe("route photos", () => {
+  const photo = {
+    lptrp_no: 7,
+    view: "side",
+    n: 1,
+    src: "/photos/routes/r07-marasbaras-side.jpg",
+    width: 1200,
+    height: 900,
+  };
+
+  it("accepts a photo of a route in the data, and none at all", () => {
+    expect(problems({ ...completeDataset(), photos: [photo] })).toBe("");
+    expect(problems(completeDataset())).toBe("");
+  });
+
+  it("names a photo of a route that isn't in the data", () => {
+    expect(
+      problems({ ...completeDataset(), photos: [{ ...photo, lptrp_no: 10 }] }),
+    ).toContain("route-photos.json[0].lptrp_no: no route 10 in routes.json");
+  });
+
+  it("names a second photo of the same view and number", () => {
+    expect(
+      problems({ ...completeDataset(), photos: [photo, photo] }),
+    ).toContain("route 7 already has side photo 1");
+  });
+});

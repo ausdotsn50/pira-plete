@@ -73,7 +73,7 @@ export function LandmarkList({
           onClick={() => onPick(landmark)}
           onKeyDown={(event) => onKeyDown(event, index)}
           onFocus={() => setActiveIndex(index)}
-          className={cx(ROW, "group min-h-control text-asphalt")}
+          className={cx(ROW, "group min-h-control text-ink")}
         >
           <span aria-hidden="true" className={ROW_ICON}>
             {icon}
@@ -83,7 +83,7 @@ export function LandmarkList({
               {landmark.name}
             </span>
             {landmark.routes && landmark.routes.length > 0 && (
-              <span className="small text-kerb">
+              <span className="small text-muted">
                 {landmark.routes.join(", ")}
               </span>
             )}

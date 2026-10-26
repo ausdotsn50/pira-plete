@@ -19,13 +19,13 @@ export function ErrorPanel({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-card bg-shoulder px-4 py-4.5"
+      className="flex flex-col items-start gap-3 rounded-card bg-ground px-4 py-4.5"
     >
       <p className="section-title flex items-center gap-2.5">
         {icon}
         {title}
       </p>
-      <p className="secondary text-kerb">{body}</p>
+      <p className="secondary text-muted">{body}</p>
       {action}
     </div>
   );

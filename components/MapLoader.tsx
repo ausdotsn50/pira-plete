@@ -21,7 +21,7 @@ const MapCanvas = dynamic(() => import("./MapCanvas"), {
   ssr: false,
   loading: () => (
     <Centred>
-      <p className="caption text-kerb">Loading the map</p>
+      <p className="caption text-muted">Loading the map</p>
     </Centred>
   ),
 });
@@ -35,11 +35,9 @@ type MapLoaderProps = {
   data: RouteMapData;
   /** What shows if the map fails; rendered on the server, as it has an icon. */
   failed: ReactNode;
-  /** The compass's arrow; rendered on the server, as it's an icon. */
-  compassIcon: ReactNode;
 };
 
-export function MapLoader({ data, failed, compassIcon }: MapLoaderProps) {
+export function MapLoader({ data, failed }: MapLoaderProps) {
   // null on the server, which can't know the connection: nothing shows there.
   const wait = useSyncExternalStore(
     subscribe,
@@ -55,7 +53,7 @@ export function MapLoader({ data, failed, compassIcon }: MapLoaderProps) {
   if (wait && !asked) {
     return (
       <Centred>
-        <p className="caption text-center text-kerb">
+        <p className="caption text-center text-muted">
           To save data, the map loads when you ask.
         </p>
         <Button variant="outline" onClick={() => setAsked(true)}>
@@ -64,7 +62,7 @@ export function MapLoader({ data, failed, compassIcon }: MapLoaderProps) {
       </Centred>
     );
   }
-  return <MapCanvas data={data} onError={fail} compassIcon={compassIcon} />;
+  return <MapCanvas data={data} onError={fail} />;
 }
 
 /**

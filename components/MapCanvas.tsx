@@ -9,7 +9,6 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
   addProtocol,
-  AttributionControl,
   Map as MapLibreMap,
   setWorkerUrl,
   type GeoJSONSource,
@@ -18,13 +17,7 @@ import {
 } from "maplibre-gl";
 import { usePathname } from "next/navigation";
 import { Protocol } from "pmtiles";
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import {
   mapStyle,
@@ -39,6 +32,7 @@ import type { RouteMapData } from "@/lib/route-map";
 
 import { chosenRoute, readMapColours } from "./map-loading";
 import { onTripChange, shownTrip, type ShownTrip } from "./map-trip";
+import { setBearing, setMapHandle } from "./map-view";
 
 // Once per page load. pmtiles:// URLs read tiles out of our one file with
 // range requests; the worker comes from public/ (scripts/copy-map-worker.mts).
@@ -65,8 +59,8 @@ function shownSheet(): Element | undefined {
 
 /**
  * Room around the routes: under the floating buttons at the top, and above
- * the sheet the page shows and any button floating on its edge, like the
- * home's "Browse routes".
+ * the sheet the page shows and what stands on its edge, like the home's
+ * jeepney and multicab circles (98px with their labels and gap).
  */
 function padding(map: MapLibreMap): PaddingOptions {
   const frame = map.getContainer().getBoundingClientRect();
@@ -81,7 +75,7 @@ function padding(map: MapLibreMap): PaddingOptions {
   // A tall sheet leaves little map: keep at least 120px for the routes, or
   // the routes can't fit and MapLibre leaves the view wherever it was.
   const top = 72;
-  const bottom = Math.min(covered + 72, frame.height - top - 120);
+  const bottom = Math.min(covered + 104, frame.height - top - 120);
   // 40px at the sides: a trip's end markers stay clear of the screen edge.
   return { top, right: 40, bottom: Math.max(bottom, 0), left: 40 };
 }
@@ -155,15 +149,9 @@ type MapCanvasProps = {
   data: RouteMapData;
   /** Called if the map can't start or its street map doesn't load. */
   onError: () => void;
-  /** The compass's arrow, rendered on the server (Ionicons `navigate`). */
-  compassIcon: ReactNode;
 };
 
-export default function MapCanvas({
-  data,
-  onError,
-  compassIcon,
-}: MapCanvasProps) {
+export default function MapCanvas({ data, onError }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   // Set once the style has loaded: only then can layers be shown or hidden.
@@ -180,8 +168,6 @@ export default function MapCanvas({
         ? undefined
         : pathRoute;
   const shownRef = useRef({ chosen, trip });
-  // Which way the map is turned, in whole degrees clockwise from north.
-  const [bearing, setBearing] = useState(0);
 
   useEffect(() => {
     const element = container.current;
@@ -217,8 +203,9 @@ export default function MapCanvas({
     }
     mapRef.current = map;
     map.touchPitch.disable();
+    // The page's map controls (the zoom buttons and the compass) work the
+    // map through map-view.ts. The map credit is in the sheet (MapSheet).
     map.on("rotate", () => setBearing(Math.round(map.getBearing())));
-    map.addControl(new AttributionControl({ compact: false }), "top-right");
     const first =
       framed(data, shownRef.current.chosen, shownRef.current.trip) ?? TILES_BOX;
     map.fitBounds(first, {
@@ -233,12 +220,21 @@ export default function MapCanvas({
       loaded = true;
       readyRef.current = true;
       showRoute(map, shownRef.current.chosen, shownRef.current.trip);
+      const duration = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
+      setMapHandle({
+        zoomIn: () => map.zoomIn({ duration: duration() }),
+        zoomOut: () => map.zoomOut({ duration: duration() }),
+        faceNorth: () => map.easeTo({ bearing: 0, duration: duration() }),
+      });
     });
     map.on("error", () => {
       if (!loaded) onError();
     });
 
     return () => {
+      setMapHandle(undefined);
+      setBearing(0);
       readyRef.current = false;
       mapRef.current = null;
       map.remove();
@@ -270,31 +266,6 @@ export default function MapCanvas({
   return (
     <div className="absolute inset-0">
       <div ref={container} className="size-full" />
-      {/* Only while the map is turned, like most map apps: top right, under
-          the credits, across from the Back button. */}
-      {bearing !== 0 && (
-        <button
-          type="button"
-          aria-label="Turn the map to face north"
-          onClick={() => {
-            const still = window.matchMedia(
-              "(prefers-reduced-motion: reduce)",
-            ).matches;
-            mapRef.current?.easeTo({ bearing: 0, duration: still ? 0 : 300 });
-          }}
-          className="absolute top-12 right-4 z-10 flex size-tap items-center justify-center rounded-pill border border-line bg-surface"
-        >
-          {/* The arrow points north on screen. Ionicons' navigate points up
-              and right, 45° clockwise, so it turns back 45° as well. */}
-          <span
-            aria-hidden="true"
-            className="flex"
-            style={{ transform: `rotate(${-45 - bearing}deg)` }}
-          >
-            {compassIcon}
-          </span>
-        </button>
-      )}
     </div>
   );
 }

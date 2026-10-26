@@ -2,7 +2,14 @@
 // the data lives: data.ts builds one from the JSON files, tests from fixtures.
 import { isComplete, missingParts, type MissingPart } from "./completeness";
 import type { Dataset } from "./dataset";
-import type { FarePeriod, Place, Route, RouteLine, RouteStop } from "./schema";
+import type {
+  FarePeriod,
+  Place,
+  Route,
+  RouteLine,
+  RoutePhoto,
+  RouteStop,
+} from "./schema";
 
 export type ListRoutesOptions = {
   /** Also list routes that aren't complete yet. For development and previews only. */
@@ -22,6 +29,11 @@ export interface RouteRepository {
   places(): readonly Place[];
   /** The route's traced line, if it has one. */
   routeLine(route: Route): RouteLine | undefined;
+  /**
+   * The route's main photo, if it has one: the first front view, or else the
+   * first side view (decision 0010).
+   */
+  routePhoto(route: Route): RoutePhoto | undefined;
 }
 
 /** A repository over a dataset that parseDataset has already checked. */
@@ -40,5 +52,13 @@ export function createRouteRepository(dataset: Dataset): RouteRepository {
     places: () => dataset.places,
     routeLine: (route) =>
       dataset.lines.find((line) => line.properties.lptrp_no === route.lptrp_no),
+    routePhoto: (route) =>
+      dataset.photos
+        .filter((photo) => photo.lptrp_no === route.lptrp_no)
+        .sort(
+          (a, b) =>
+            Number(b.view === "front") - Number(a.view === "front") ||
+            a.n - b.n,
+        )[0],
   };
 }

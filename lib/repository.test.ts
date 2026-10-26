@@ -98,3 +98,34 @@ describe("places", () => {
     ]);
   });
 });
+
+describe("routePhoto", () => {
+  const photo = (view: "front" | "side", n = 1) => ({
+    lptrp_no: 7,
+    view,
+    n,
+    src: `/photos/routes/r07-marasbaras-${view}${n > 1 ? `-${n}` : ""}.jpg`,
+    width: 1200,
+    height: 900,
+  });
+  const route = (photos: unknown[]) => {
+    const repository = repositoryFor({ ...completeDataset(), photos });
+    const [first] = repository.listRoutes({ includeIncomplete: true });
+    if (!first) throw new Error("no route");
+    return repository.routePhoto(first);
+  };
+
+  it("has none while there's no photo", () => {
+    expect(route([])).toBeUndefined();
+  });
+
+  it("shows the side when that's all there is", () => {
+    expect(route([photo("side")])?.view).toBe("side");
+  });
+
+  it("prefers the front, and the first of a view", () => {
+    expect(
+      route([photo("side"), photo("front", 2), photo("front")]),
+    ).toMatchObject({ view: "front", n: 1 });
+  });
+});

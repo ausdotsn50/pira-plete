@@ -68,8 +68,8 @@ export function Tabs({ label, tabs }: TabsProps) {
             className={cx(
               "min-h-tap border-b-(length:--border-tab) text-[16px]",
               i === selected
-                ? "border-civic font-bold text-asphalt"
-                : "border-transparent font-semibold text-kerb",
+                ? "border-action font-bold text-ink"
+                : "border-transparent font-semibold text-muted",
             )}
           >
             {tab.label}

@@ -22,18 +22,18 @@ export type RouteCardItem = {
  * The shown routes as cards (decision 0010): the jeepney's photo as the
  * background, the name across the card on a shade that fades in behind the
  * text, and the details under it. No route number on the card. Without a
- * photo the card is asphalt with a faint bus, and the text reads the same.
+ * photo the card is ink with a faint bus, and the text reads the same.
  */
 export function RouteCards({ routes }: { routes: RouteCardItem[] }) {
   if (routes.length === 0) {
-    return <p className="body text-kerb">No routes to show yet.</p>;
+    return <p className="body text-muted">No routes to show yet.</p>;
   }
   return (
     <ul className="flex flex-col gap-3 pt-2">
       {routes.map((route) => (
         <li
           key={route.href}
-          className="relative isolate flex min-h-42 flex-col justify-end overflow-hidden rounded-card bg-asphalt text-on-fill"
+          className="relative isolate flex min-h-42 flex-col justify-end overflow-hidden rounded-card bg-ink text-on-fill"
         >
           {route.photo ? (
             // Decorative: the link is the route's name, so the photo adds
@@ -53,7 +53,7 @@ export function RouteCards({ routes }: { routes: RouteCardItem[] }) {
             <Icon
               name="bus-outline"
               size={28}
-              tone="kerb"
+              tone="muted"
               className="absolute top-4 right-4"
             />
           )}

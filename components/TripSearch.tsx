@@ -49,9 +49,9 @@ type TripSearchProps = {
   landmarks: readonly Landmark[];
   /** The FromToMarker, rendered on the server. */
   marker: ReactNode;
-  /** The locate-outline icon in civic, rendered on the server. */
+  /** The locate-outline icon in action, rendered on the server. */
   locateIcon: ReactNode;
-  /** The map-outline icon in civic, for "Pick on map", rendered on the server. */
+  /** The map-outline icon in action, for "Pick on map", rendered on the server. */
   mapIcon: ReactNode;
   /** The location-outline pin before each result, rendered on the server. */
   pinIcon: ReactNode;
@@ -142,7 +142,7 @@ export function TripSearch({
   const pickOnMap = (
     <Link
       href="/pick-on-map"
-      className={cx(ROW, "action min-h-control-lg text-civic")}
+      className={cx(ROW, "action min-h-control-lg text-action")}
     >
       <span aria-hidden="true" className={ROW_ICON}>
         {mapIcon}
@@ -188,7 +188,7 @@ export function TripSearch({
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4"
       >
         {landmarks.length === 0 ? (
-          <p className="body pt-6 text-kerb">No routes yet.</p>
+          <p className="body pt-6 text-muted">No routes yet.</p>
         ) : (
           <>
             {/* Always there, so screen readers notice when it changes. */}
@@ -205,7 +205,7 @@ export function TripSearch({
                       disabled={locating}
                       className={cx(
                         ROW,
-                        "action min-h-control-lg text-civic disabled:cursor-default",
+                        "action min-h-control-lg text-action disabled:cursor-default",
                       )}
                     >
                       <span aria-hidden="true" className={ROW_ICON}>
@@ -221,7 +221,7 @@ export function TripSearch({
                       role="status"
                       className={cx(
                         ROW_INDENT,
-                        "small text-kerb",
+                        "small text-muted",
                         state.location !== "idle" && !locating && "pt-2",
                       )}
                     >
@@ -230,7 +230,7 @@ export function TripSearch({
                   </>
                 )}
                 {pickOnMap}
-                <p className={cx(ROW_INDENT, "small pt-3 text-kerb")}>
+                <p className={cx(ROW_INDENT, "small pt-3 text-muted")}>
                   Type the name of a landmark.
                 </p>
               </>
@@ -254,7 +254,7 @@ export function TripSearch({
             )}
             {typing && matches.length === 0 && (
               <>
-                <p className={cx(ROW_INDENT, "body pt-4 pb-2 text-kerb")}>
+                <p className={cx(ROW_INDENT, "body pt-4 pb-2 text-muted")}>
                   {matchMessage(0, state.query.trim())}
                 </p>
                 {pickOnMap}

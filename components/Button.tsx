@@ -50,9 +50,9 @@ function buttonClass({
       : size === "lg"
         ? "text-[17px] font-bold"
         : "text-[16px] font-bold",
-    variant === "primary" && "bg-civic text-on-fill",
-    variant === "outline" && "border-2 border-civic bg-surface text-civic",
-    text && "text-kerb underline underline-offset-[3px]",
+    variant === "primary" && "bg-action text-on-fill",
+    variant === "outline" && "border-2 border-action bg-surface text-action",
+    text && "text-muted underline underline-offset-[3px]",
     className,
   );
 }
@@ -60,7 +60,7 @@ function buttonClass({
 type ButtonProps = Look &
   Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
 
-/** A pill button in civic. Labels are short verbs in sentence case. */
+/** A pill button in action. Labels are short verbs in sentence case. */
 export function Button({
   variant,
   size,

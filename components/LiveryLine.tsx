@@ -25,7 +25,7 @@ type LiveryLineProps = {
 /** The route's vehicle in words, as a caption (see liveryText). */
 export function LiveryLine({ vehicleClass, colour }: LiveryLineProps) {
   return (
-    <span className="caption text-kerb">
+    <span className="caption text-muted">
       {liveryText(vehicleClass, colour)}
     </span>
   );
