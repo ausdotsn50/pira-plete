@@ -18,7 +18,13 @@ import {
 } from "maplibre-gl";
 import { usePathname } from "next/navigation";
 import { Protocol } from "pmtiles";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import {
   mapStyle,
@@ -149,9 +155,15 @@ type MapCanvasProps = {
   data: RouteMapData;
   /** Called if the map can't start or its street map doesn't load. */
   onError: () => void;
+  /** The compass's arrow, rendered on the server (Ionicons `navigate`). */
+  compassIcon: ReactNode;
 };
 
-export default function MapCanvas({ data, onError }: MapCanvasProps) {
+export default function MapCanvas({
+  data,
+  onError,
+  compassIcon,
+}: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   // Set once the style has loaded: only then can layers be shown or hidden.
@@ -168,6 +180,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
         ? undefined
         : pathRoute;
   const shownRef = useRef({ chosen, trip });
+  // Which way the map is turned, in whole degrees clockwise from north.
+  const [bearing, setBearing] = useState(0);
 
   useEffect(() => {
     const element = container.current;
@@ -191,7 +205,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
         // past Tacloban City, no zooming out to blank ground.
         maxBounds: TILES_BOX,
         minZoom: TILES_MIN_ZOOM,
-        // North stays up, like the lists in the sheets.
+        // Two fingers turn the map (the compass turns it back); a mouse
+        // doesn't, and the map never tilts.
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -201,7 +216,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       return;
     }
     mapRef.current = map;
-    map.touchZoomRotate.disableRotation();
+    map.touchPitch.disable();
+    map.on("rotate", () => setBearing(Math.round(map.getBearing())));
     map.addControl(new AttributionControl({ compact: false }), "top-right");
     const first =
       framed(data, shownRef.current.chosen, shownRef.current.trip) ?? TILES_BOX;
@@ -254,6 +270,31 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
   return (
     <div className="absolute inset-0">
       <div ref={container} className="size-full" />
+      {/* Only while the map is turned, like most map apps: top right, under
+          the credits, across from the Back button. */}
+      {bearing !== 0 && (
+        <button
+          type="button"
+          aria-label="Turn the map to face north"
+          onClick={() => {
+            const still = window.matchMedia(
+              "(prefers-reduced-motion: reduce)",
+            ).matches;
+            mapRef.current?.easeTo({ bearing: 0, duration: still ? 0 : 300 });
+          }}
+          className="absolute top-12 right-4 z-10 flex size-tap items-center justify-center rounded-pill border border-line bg-surface"
+        >
+          {/* The arrow points north on screen. Ionicons' navigate points up
+              and right, 45° clockwise, so it turns back 45° as well. */}
+          <span
+            aria-hidden="true"
+            className="flex"
+            style={{ transform: `rotate(${-45 - bearing}deg)` }}
+          >
+            {compassIcon}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

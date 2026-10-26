@@ -117,7 +117,13 @@ describe("MapLoader", () => {
       bounds: undefined,
     };
     expect(
-      renderToStaticMarkup(<MapLoader data={data} failed={<p>failed</p>} />),
+      renderToStaticMarkup(
+        <MapLoader
+          data={data}
+          failed={<p>failed</p>}
+          compassIcon={<span>north</span>}
+        />,
+      ),
     ).toBe("");
   });
 });

@@ -35,9 +35,11 @@ type MapLoaderProps = {
   data: RouteMapData;
   /** What shows if the map fails; rendered on the server, as it has an icon. */
   failed: ReactNode;
+  /** The compass's arrow; rendered on the server, as it's an icon. */
+  compassIcon: ReactNode;
 };
 
-export function MapLoader({ data, failed }: MapLoaderProps) {
+export function MapLoader({ data, failed, compassIcon }: MapLoaderProps) {
   // null on the server, which can't know the connection: nothing shows there.
   const wait = useSyncExternalStore(
     subscribe,
@@ -62,7 +64,7 @@ export function MapLoader({ data, failed }: MapLoaderProps) {
       </Centred>
     );
   }
-  return <MapCanvas data={data} onError={fail} />;
+  return <MapCanvas data={data} onError={fail} compassIcon={compassIcon} />;
 }
 
 /**

@@ -68,7 +68,7 @@ export function RouteOptionCard({
           className="sr-only"
         />
       )}
-      <div className="flex items-start justify-between gap-4 p-4">
+      <div className="flex items-center justify-between gap-4 p-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="card-title text-balance">
             {pick ? (
