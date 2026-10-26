@@ -7,12 +7,14 @@ import {
   FarePeriodSchema,
   PlaceSchema,
   RouteLineSchema,
+  RoutePhotoSchema,
   RouteSchema,
   RouteStopSchema,
   type FarePeriod,
   type Place,
   type Route,
   type RouteLine,
+  type RoutePhoto,
   type RouteStop,
 } from "./schema";
 
@@ -23,6 +25,7 @@ export const DATA_FILES = {
   routeStops: "route-stops.json",
   fares: "fares.json",
   lines: "lines",
+  photos: "route-photos.json",
 } as const;
 
 /** The data files' contents before checking. Lines are keyed by file name, for example "7.geojson". */
@@ -32,6 +35,8 @@ export type RawDataset = {
   routeStops: unknown;
   fares: unknown;
   lines: Record<string, unknown>;
+  /** Missing until the first photo is added: no photos. */
+  photos?: unknown;
 };
 
 export type Dataset = {
@@ -40,6 +45,7 @@ export type Dataset = {
   routeStops: readonly RouteStop[];
   fares: readonly FarePeriod[];
   lines: readonly RouteLine[];
+  photos: readonly RoutePhoto[];
 };
 
 export class DataError extends Error {
@@ -79,6 +85,11 @@ export function parseDataset(raw: RawDataset): Dataset {
     raw.routeStops,
   );
   const fares = parse(z.array(FarePeriodSchema), DATA_FILES.fares, raw.fares);
+  const photos = parse(
+    z.array(RoutePhotoSchema),
+    DATA_FILES.photos,
+    raw.photos ?? [],
+  );
 
   const lines: RouteLine[] = [];
   for (const [name, value] of Object.entries(raw.lines)) {
@@ -100,7 +111,14 @@ export function parseDataset(raw: RawDataset): Dataset {
   }
 
   // The checks below compare files, so they need every file to have parsed.
-  if (!routes || !places || !routeStops || !fares || problems.length > 0) {
+  if (
+    !routes ||
+    !places ||
+    !routeStops ||
+    !fares ||
+    !photos ||
+    problems.length > 0
+  ) {
     throw new DataError(problems);
   }
 
@@ -170,6 +188,22 @@ export function parseDataset(raw: RawDataset): Dataset {
     );
   }
 
+  photos.forEach((photo, i) => {
+    if (!routesByNo.has(photo.lptrp_no)) {
+      problems.push(
+        `${DATA_FILES.photos}[${i}].lptrp_no: no route ${photo.lptrp_no} in ${DATA_FILES.routes}`,
+      );
+    }
+  });
+  for (const [photo, i] of duplicates(
+    photos,
+    (p) => `${p.lptrp_no} ${p.view} ${p.n}`,
+  )) {
+    problems.push(
+      `${DATA_FILES.photos}[${i}]: route ${photo.lptrp_no} already has ${photo.view} photo ${photo.n}`,
+    );
+  }
+
   for (const line of lines) {
     const no = line.properties.lptrp_no;
     if (!routesByNo.has(no)) {
@@ -180,7 +214,7 @@ export function parseDataset(raw: RawDataset): Dataset {
   }
 
   if (problems.length > 0) throw new DataError(problems);
-  return { routes, places, routeStops, fares, lines };
+  return { routes, places, routeStops, fares, lines, photos };
 }
 
 /** Every record whose key an earlier record already used, with its index. */

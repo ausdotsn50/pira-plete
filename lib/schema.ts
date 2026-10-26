@@ -163,3 +163,18 @@ export const RouteLineSchema = z.strictObject({
   }),
 });
 export type RouteLine = z.infer<typeof RouteLineSchema>;
+
+// One photo of a route's vehicle (decision 0010), written by
+// scripts/build-photos.mts from Dina's originals: the cleaned copy in
+// public/, its size and which side of the vehicle it shows.
+export const RoutePhotoSchema = z.strictObject({
+  lptrp_no: lptrpNo,
+  view: z.enum(["front", "side"]),
+  /** 1 for the first photo of a view, 2 for the next. */
+  n: z.int().min(1),
+  /** Where the app loads it, under public/: "/photos/routes/r07-marasbaras-side.jpg". */
+  src: z.string().regex(/^\/photos\/routes\/[a-z0-9-]+\.jpg$/),
+  width: z.int().positive(),
+  height: z.int().positive(),
+});
+export type RoutePhoto = z.infer<typeof RoutePhotoSchema>;

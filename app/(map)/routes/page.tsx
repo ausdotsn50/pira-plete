@@ -29,8 +29,14 @@ export default function RoutesPage() {
     const stops = new Set(
       routeRepository.routeStops(route).map((stop) => stop.place_id),
     ).size;
+    const photo = routeRepository.routePhoto(route);
     return {
       href: routeHref(route),
+      photo: photo && {
+        src: photo.src,
+        width: photo.width,
+        height: photo.height,
+      },
       name: route.name,
       details: `${liveryText(route.vehicle_class, route.livery_colour)}, loop, ${stops} stops`,
     };

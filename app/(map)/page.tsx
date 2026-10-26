@@ -5,6 +5,11 @@ import { Icon } from "@/components/Icon";
 import { MapControls } from "@/components/MapControls";
 import { MapSheet } from "@/components/MapSheet";
 import { RoutesShortcut } from "@/components/RoutesShortcut";
+import { routeRepository } from "@/lib/data";
+
+// Local development and Vercel previews also show routes that aren't complete
+// yet, so screens can be built before every part of a route is in.
+const showIncomplete = process.env.NEXT_PUBLIC_SHOW_INCOMPLETE === "1";
 
 /**
  * The home (board 24, decision 0013): the map of Tacloban with no logo on
@@ -13,6 +18,11 @@ import { RoutesShortcut } from "@/components/RoutesShortcut";
  * search bar that opens the trip search. Landmarks are the search's job.
  */
 export default function HomePage() {
+  // The Routes circle shows the first shown route's photo, if one has one.
+  const photo = routeRepository
+    .listRoutes({ includeIncomplete: showIncomplete })
+    .map((route) => routeRepository.routePhoto(route))
+    .find((found) => found !== undefined);
   return (
     <MapSheet label="Trip search">
       <div className="absolute right-4 bottom-full mb-4">
@@ -23,7 +33,7 @@ export default function HomePage() {
         />
       </div>
       <div className="absolute bottom-full left-4 mb-4">
-        <RoutesShortcut />
+        <RoutesShortcut photo={photo?.src} />
       </div>
       <div className="mt-5 mb-3">
         <Greeting />
