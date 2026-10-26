@@ -1,7 +1,7 @@
 // The only module that reads data/. Every file is read and checked when this
 // module is first imported, so `next build` fails on malformed data instead
 // of shipping it. Everything else reads routes through routeRepository.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { DATA_FILES, DataError, parseDataset } from "./dataset";
@@ -37,5 +37,9 @@ export const routeRepository: RouteRepository = createRouteRepository(
     routeStops: readJson(DATA_FILES.routeStops),
     fares: readJson(DATA_FILES.fares),
     lines: readLines(),
+    // Written by scripts/build-photos.mts; none until the first photo.
+    photos: existsSync(path.join(DATA_DIR, DATA_FILES.photos))
+      ? readJson(DATA_FILES.photos)
+      : [],
   }),
 );

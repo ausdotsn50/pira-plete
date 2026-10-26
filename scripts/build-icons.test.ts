@@ -7,8 +7,9 @@ import { IONICONS } from "../components/icons.generated";
 
 const ionicons = path.join(process.cwd(), "node_modules", "ionicons");
 
-// The 23 icons in use (design-system.md §2b).
+// The 26 icons in use (design-system.md §2b).
 const IN_USE = [
+  "add",
   "alert-circle-outline",
   "arrow-forward",
   "arrow-up",
@@ -28,7 +29,9 @@ const IN_USE = [
   "location",
   "location-outline",
   "map-outline",
+  "navigate",
   "radio-button-on",
+  "remove",
   "search-outline",
   "walk-outline",
   "warning-outline",
@@ -42,7 +45,7 @@ describe("components/icons.generated.ts", () => {
     expect(version).toBe("8.1.0");
   });
 
-  it("holds exactly the 23 icons in use", () => {
+  it("holds exactly the 26 icons in use", () => {
     expect(Object.keys(IONICONS).sort()).toEqual(IN_USE);
   });
 

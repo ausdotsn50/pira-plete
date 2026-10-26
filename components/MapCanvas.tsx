@@ -9,7 +9,6 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
   addProtocol,
-  AttributionControl,
   Map as MapLibreMap,
   setWorkerUrl,
   type GeoJSONSource,
@@ -33,6 +32,7 @@ import type { RouteMapData } from "@/lib/route-map";
 
 import { chosenRoute, readMapColours } from "./map-loading";
 import { onTripChange, shownTrip, type ShownTrip } from "./map-trip";
+import { setBearing, setMapHandle } from "./map-view";
 
 // Once per page load. pmtiles:// URLs read tiles out of our one file with
 // range requests; the worker comes from public/ (scripts/copy-map-worker.mts).
@@ -59,8 +59,8 @@ function shownSheet(): Element | undefined {
 
 /**
  * Room around the routes: under the floating buttons at the top, and above
- * the sheet the page shows and any button floating on its edge, like the
- * home's "Browse routes".
+ * the sheet the page shows and what stands on its edge, like the home's
+ * jeepney and multicab circles (98px with their labels and gap).
  */
 function padding(map: MapLibreMap): PaddingOptions {
   const frame = map.getContainer().getBoundingClientRect();
@@ -75,7 +75,7 @@ function padding(map: MapLibreMap): PaddingOptions {
   // A tall sheet leaves little map: keep at least 120px for the routes, or
   // the routes can't fit and MapLibre leaves the view wherever it was.
   const top = 72;
-  const bottom = Math.min(covered + 72, frame.height - top - 120);
+  const bottom = Math.min(covered + 104, frame.height - top - 120);
   // 40px at the sides: a trip's end markers stay clear of the screen edge.
   return { top, right: 40, bottom: Math.max(bottom, 0), left: 40 };
 }
@@ -191,7 +191,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
         // past Tacloban City, no zooming out to blank ground.
         maxBounds: TILES_BOX,
         minZoom: TILES_MIN_ZOOM,
-        // North stays up, like the lists in the sheets.
+        // Two fingers turn the map (the compass turns it back); a mouse
+        // doesn't, and the map never tilts.
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -201,8 +202,10 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       return;
     }
     mapRef.current = map;
-    map.touchZoomRotate.disableRotation();
-    map.addControl(new AttributionControl({ compact: false }), "top-right");
+    map.touchPitch.disable();
+    // The page's map controls (the zoom buttons and the compass) work the
+    // map through map-view.ts. The map credit is in the sheet (MapSheet).
+    map.on("rotate", () => setBearing(Math.round(map.getBearing())));
     const first =
       framed(data, shownRef.current.chosen, shownRef.current.trip) ?? TILES_BOX;
     map.fitBounds(first, {
@@ -217,12 +220,21 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       loaded = true;
       readyRef.current = true;
       showRoute(map, shownRef.current.chosen, shownRef.current.trip);
+      const duration = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
+      setMapHandle({
+        zoomIn: () => map.zoomIn({ duration: duration() }),
+        zoomOut: () => map.zoomOut({ duration: duration() }),
+        faceNorth: () => map.easeTo({ bearing: 0, duration: duration() }),
+      });
     });
     map.on("error", () => {
       if (!loaded) onError();
     });
 
     return () => {
+      setMapHandle(undefined);
+      setBearing(0);
       readyRef.current = false;
       mapRef.current = null;
       map.remove();

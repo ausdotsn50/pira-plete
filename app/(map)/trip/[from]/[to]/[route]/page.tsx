@@ -49,6 +49,7 @@ export default async function TripDetailsPage({
 
   const { route } = ride;
   const { title } = routeTitle(route.name);
+  const photo = routeRepository.routePhoto(route);
   // Back to the options with this route still picked; the cheapest needs no
   // ?route.
   const back = optionsHref(
@@ -70,20 +71,33 @@ export default async function TripDetailsPage({
         />
       )}
       <MapSheet label={route.name}>
-        {/* The route's photo card, as on the routes list (decision 0010).
-            No photos yet: dark, with a faint bus. */}
-        <div className="relative mt-5 flex min-h-44 flex-col justify-end overflow-hidden rounded-card bg-asphalt text-on-fill">
-          <Icon
-            name="bus-outline"
-            size={28}
-            tone="kerb"
-            className="absolute top-4 right-4"
-          />
-          <div className="flex flex-col gap-0.5 px-4 pt-7 pb-3 [background:linear-gradient(to_bottom,transparent,var(--photo-shade)_28px)]">
-            <h1 className="page-title">{title}</h1>
-            <p className="caption">
-              {vehicleText(route)}, {route.name}
-            </p>
+        {/* The route's photo card, as on the routes list (decision 0010):
+            the vehicle's photo, or without one, dark with a faint bus. */}
+        <div className="mt-5">
+          <div className="relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-card bg-ink text-on-fill">
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                alt={`The ${photo.view} of a vehicle on the ${title} route, with its signboard`}
+                className="absolute inset-0 -z-10 size-full object-cover"
+              />
+            ) : (
+              <Icon
+                name="bus-outline"
+                size={28}
+                tone="muted"
+                className="absolute top-4 right-4"
+              />
+            )}
+            <div className="flex flex-col gap-0.5 px-4 pt-7 pb-3 [background:linear-gradient(to_bottom,transparent,var(--photo-shade)_28px)]">
+              <h1 className="page-title">{title}</h1>
+              <p className="caption">
+                {vehicleText(route)}, {route.name}
+              </p>
+            </div>
           </div>
         </div>
         <div className="mt-6">
@@ -105,8 +119,8 @@ export default async function TripDetailsPage({
                 label: "Info",
                 panel: (
                   <InfoNote>
-                    Coming soon: the stops on this ride, and how to spot the{" "}
-                    {vehicleText(route).toLowerCase()}.
+                    Coming soon: the stops on this ride, and how to spot its
+                    vehicle.
                   </InfoNote>
                 ),
               },

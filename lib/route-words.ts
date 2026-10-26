@@ -34,26 +34,18 @@ export function routeTitle(name: string): RouteTitle {
   return { title: rest };
 }
 
-/**
- * The vehicle a commuter looks for, by LPTRP mode: a PUJ Class 1 is a
- * multicab, a Class 2 a jeepney (Dina, 2026-10-25). Any other mode is named
- * as the LPTRP prints it.
- */
-const VEHICLES: Record<string, string> = {
-  "PUJ Class 1": "multicab",
-  "PUJ Class 2": "jeepney",
+const CLASS_WORDS: Record<Route["vehicle_class"], string> = {
+  traditional_puj: "Traditional PUJ",
+  modern_puj: "Modern PUJ",
 };
 
 /**
- * The route's vehicle in words, the colour first when it's known: "Jeepney",
- * "Yellow multicab". The colour is always a word, never a swatch alone.
+ * The route's vehicle, as far as the data knows: its fare class, "Traditional
+ * PUJ". The LPTRP class can't say whether a jeepney, a multicab or a mini bus
+ * runs it (routes 7, 10 and 11 are all "PUJ Class 2" and run one of each,
+ * Dina's photos, 2026-10-26), so the kind of vehicle waits until it's recorded
+ * per route.
  */
-export function vehicleText(
-  route: Pick<Route, "lptrp_mode" | "livery_colour">,
-): string {
-  const vehicle = VEHICLES[route.lptrp_mode] ?? route.lptrp_mode.toLowerCase();
-  const text = route.livery_colour
-    ? `${route.livery_colour} ${vehicle}`
-    : vehicle;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+export function vehicleText(route: Pick<Route, "vehicle_class">): string {
+  return CLASS_WORDS[route.vehicle_class];
 }

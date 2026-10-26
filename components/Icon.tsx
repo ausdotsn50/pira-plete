@@ -3,27 +3,27 @@ import { IONICONS, type IconName } from "./icons.generated";
 export type { IconName };
 
 export type IconTone =
-  | "asphalt"
-  | "kerb"
-  | "civic"
-  | "civic-dark"
+  | "ink"
+  | "muted"
+  | "action"
+  | "action-dark"
   | "on-fill"
   | "sail"
   | "error"
   | "field"
-  | "wheel";
+  | "accent";
 
 // Whole class names, so Tailwind finds them when it scans this file.
 const TONE_CLASS: Record<IconTone, string> = {
-  asphalt: "text-asphalt",
-  kerb: "text-kerb",
-  civic: "text-civic",
-  "civic-dark": "text-civic-dark",
+  ink: "text-ink",
+  muted: "text-muted",
+  action: "text-action",
+  "action-dark": "text-action-dark",
   "on-fill": "text-on-fill",
   sail: "text-sail",
   error: "text-error",
   field: "text-field",
-  wheel: "text-wheel",
+  accent: "text-accent",
 };
 
 // Each Ionicons file is one <svg> element: keep its viewBox and what's inside.
@@ -48,7 +48,7 @@ type Look = {
 export function IconSvg({
   svg,
   size = 20,
-  tone = "asphalt",
+  tone = "ink",
   className,
 }: Look & { svg: string }) {
   const [, viewBox, markup] = SVG_FILE.exec(svg) ?? [];

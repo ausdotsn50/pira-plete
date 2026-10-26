@@ -43,25 +43,31 @@ describe("readMapColours", () => {
   // The values app/globals.css sets.
   const tokens: Record<string, string> = {
     "--surface": " #ffffff",
-    "--asphalt": " #23262b",
-    "--civic": " #1f3a93",
-    "--wheel": " #ffc629",
+    "--ink": " #22303a",
+    "--action": " #0b6e73",
+    "--accent": " #e8664a",
+    "--concrete": " #f3eee4",
+    "--bay": " #a9d8dc",
+    "--park": " #cfe3c4",
   };
 
   it("reads each colour from its variable, without the leading space", () => {
     expect(readMapColours((variable) => tokens[variable] ?? "")).toEqual({
       surface: "#ffffff",
-      asphalt: "#23262b",
-      civic: "#1f3a93",
-      wheel: "#ffc629",
+      ink: "#22303a",
+      action: "#0b6e73",
+      accent: "#e8664a",
+      land: "#f3eee4",
+      water: "#a9d8dc",
+      park: "#cfe3c4",
     });
   });
 
   it("names the variable that's missing", () => {
     const withoutAsphalt = (variable: string) =>
-      variable === "--asphalt" ? "" : (tokens[variable] ?? "");
+      variable === "--ink" ? "" : (tokens[variable] ?? "");
     expect(() => readMapColours(withoutAsphalt)).toThrow(
-      "The map needs --asphalt, set in globals.css",
+      "The map needs --ink, set in globals.css",
     );
   });
 });

@@ -9,31 +9,35 @@
 
 :root,
 [data-theme="light"] {
+  /* Bay and sand (decision 0013): Cancabato Bay and its shore. Teal is the
+     only action colour; coral and sea glass are decoration only. */
   --surface: #ffffff; /* Cards, sheets, the search screen, map roads. The ground every text token is checked on. */
-  --shoulder: #f4f5f6; /* Page ground behind cards (trip options, wrong-way), the inactive From/To field, the error panel. */
-  --concrete: #edeeef; /* Map land and the trip-detail backdrop. */
+  --ground: #f6f1e8; /* Sand: page ground behind cards, the search field, the inactive From/To field, the error panel. */
+  --concrete: #f3eee4; /* Map land and the trip-detail backdrop. */
   --divider: var(
     --concrete
   ); /* Row dividers in lists, the line under the tabs, the rule above a card's discount row. */
-  --line: #dcdfe3; /* Borders of fields, chips, radios and map labels; the rule above the search footer. Decorative separation only (1.3:1), so a control never relies on it alone: the active state adds a 2px civic border. */
-  --line-card: #e1e4e8; /* 1px border on cards and panels on shoulder or surface. */
-  --asphalt: #23262b; /* Body text and headings on surface (15.2:1) and shoulder; roads, the travelled stretch, the road bar, the From dot, toast ground. */
-  --kerb: #5f646b; /* Secondary text, captions, field labels, the inactive tab, on surface (6.0:1) and shoulder (5.5:1). */
-  --on-fill: #ffffff; /* Text and icons on civic (10.1:1) and on asphalt (15.2:1): primary buttons, the blue headers, toasts. */
-  --civic: #1f3a93; /* The only action colour: header band, primary button fill, outline button border and label, links, the selected tab underline, the active field border. As text on surface 10.1:1. */
-  --civic-dark: #142a6e; /* Text on civic-tint: the Pay box and info notes (11.4:1). */
-  --civic-tint: #e6effa; /* Pay box, info note, the selected radio, the icon circle on the wrong-way note. */
-  --civic-subtext: #c9d5f2; /* Small labels on the civic header ("From", "To"), 6.9:1 on civic. */
-  --civic-dots: #9fb3e6; /* The dotted From/To line on the civic header. Decorative. */
-  --wheel: #ffc629; /* Brand yellow: the logo circle, the get-off marker, the dashed centre line of the travelled road, the peso coin. Never text and never a button; asphalt text on it reads 9.7:1, wheel on surface is 1.6:1. */
-  --livery-yellow: #f5a800; /* Data, not brand: the swatch of a yellow route's vehicles. Always beside the word "yellow", with a 1.5px asphalt ring (2.0:1 on surface on its own). */
-  --route-off: #7c838c; /* The untravelled part of the route: 6px on the trip-detail map, 4px on the full route map (3.3:1 on concrete). */
-  --bay: #bfddf0; /* Water on the map. */
-  --spine: #d3d7dc; /* The 4px spine behind the landmark list on the search screen. */
-  --strip-line: #b0b5bb; /* Untravelled lines on the stop strip; the swatch of a route whose colour is not known yet. */
-  --marker-dots: #9ea4ab; /* The dotted From/To line on surface. Decorative. */
-  --handle: #c4c9cf; /* The 40 by 5 grab handle on bottom sheets. */
-  --sail: #b4500a; /* Caution only: the Provisional and estimated tags, the warning triangle, "Usually not running at this hour". 5.1:1 on surface. */
+  --line: #e2dcd0; /* Borders of fields, chips, radios and map labels. Decorative separation only, so a control never relies on it alone: the active state adds a 2px action border. */
+  --line-card: #e8e2d7; /* 1px border on cards and panels on ground or surface. */
+  --ink: #22303a; /* Body text and headings on surface (13.5:1) and ground (12.0:1); the map buttons, the travelled stretch, the From dot, toast ground. */
+  --muted: #5b6670; /* Secondary text, captions, field labels, the inactive tab, on surface (5.9:1) and ground (5.2:1). */
+  --on-fill: #ffffff; /* Text and icons on action (6.0:1) and on ink (13.5:1): primary buttons, the map buttons, toasts. */
+  --action: #0b6e73; /* Teal, the only action colour: primary button fill, outline button border and label, links, the chosen card, the selected tab underline, the active field border. As text on surface 6.0:1, on ground 5.4:1. */
+  --action-dark: #0a4f53; /* Text on action-tint: the Pay box and info notes (7.9:1). */
+  --action-tint: #e1f0ef; /* Pay box, info note, the selected radio, the icon circle on the wrong-way note. Action on it reads 5.1:1. */
+  --action-subtext: #cdebe9; /* Small labels on an action fill (4.8:1). */
+  --action-dots: #8fcfcb; /* A dotted line on an action fill. Decorative. */
+  --accent: #e8664a; /* Coral: the logo circle, the get-off marker, the ride's dashed centre line, the compass arrow. Never text and never a button; 3.3:1 on surface, so it's outlined where it marks something. Ink on it reads 4.1:1, so text on it is large (19px bold or more). */
+  --accent-2: #7cc6c0; /* Sea glass: the second vehicle's ring. Decoration only. */
+  --livery-yellow: #f5a800; /* Data, not brand: the swatch of a yellow route's vehicles. Always beside the word "yellow", with a 1.5px ink ring. */
+  --route-off: #7a8288; /* The untravelled part of the route (3.4:1 on concrete). */
+  --bay: #a9d8dc; /* Water on the map. */
+  --park: #cfe3c4; /* Parks, woods and fields on the map. */
+  --spine: #ddd6c9; /* The 4px spine behind the landmark list on the search screen. */
+  --strip-line: #b3ada3; /* Untravelled lines on the stop strip; the swatch of a route whose colour is not known yet. */
+  --marker-dots: #9aa1a6; /* The dotted From/To line on surface. Decorative. */
+  --handle: #d6cfc2; /* The 40 by 5 grab handle on bottom sheets. */
+  --sail: #b4500a; /* Caution only: the Provisional and estimated tags, the warning triangle, "Usually not running at this hour". 5.1:1 on surface, 4.6:1 on ground. */
   --sail-tint: #fdf1e7; /* Offline banner ground. */
   --sail-line: #f3d3b8; /* The 1px rule under the offline banner. Decorative. */
   --sail-ink: #7a3606; /* Offline banner text on sail-tint (8.0:1). */
@@ -41,19 +45,20 @@
   --field-tint: #e9f4ea; /* Success ground. Defined with the palette; no hi-fi screen uses it yet. */
   --error: #b42318; /* Form errors only: the invalid field border and the error line under it (6.6:1 on surface). Never for fares or warnings. */
   --scrim: rgba(
-    20,
-    42,
-    110,
+    34,
+    48,
+    58,
     0.55
-  ); /* Behind a modal bottom sheet (the report sheet). */
+  ); /* Ink at 55%, behind a modal bottom sheet (the report sheet). */
   --photo-shade: rgba(
-    35,
-    38,
-    43,
+    34,
+    48,
+    58,
     0.8
-  ); /* Asphalt at 80%, behind white text on a photo (route cards, decision 0010). Over the lightest photo, white text still reads about 8:1. Never the scrim, which reads 3.4:1 over white. */
-  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #1f3a93;
-  --focus-ring-on-civic: 0 0 0 2px #1f3a93, 0 0 0 4px #ffc629;
+  ); /* Ink at 80%, behind white text on a photo (route cards, decision 0010). Over the lightest photo, white text still reads about 8:1. Never the scrim. */
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #0b6e73;
+  --focus-ring-on-action:
+    0 0 0 2px #0b6e73, 0 0 0 4px #ffffff; /* On an action fill: coral on teal is only 1.8:1, so the outer ring is white (6.0:1). */
 }
 
 :root {
@@ -93,7 +98,7 @@
 
 /* ---------------------------------------------------------------------------
    Tailwind utilities for the tokens (design-system.md §3), for example
-   bg-surface, text-civic, border-line-card, rounded-card, min-h-tap and
+   bg-surface, text-action, border-line-card, rounded-card, min-h-tap and
    shadow-focus. "inline" makes each utility read the token's variable
    directly. Tailwind's own colours, radii and shadows are switched off, so a
    screen can only use the system's tokens. font-sans needs no entry: Tailwind
@@ -103,23 +108,25 @@
 @theme inline {
   --color-*: initial;
   --color-surface: var(--surface);
-  --color-shoulder: var(--shoulder);
+  --color-ground: var(--ground);
   --color-concrete: var(--concrete);
   --color-divider: var(--divider);
   --color-line: var(--line);
   --color-line-card: var(--line-card);
-  --color-asphalt: var(--asphalt);
-  --color-kerb: var(--kerb);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
   --color-on-fill: var(--on-fill);
-  --color-civic: var(--civic);
-  --color-civic-dark: var(--civic-dark);
-  --color-civic-tint: var(--civic-tint);
-  --color-civic-subtext: var(--civic-subtext);
-  --color-civic-dots: var(--civic-dots);
-  --color-wheel: var(--wheel);
+  --color-action: var(--action);
+  --color-action-dark: var(--action-dark);
+  --color-action-tint: var(--action-tint);
+  --color-action-subtext: var(--action-subtext);
+  --color-action-dots: var(--action-dots);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
   --color-livery-yellow: var(--livery-yellow);
   --color-route-off: var(--route-off);
   --color-bay: var(--bay);
+  --color-park: var(--park);
   --color-spine: var(--spine);
   --color-strip-line: var(--strip-line);
   --color-marker-dots: var(--marker-dots);
@@ -159,7 +166,7 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --shadow-focus: var(--focus-ring);
-  --shadow-focus-civic: var(--focus-ring-on-civic);
+  --shadow-focus-action: var(--focus-ring-on-action);
 }
 
 @layer base {
@@ -167,15 +174,15 @@
     line-height: 1.4;
   }
 
-  /* Keyboard focus, from the design system: a surface gap, then a civic
-     ring; on the blue headers, a civic gap, then a wheel ring. [tabindex]
+  /* Keyboard focus, from the design system: a surface gap, then an action
+     ring; on an action fill, an action gap, then a white ring. [tabindex]
      covers the options in the landmark list. */
   :where(button, a, input, [tabindex]):focus-visible {
     outline: 2px solid transparent;
     box-shadow: var(--focus-ring);
   }
-  .on-civic :where(button, a, input, [tabindex]):focus-visible {
-    box-shadow: var(--focus-ring-on-civic);
+  .on-action :where(button, a, input, [tabindex]):focus-visible {
+    box-shadow: var(--focus-ring-on-action);
   }
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cx } from "./cx";
+import { MapCredit } from "./MapCredit";
 
 type MapSheetProps = {
   /** What the sheet is, for screen readers ("Trip search", "Routes"). */
@@ -14,9 +15,9 @@ type MapSheetProps = {
 };
 
 /**
- * The white sheet over the map, with 24px top corners. The map frames its
- * routes above whichever sheet the page shows, by measuring the element
- * marked data-map-sheet.
+ * The white sheet over the map, with 24px top corners, ending with the map's
+ * credit. The map frames its routes above whichever sheet the page shows, by
+ * measuring the element marked data-map-sheet.
  */
 export function MapSheet({ label, size = "fit", children }: MapSheetProps) {
   return (
@@ -29,6 +30,7 @@ export function MapSheet({ label, size = "fit", children }: MapSheetProps) {
       )}
     >
       {children}
+      <MapCredit />
     </section>
   );
 }

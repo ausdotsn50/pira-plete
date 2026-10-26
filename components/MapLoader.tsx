@@ -21,7 +21,7 @@ const MapCanvas = dynamic(() => import("./MapCanvas"), {
   ssr: false,
   loading: () => (
     <Centred>
-      <p className="caption text-kerb">Loading the map</p>
+      <p className="caption text-muted">Loading the map</p>
     </Centred>
   ),
 });
@@ -53,7 +53,7 @@ export function MapLoader({ data, failed }: MapLoaderProps) {
   if (wait && !asked) {
     return (
       <Centred>
-        <p className="caption text-center text-kerb">
+        <p className="caption text-center text-muted">
           To save data, the map loads when you ask.
         </p>
         <Button variant="outline" onClick={() => setAsked(true)}>

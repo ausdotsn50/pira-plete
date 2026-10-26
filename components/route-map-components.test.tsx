@@ -29,8 +29,8 @@ describe("RouteCards", () => {
     expect(html).not.toContain(">7<");
   });
 
-  it("without a photo, keeps the asphalt card with a faint bus", () => {
-    expect(html).toContain("bg-asphalt");
+  it("without a photo, keeps the ink card with a faint bus", () => {
+    expect(html).toContain("bg-ink");
     expect(html).not.toContain("<img");
   });
 
@@ -92,20 +92,23 @@ describe("MapSheet", () => {
 describe("the home", () => {
   const html = renderToStaticMarkup(<HomePage />);
 
-  it("asks where you're going, and opens the search from its bar", () => {
-    expect(html).toContain("Where are you going?");
+  it("greets, and opens the search from its bar", () => {
+    // The server doesn't know the hour; the browser greets by it.
+    expect(html).toMatch(/<h1[^>]*>Maupay!<\/h1>/);
     expect(html).toContain('href="/search"');
     expect(html).toContain("Search a landmark, like Robinsons");
   });
 
-  it("leads to the routes with a labelled button, not an icon alone", () => {
-    expect(html).toContain('href="/routes"');
-    expect(html).toContain("Browse routes");
+  it("leads to all the routes from one labelled shortcut", () => {
+    expect(html).toMatch(
+      /<a [^>]*href="\/routes"[^>]*aria-label="All routes"|<a [^>]*aria-label="All routes"[^>]*href="\/routes"/,
+    );
+    expect(html).toContain(">Routes</span>");
   });
 
-  it("shows the logo as a pill over the map", () => {
-    expect(html).toContain("Pira Plete");
-    expect(html).toContain("rounded-pill border border-line bg-surface");
+  it("has no logo on the map, and ends with the map credit", () => {
+    expect(html).not.toContain("Pira Plete");
+    expect(html).toContain("openstreetmap.org/copyright");
   });
 });
 

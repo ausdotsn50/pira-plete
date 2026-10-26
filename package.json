@@ -19,6 +19,7 @@
     "data:route7": "node scripts/build-route-7.mts",
     "data:trace": "node scripts/trace-route.mts",
     "data:tiles": "node scripts/extract-tiles.mts",
+    "data:photos": "node scripts/build-photos.mts",
     "icons": "node scripts/build-icons.mts"
   },
   "dependencies": {
@@ -46,6 +47,7 @@
     "pbf": "5.1.2",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "sharp": "0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.4"

@@ -28,13 +28,13 @@ const html = renderToStaticMarkup(
 
 describe("TripSearch on open", () => {
   it("has From as an active search field, and To waiting its turn", () => {
-    expect(html).toMatch(/border-civic bg-surface"><input type="search"/);
+    expect(html).toMatch(/border-action bg-surface"><input type="search"/);
     expect(html).toContain('placeholder="Where do you board?"');
     expect(html).toContain('aria-label="Where do you board?"');
     expect(html).toContain('aria-controls="landmark-list"');
     expect(html).toContain('enterKeyHint="search"');
     expect(html).toMatch(
-      /bg-shoulder"><button type="button" disabled=""[^>]*><span class="sr-only">To: <\/span>/,
+      /bg-ground"><button type="button" disabled=""[^>]*><span class="sr-only">To: <\/span>/,
     );
   });
 
@@ -57,10 +57,10 @@ describe("TripSearch on open", () => {
 
   it('offers "Use my location", then "Pick on map", then a hint', () => {
     expect(html).toMatch(
-      /<button type="button" class="[^"]*text-civic[^"]*"><span aria-hidden="true" class="[^"]*"><span>locate<\/span><\/span><span class="[^"]*">Use my location<\/span><\/button><p role="status" class="pl-10 small text-kerb"><\/p>/,
+      /<button type="button" class="[^"]*text-action[^"]*"><span aria-hidden="true" class="[^"]*"><span>locate<\/span><\/span><span class="[^"]*">Use my location<\/span><\/button><p role="status" class="pl-10 small text-muted"><\/p>/,
     );
     expect(html).toMatch(
-      /<a class="[^"]*text-civic[^"]*" href="\/pick-on-map"><span aria-hidden="true" class="[^"]*"><span>map<\/span><\/span><span class="[^"]*">Pick on map<\/span><\/a>/,
+      /<a class="[^"]*text-action[^"]*" href="\/pick-on-map"><span aria-hidden="true" class="[^"]*"><span>map<\/span><\/span><span class="[^"]*">Pick on map<\/span><\/a>/,
     );
     expect(html).toContain("Type the name of a landmark.");
   });

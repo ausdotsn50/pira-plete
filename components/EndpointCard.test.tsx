@@ -36,7 +36,7 @@ describe("EndpointCard", () => {
     expect(markup).not.toContain("rounded-card");
   });
 
-  it("gives every field the same 1.5px border: civic on the active one", () => {
+  it("gives every field the same 1.5px border: action on the active one", () => {
     const markup = card({ active: "to", from: "Robinsons" });
     const fields = [
       ...markup.matchAll(
@@ -45,12 +45,12 @@ describe("EndpointCard", () => {
     ].map((match) => match[1]);
     expect(fields).toEqual([
       "border-line bg-surface",
-      "border-civic bg-surface",
+      "border-action bg-surface",
     ]);
   });
 
   it("greys out To while there's nowhere to board", () => {
-    expect(card({})).toContain("border-shoulder bg-shoulder");
+    expect(card({})).toContain("border-ground bg-ground");
   });
 
   it("has no × on an empty field", () => {
@@ -89,7 +89,7 @@ describe("EndpointCard", () => {
       fromNear: true,
     });
     expect(markup).toContain(
-      '<span class="font-bold">Your location</span><span class="text-[13px] text-kerb">near Redemptorist Church</span>',
+      '<span class="font-bold">Your location</span><span class="text-[13px] text-muted">near Redemptorist Church</span>',
     );
   });
 

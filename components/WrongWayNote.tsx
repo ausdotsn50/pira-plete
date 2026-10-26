@@ -12,12 +12,12 @@ export function WrongWayNote({ walkMinutes }: { walkMinutes: number }) {
       role="note"
       className="flex items-start gap-3 rounded-card border border-line-card bg-surface px-4 pt-4.5 pb-4"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-civic-tint">
-        <Icon name="walk-outline" size={22} tone="civic" />
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-action-tint">
+        <Icon name="walk-outline" size={22} tone="action" />
       </span>
       <div className="flex flex-col gap-1 pt-0.5">
         <p className="card-title">This route only goes the other way here.</p>
-        <p className="body text-kerb">
+        <p className="body text-muted">
           About a {walkMinutes}-minute walk. Riding would take you round the
           whole loop.
         </p>

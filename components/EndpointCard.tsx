@@ -31,26 +31,26 @@ type EndpointCardProps = {
 };
 
 // Every field has the same 1.5px border, so nothing moves when one becomes
-// active: civic on the field being filled (with the caret, that's its focus
-// indicator), line on the others, and shoulder on To while there's nowhere
+// active: action on the field being filled (with the caret, that's its focus
+// indicator), line on the others, and ground on To while there's nowhere
 // to board yet.
 const fieldLook = (active: boolean, waiting: boolean) =>
   active
-    ? "border-civic bg-surface"
+    ? "border-action bg-surface"
     : waiting
-      ? "border-shoulder bg-shoulder"
+      ? "border-ground bg-ground"
       : "border-line bg-surface";
 
 const BOX =
   "flex h-control-lg w-full items-center rounded-field border-(length:--border-mid)";
 
-// No ring of its own: the civic border shows focus. The browser's own clear
+// No ring of its own: the action border shows focus. The browser's own clear
 // button is hidden in favour of ours.
 const INPUT =
-  "h-full min-w-0 flex-1 bg-transparent px-3.5 text-[16px] text-asphalt placeholder:text-kerb focus-visible:shadow-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
+  "h-full min-w-0 flex-1 bg-transparent px-3.5 text-[16px] text-ink placeholder:text-muted focus-visible:shadow-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
 
 const BUTTON =
-  "flex h-full min-w-0 flex-1 cursor-pointer flex-col items-start justify-center rounded-field px-3.5 text-left text-[16px] text-asphalt disabled:cursor-default";
+  "flex h-full min-w-0 flex-1 cursor-pointer flex-col items-start justify-center rounded-field px-3.5 text-left text-[16px] text-ink disabled:cursor-default";
 
 const CLEAR =
   "flex size-tap shrink-0 cursor-pointer items-center justify-center rounded-full";
@@ -123,12 +123,12 @@ export function EndpointCard({
               {from && fromNear ? (
                 <span className="flex flex-col leading-[1.25]">
                   <span className="font-bold">Your location</span>
-                  <span className="text-[13px] text-kerb">near {from}</span>
+                  <span className="text-[13px] text-muted">near {from}</span>
                 </span>
               ) : from ? (
                 <span className="font-bold">{from}</span>
               ) : (
-                <span className="text-kerb">Where do you board?</span>
+                <span className="text-muted">Where do you board?</span>
               )}
             </button>
           )}
@@ -149,7 +149,7 @@ export function EndpointCard({
               className={BUTTON}
             >
               <span className="sr-only">To: </span>
-              <span className="text-kerb">Where are you going?</span>
+              <span className="text-muted">Where are you going?</span>
             </button>
           )}
           {active === "to" && query

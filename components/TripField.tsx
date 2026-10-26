@@ -15,16 +15,16 @@ export function TripField({ from, to }: TripFieldProps) {
     <Link
       href="/search"
       aria-label={`Change the trip, ${from} to ${to}`}
-      className="flex items-center gap-3 rounded-field border-(length:--border-mid) border-line bg-shoulder py-2.5 pr-4 pl-3.5"
+      className="flex items-center gap-3 rounded-field border-(length:--border-mid) border-line bg-ground py-2.5 pr-4 pl-3.5"
     >
       <FromToMarker length={6} />
       {/* Rows 20px tall with an 11px gap, so each name lines up with its
           marker icon (20px icon, the 6px line and its gaps, 20px icon). */}
       <span className="flex min-w-0 grow flex-col gap-2.75">
-        <span className="label leading-5 text-asphalt">{from}</span>
-        <span className="label leading-5 text-asphalt">{to}</span>
+        <span className="label leading-5 text-ink">{from}</span>
+        <span className="label leading-5 text-ink">{to}</span>
       </span>
-      <span className="label shrink-0 text-civic">Edit</span>
+      <span className="label shrink-0 text-action">Edit</span>
     </Link>
   );
 }
