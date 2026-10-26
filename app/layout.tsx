@@ -15,7 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${atkinson.variable} ${notoSansPeso.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-surface text-asphalt">
+      <body className="flex min-h-full flex-col bg-surface text-ink">
         {children}
       </body>
     </html>

@@ -12,7 +12,7 @@ const CLASS_WORDS: Record<FarePeriod["vehicle_class"], string> = {
  */
 export function ProvenanceLine({ period }: { period: FarePeriod }) {
   return (
-    <p className="caption text-kerb">
+    <p className="caption text-muted">
       Fares follow the LTFRB {CLASS_WORDS[period.vehicle_class]} rate, effective{" "}
       {formatDate(period.effective_from)}.
     </p>

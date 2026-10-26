@@ -17,7 +17,7 @@ describe("the load error page (H17)", () => {
   it("offers Try again, under the header", () => {
     expect(html).toMatch(/<header[\s\S]*Pira Plete[\s\S]*<\/header>/);
     expect(html).toMatch(
-      /<button type="button"[^>]*bg-civic[^>]*>Try again<\/button>/,
+      /<button type="button"[^>]*bg-action[^>]*>Try again<\/button>/,
     );
   });
 

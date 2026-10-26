@@ -28,7 +28,7 @@ export default function MapLayout({ children }: { children: ReactNode }) {
             The map didn’t load. Everything below still works.
           </InfoNote>
         }
-        compassIcon={<Icon name="navigate" size={18} tone="asphalt" />}
+        compassIcon={<Icon name="navigate" size={18} tone="ink" />}
       />
       {children}
     </div>

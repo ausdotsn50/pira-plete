@@ -29,8 +29,8 @@ describe("RouteCards", () => {
     expect(html).not.toContain(">7<");
   });
 
-  it("without a photo, keeps the asphalt card with a faint bus", () => {
-    expect(html).toContain("bg-asphalt");
+  it("without a photo, keeps the ink card with a faint bus", () => {
+    expect(html).toContain("bg-ink");
     expect(html).not.toContain("<img");
   });
 

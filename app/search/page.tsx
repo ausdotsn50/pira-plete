@@ -32,10 +32,10 @@ export default function SearchPage() {
         <TripSearch
           landmarks={searchLandmarks(routeRepository, routes)}
           marker={<FromToMarker length={35} />}
-          locateIcon={<Icon name="locate-outline" tone="civic" />}
-          mapIcon={<Icon name="map-outline" tone="civic" />}
-          pinIcon={<Icon name="location-outline" tone="kerb" />}
-          clearIcon={<Icon name="close-circle" tone="kerb" />}
+          locateIcon={<Icon name="locate-outline" tone="action" />}
+          mapIcon={<Icon name="map-outline" tone="action" />}
+          pinIcon={<Icon name="location-outline" tone="muted" />}
+          clearIcon={<Icon name="close-circle" tone="muted" />}
         />
       </main>
     </div>

@@ -72,11 +72,11 @@ export default async function TripDetailsPage({
       <MapSheet label={route.name}>
         {/* The route's photo card, as on the routes list (decision 0010).
             No photos yet: dark, with a faint bus. */}
-        <div className="relative mt-5 flex min-h-44 flex-col justify-end overflow-hidden rounded-card bg-asphalt text-on-fill">
+        <div className="relative mt-5 flex min-h-44 flex-col justify-end overflow-hidden rounded-card bg-ink text-on-fill">
           <Icon
             name="bus-outline"
             size={28}
-            tone="kerb"
+            tone="muted"
             className="absolute top-4 right-4"
           />
           <div className="flex flex-col gap-0.5 px-4 pt-7 pb-3 [background:linear-gradient(to_bottom,transparent,var(--photo-shade)_28px)]">

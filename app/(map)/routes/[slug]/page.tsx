@@ -46,8 +46,8 @@ export default async function RoutePage({
       <BackButton href="/routes" label="Back to routes" />
       <MapSheet label={route.name}>
         <h1 className="sheet-title mt-5">{route.name}</h1>
-        <p className="small mt-1 text-kerb">LPTRP route {route.lptrp_no}</p>
-        <p className="body mt-3 text-kerb">
+        <p className="small mt-1 text-muted">LPTRP route {route.lptrp_no}</p>
+        <p className="body mt-3 text-muted">
           A photo of this route’s jeepney and its stops are coming soon.
         </p>
         <ButtonLink

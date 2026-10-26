@@ -83,7 +83,7 @@ export default async function TripPage({
         )}
         {first && (
           <>
-            <p className="small mt-4 mb-2 text-kerb">
+            <p className="small mt-4 mb-2 text-muted">
               {several
                 ? `${rides.length} routes serve this trip, cheapest first`
                 : "1 route serves this trip"}
@@ -145,7 +145,7 @@ function Option({
 }) {
   if (!ride.price) {
     return (
-      <p className="body text-kerb">
+      <p className="body text-muted">
         {ride.route.name}: no LTFRB fare is published for this trip yet.
       </p>
     );

@@ -15,7 +15,7 @@ type RouteOptionCardProps = {
   rideKm: number;
   /** Set when walking is quicker than riding round the loop (decision 0008). */
   walkMinutes?: number;
-  /** The route the map draws: a civic border and "Shown on the map". */
+  /** The route the map draws: an action border and "Shown on the map". */
   chosen?: boolean;
   /**
    * Set when several routes serve the trip: the card becomes a radio of the
@@ -50,11 +50,11 @@ export function RouteOptionCard({
       className={cx(
         "group relative flex flex-col rounded-card border bg-surface",
         // Border and outline make 2px without moving the content by 1px.
-        chosen ? "border-civic outline outline-civic" : "border-line-card",
+        chosen ? "border-action outline outline-action" : "border-line-card",
         // As a radio, the checked one looks chosen, and the focus ring goes
         // round the whole card.
         pick &&
-          "has-checked:border-civic has-checked:outline has-checked:outline-civic has-focus-visible:shadow-focus",
+          "has-checked:border-action has-checked:outline has-checked:outline-action has-focus-visible:shadow-focus",
       )}
     >
       {pick && (
@@ -85,11 +85,11 @@ export function RouteOptionCard({
             )}
           </h2>
           {detail && <p className="small">{detail}</p>}
-          <p id={`${id}-ride`} className="caption text-kerb">
+          <p id={`${id}-ride`} className="caption text-muted">
             {vehicleText(route)}, {rideKm} km ride
           </p>
           {walkMinutes !== undefined && (
-            <p className="caption text-kerb">
+            <p className="caption text-muted">
               Walking is quicker: about {walkMinutes} minutes.
             </p>
           )}
@@ -99,7 +99,7 @@ export function RouteOptionCard({
           className="flex shrink-0 flex-col items-end gap-1"
         >
           <Money amount={fare.regular} className="fare-card" />
-          <span className="caption text-kerb">
+          <span className="caption text-muted">
             <Money amount={fare.discounted} /> discounted
           </span>
         </div>
@@ -111,15 +111,15 @@ export function RouteOptionCard({
             pick ? "hidden group-has-checked:flex" : "flex",
           )}
         >
-          <span className="text-kerb">Shown on the map</span>
+          <span className="text-muted">Shown on the map</span>
           {detailsHref && (
             <Link
               href={detailsHref}
               // Over the radio label's ::after, so it's the link that's tapped.
-              className="relative z-10 flex min-h-tap items-center gap-0.5 px-4 text-civic"
+              className="relative z-10 flex min-h-tap items-center gap-0.5 px-4 text-action"
             >
               Details<span className="sr-only">: {title}</span>
-              <Icon name="chevron-forward" size={16} tone="civic" />
+              <Icon name="chevron-forward" size={16} tone="action" />
             </Link>
           )}
         </div>

@@ -19,19 +19,19 @@ export type MapColours = {
   /** Stop fills, the halo around stop names, the inside of the board ring. */
   surface: string;
   /** The chosen route, the trip's stretch, stop outlines and stop names. */
-  asphalt: string;
+  ink: string;
   /** The ring where you board, like the From marker. */
-  civic: string;
+  action: string;
   /** The trip's dashed centre line and the dot where you get off. */
-  wheel: string;
+  accent: string;
 };
 
 /** The CSS variable each map colour comes from. */
 export const MAP_TOKENS: Record<keyof MapColours, string> = {
   surface: "--surface",
-  asphalt: "--asphalt",
-  civic: "--civic",
-  wheel: "--wheel",
+  ink: "--ink",
+  action: "--action",
+  accent: "--accent",
 };
 
 /** The street map and its label fonts, in public/ (scripts/extract-tiles.mts). */
@@ -139,8 +139,8 @@ export function tripFeatures(
 
 /**
  * The trip, as the trip boards draw it (decision 0012): a ride dark and
- * wider than the route with a yellow dashed centre line, or a walk as a
- * dotted line; a blue ring at the start and a yellow dot at the end.
+ * wider than the route with a coral dashed centre line, or a walk as a
+ * dotted line; an action ring at the start and a coral dot at the end.
  */
 function tripLayers(colours: MapColours) {
   const isWay = (way: MapTrip["kind"]): ExpressionSpecification => [
@@ -155,7 +155,7 @@ function tripLayers(colours: MapColours) {
       source: "trip",
       filter: isWay("ride"),
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": colours.asphalt, "line-width": 8 },
+      paint: { "line-color": colours.ink, "line-width": 8 },
     },
     {
       id: "trip-dash",
@@ -164,7 +164,7 @@ function tripLayers(colours: MapColours) {
       filter: isWay("ride"),
       layout: { "line-join": "round" },
       paint: {
-        "line-color": colours.wheel,
+        "line-color": colours.accent,
         "line-width": 2,
         "line-dasharray": [2, 2],
       },
@@ -177,7 +177,7 @@ function tripLayers(colours: MapColours) {
       // Round dots: a zero-length dash with round caps, every 2 widths.
       layout: { "line-cap": "round" },
       paint: {
-        "line-color": colours.asphalt,
+        "line-color": colours.ink,
         "line-width": 4,
         "line-dasharray": [0, 2],
       },
@@ -195,14 +195,14 @@ function tripLayers(colours: MapColours) {
         ["get", "end"],
         "board",
         colours.surface,
-        colours.wheel,
+        colours.accent,
       ],
       "circle-stroke-color": [
         "match",
         ["get", "end"],
         "board",
-        colours.civic,
-        colours.asphalt,
+        colours.action,
+        colours.ink,
       ],
       "circle-stroke-width": ["match", ["get", "end"], "board", 4, 2],
     },
@@ -217,7 +217,7 @@ function routeLayers(colours: MapColours) {
     type: "line",
     source: "routes",
     layout: { "line-join": "round", "line-cap": "round", visibility: "none" },
-    paint: { "line-color": colours.asphalt, "line-width": 5 },
+    paint: { "line-color": colours.ink, "line-width": 5 },
   };
   const stops: LayerSpecification[] = [
     {
@@ -231,7 +231,7 @@ function routeLayers(colours: MapColours) {
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 6.5],
         "circle-color": colours.surface,
-        "circle-stroke-color": colours.asphalt,
+        "circle-stroke-color": colours.ink,
         "circle-stroke-width": [
           "interpolate",
           ["linear"],
@@ -257,7 +257,7 @@ function routeLayers(colours: MapColours) {
         "text-radial-offset": 0.9,
       },
       paint: {
-        "text-color": colours.asphalt,
+        "text-color": colours.ink,
         "text-halo-color": colours.surface,
         "text-halo-width": 1.5,
       },

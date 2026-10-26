@@ -15,18 +15,18 @@ describe("Icon", () => {
     );
   });
 
-  it("is 20 px and asphalt by default", () => {
+  it("is 20 px and ink by default", () => {
     const html = renderToStaticMarkup(<Icon name="cash-outline" />);
     expect(html).toContain('width="20" height="20"');
-    expect(html).toContain('class="text-asphalt"');
+    expect(html).toContain('class="text-ink"');
   });
 
   it("takes a size, a tone and extra classes", () => {
     const html = renderToStaticMarkup(
-      <Icon name="location" size={32} tone="civic" className="shrink-0" />,
+      <Icon name="location" size={32} tone="action" className="shrink-0" />,
     );
     expect(html).toContain('width="32" height="32"');
-    expect(html).toContain('class="text-civic shrink-0"');
+    expect(html).toContain('class="text-action shrink-0"');
   });
 
   it("is hidden from screen readers and keyboard focus", () => {

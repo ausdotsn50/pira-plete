@@ -13,9 +13,9 @@ import type { RouteMapData } from "./route-map";
 // The token values from app/globals.css.
 const colours: MapColours = {
   surface: "#ffffff",
-  asphalt: "#23262b",
-  civic: "#1f3a93",
-  wheel: "#ffc629",
+  ink: "#22303a",
+  action: "#0b6e73",
+  accent: "#e8664a",
 };
 const light = namedFlavor("light");
 const noRoutes: RouteMapData = {
@@ -63,7 +63,7 @@ describe("mapStyle", () => {
         paintColours("paint" in layer ? layer.paint : undefined),
       ),
     );
-    expect([...used].sort()).toEqual([colours.asphalt, colours.surface].sort());
+    expect([...used].sort()).toEqual([colours.ink, colours.surface].sort());
   });
 
   it("leaves out one-way arrows, road shields and shops, and draws no icons", () => {
@@ -108,10 +108,10 @@ describe("mapStyle", () => {
     expect(ids.slice(-3)).toEqual(["stops", "stop-names", "trip-ends"]);
   });
 
-  it("draws the chosen route 5 px wide in asphalt", () => {
+  it("draws the chosen route 5 px wide in ink", () => {
     const routeLines = style.layers.find((layer) => layer.id === "route-lines");
     expect(routeLines?.paint).toMatchObject({
-      "line-color": colours.asphalt,
+      "line-color": colours.ink,
       "line-width": 5,
     });
   });
@@ -203,7 +203,7 @@ describe("the trip on the map", () => {
     expect(ids.at(-1)).toBe("trip-ends");
   });
 
-  it("uses our tokens: blue where you board, yellow on the way and where you get off", () => {
+  it("uses our tokens: the action ring where you board, coral on the way and where you get off", () => {
     const trip = style.layers.filter((layer) => layer.id.startsWith("trip-"));
     const used = new Set(
       trip.flatMap((layer) =>
@@ -211,7 +211,7 @@ describe("the trip on the map", () => {
       ),
     );
     expect([...used].sort()).toEqual(
-      [colours.asphalt, colours.civic, colours.surface, colours.wheel].sort(),
+      [colours.ink, colours.action, colours.surface, colours.accent].sort(),
     );
   });
 });

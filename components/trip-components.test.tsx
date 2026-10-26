@@ -34,7 +34,7 @@ describe("TripField", () => {
     expect(html).toMatch(
       /^<a [^>]*aria-label="Change the trip, Robinsons to Savemore"/,
     );
-    expect(html).toMatch(/^<a [^>]*class="[^"]*bg-shoulder/);
+    expect(html).toMatch(/^<a [^>]*class="[^"]*bg-ground/);
     expect(html.indexOf(">Robinsons<")).toBeLessThan(
       html.indexOf(">Savemore<"),
     );
@@ -82,7 +82,7 @@ describe("RouteOptionCard", () => {
     expect(card()).not.toContain("Shown on the map");
     const chosen = card({ chosen: true });
     expect(chosen).toMatch(
-      /^<section [^>]*class="[^"]*border-civic outline outline-civic/,
+      /^<section [^>]*class="[^"]*border-action outline outline-action/,
     );
     expect(chosen).toContain("Shown on the map");
   });
@@ -96,7 +96,7 @@ describe("RouteOptionCard", () => {
       /<a [^>]*href="\/trip\/robinsons-south\/savemore\/7"[^>]*>Details<span class="sr-only">: Marasbaras<\/span>/,
     );
     // The status stays plain text, outside the link.
-    expect(html).toContain('<span class="text-kerb">Shown on the map</span>');
+    expect(html).toContain('<span class="text-muted">Shown on the map</span>');
   });
 });
 
@@ -137,10 +137,10 @@ describe("RouteOptionCard as a radio", () => {
     const html = card(false);
     expect(radio(html)).not.toContain("checked");
     expect(html).toMatch(
-      /^<section [^>]*class="[^"]*border-line-card[^"]*has-checked:border-civic/,
+      /^<section [^>]*class="[^"]*border-line-card[^"]*has-checked:border-action/,
     );
     expect(html).toMatch(
-      /class="[^"]*hidden group-has-checked:flex[^"]*"><span class="text-kerb">Shown on the map/,
+      /class="[^"]*hidden group-has-checked:flex[^"]*"><span class="text-muted">Shown on the map/,
     );
   });
 });

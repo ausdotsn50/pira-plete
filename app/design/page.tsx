@@ -14,16 +14,16 @@ import { centavos } from "@/lib/types";
 const ICON_NAMES = Object.keys(IONICONS) as IconName[];
 
 const TONES: IconTone[] = [
-  "asphalt",
-  "kerb",
-  "civic",
-  "civic-dark",
+  "ink",
+  "muted",
+  "action",
+  "action-dark",
   "sail",
   "error",
   "field",
 ];
-// These two are for dark grounds: on-fill on civic and asphalt, wheel on asphalt.
-const TONES_ON_ASPHALT: IconTone[] = ["on-fill", "wheel"];
+// These two are for dark grounds: on-fill on action and ink, accent on ink.
+const TONES_ON_INK: IconTone[] = ["on-fill", "accent"];
 
 // Fares of different widths, to show the digits line up.
 const COLUMN = [1125, 1600, 2325, 10600].map((amount) => centavos(amount));
@@ -38,7 +38,7 @@ export default function DesignPage() {
       <section className="space-y-2">
         <h2 className="section-title">Fare</h2>
         <Money amount={centavos(1525)} className="fare-display" />
-        <p className="small text-kerb">
+        <p className="small text-muted">
           fare-display, 48/800. The ₱ comes from Noto Sans Peso, the digits from
           Atkinson Hyperlegible Next.
         </p>
@@ -77,8 +77,8 @@ export default function DesignPage() {
             </li>
           ))}
         </ul>
-        <ul className="flex flex-wrap gap-4 rounded-control bg-asphalt p-3">
-          {TONES_ON_ASPHALT.map((tone) => (
+        <ul className="flex flex-wrap gap-4 rounded-control bg-ink p-3">
+          {TONES_ON_INK.map((tone) => (
             <li
               key={tone}
               className="caption flex items-center gap-1 text-on-fill"
@@ -95,7 +95,7 @@ export default function DesignPage() {
         <InfoNote>
           Map not available — showing the route without the map
         </InfoNote>
-        <p className="small text-kerb">
+        <p className="small text-muted">
           Shown on trip pages when the map can&apos;t load (W5 wires it up).
         </p>
       </section>
