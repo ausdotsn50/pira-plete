@@ -32,6 +32,7 @@
   --livery-yellow: #f5a800; /* Data, not brand: the swatch of a yellow route's vehicles. Always beside the word "yellow", with a 1.5px ink ring. */
   --route-off: #7a8288; /* The untravelled part of the route (3.4:1 on concrete). */
   --bay: #a9d8dc; /* Water on the map. */
+  --park: #cfe3c4; /* Parks, woods and fields on the map. */
   --spine: #ddd6c9; /* The 4px spine behind the landmark list on the search screen. */
   --strip-line: #b3ada3; /* Untravelled lines on the stop strip; the swatch of a route whose colour is not known yet. */
   --marker-dots: #9aa1a6; /* The dotted From/To line on surface. Decorative. */
@@ -125,6 +126,7 @@
   --color-livery-yellow: var(--livery-yellow);
   --color-route-off: var(--route-off);
   --color-bay: var(--bay);
+  --color-park: var(--park);
   --color-spine: var(--spine);
   --color-strip-line: var(--strip-line);
   --color-marker-dots: var(--marker-dots);

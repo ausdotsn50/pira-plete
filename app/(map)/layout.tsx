@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { Icon } from "@/components/Icon";
 import { InfoNote } from "@/components/InfoNote";
 import { MapLoader } from "@/components/MapLoader";
 import { routeRepository } from "@/lib/data";
@@ -28,7 +27,6 @@ export default function MapLayout({ children }: { children: ReactNode }) {
             The map didn’t load. Everything below still works.
           </InfoNote>
         }
-        compassIcon={<Icon name="navigate" size={18} tone="ink" />}
       />
       {children}
     </div>

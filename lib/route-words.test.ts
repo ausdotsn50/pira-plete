@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { routeTitle, vehicleText } from "./route-words";
+import { routeTitle, vehicleKind, vehicleText } from "./route-words";
 
 // Names as LTFRB MC 2024-035 prints them.
 describe("routeTitle", () => {
@@ -58,5 +58,15 @@ describe("vehicleText", () => {
     expect(vehicleText({ lptrp_mode: "Premium Mini Bus (35 capacity)" })).toBe(
       "Premium mini bus (35 capacity)",
     );
+  });
+});
+
+describe("vehicleKind", () => {
+  it("sorts routes into jeepneys and multicabs by LPTRP class", () => {
+    expect(vehicleKind({ lptrp_mode: "PUJ Class 2" })).toBe("jeepney");
+    expect(vehicleKind({ lptrp_mode: "PUJ Class 1" })).toBe("multicab");
+    expect(
+      vehicleKind({ lptrp_mode: "Premium Mini Bus (35 capacity)" }),
+    ).toBeUndefined();
   });
 });

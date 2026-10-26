@@ -36,6 +36,8 @@ const ICONS_IN_USE = [
   "bus-outline",
   "close",
   "navigate",
+  "add",
+  "remove",
 ];
 
 const VERSION = "8.1.0";

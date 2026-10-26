@@ -17,6 +17,20 @@ export function manilaDate(instant: Date): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+const manilaHourFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Manila",
+  hour: "numeric",
+  hourCycle: "h23",
+});
+
+/** The hour in Manila at an instant, 0 to 23. */
+export function manilaHour(instant: Date): number {
+  return Number(
+    manilaHourFormat.formatToParts(instant).find((part) => part.type === "hour")
+      ?.value,
+  );
+}
+
 const MONTHS = [
   "January",
   "February",

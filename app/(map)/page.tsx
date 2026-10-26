@@ -1,36 +1,52 @@
 import Link from "next/link";
 
+import { Greeting } from "@/components/Greeting";
 import { Icon } from "@/components/Icon";
-import { Logo } from "@/components/Logo";
+import { MapControls } from "@/components/MapControls";
 import { MapSheet } from "@/components/MapSheet";
+import { VehicleShortcut } from "@/components/VehicleShortcut";
 
 /**
- * The home: the map of Tacloban's routes, the way into browsing them, and a
- * search bar that opens the trip search (H01's search, on its own page).
+ * The home (board 24, decision 0013): the map of Tacloban with no logo on
+ * it; the map's buttons on the right and the jeepney and multicab routes on
+ * the left, just above the sheet; and the sheet with a greeting and the
+ * search bar that opens the trip search. Landmarks are the search's job.
  */
 export default function HomePage() {
   return (
-    <>
-      <div className="absolute top-4 left-4 z-10">
-        <Logo variant="pill" />
+    <MapSheet label="Trip search">
+      <div className="absolute right-4 bottom-full mb-4">
+        <MapControls
+          zoomInIcon={<Icon name="add" size={22} tone="on-fill" />}
+          zoomOutIcon={<Icon name="remove" size={22} tone="on-fill" />}
+          compassIcon={<Icon name="navigate" size={22} tone="accent" />}
+        />
       </div>
-      <MapSheet label="Trip search">
-        <Link
-          href="/routes"
-          className="action absolute -top-14 left-4 flex h-tap items-center gap-2 rounded-pill border border-line bg-surface pr-4.5 pl-3.5 text-action"
-        >
-          <Icon name="bus-outline" tone="action" />
-          Browse routes
-        </Link>
-        <h1 className="sheet-title mt-5 mb-3">Where are you going?</h1>
-        <Link
-          href="/search"
-          className="flex h-control-lg items-center gap-3 rounded-field border-(length:--border-mid) border-line bg-ground px-3.5 text-[16px] text-muted"
-        >
-          <Icon name="search-outline" tone="muted" />
-          Search a landmark, like Robinsons
-        </Link>
-      </MapSheet>
-    </>
+      <nav
+        aria-label="Routes by vehicle"
+        className="absolute bottom-full left-4 mb-4 flex gap-3"
+      >
+        <VehicleShortcut
+          href="/routes/jeepneys"
+          label="Jeepneys"
+          ring="accent"
+        />
+        <VehicleShortcut
+          href="/routes/multicabs"
+          label="Multicabs"
+          ring="accent-2"
+        />
+      </nav>
+      <div className="mt-5 mb-3">
+        <Greeting />
+      </div>
+      <Link
+        href="/search"
+        className="flex h-control-lg items-center gap-3 rounded-field border-(length:--border-mid) border-line bg-ground px-3.5 text-[16px] text-muted"
+      >
+        <Icon name="search-outline" tone="muted" />
+        Search a landmark, like Robinsons
+      </Link>
+    </MapSheet>
   );
 }

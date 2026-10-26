@@ -16,6 +16,9 @@ const colours: MapColours = {
   ink: "#22303a",
   action: "#0b6e73",
   accent: "#e8664a",
+  land: "#f3eee4",
+  water: "#a9d8dc",
+  park: "#cfe3c4",
 };
 const light = namedFlavor("light");
 const noRoutes: RouteMapData = {
@@ -43,12 +46,16 @@ function paintColours(value: unknown): string[] {
 }
 
 describe("mapStyle", () => {
-  it("draws the streets in Protomaps' colour version", () => {
+  it("draws the streets in Protomaps' colour version, with our ground and water", () => {
     const paint = (id: string) =>
       style.layers.find((layer) => layer.id === id)?.paint;
-    expect(paint("water")).toMatchObject({ "fill-color": light.water });
-    // Parks take one of the light greens, by kind of park.
-    expect(paintColours(paint("landuse_park"))).toContain(light.park_b);
+    expect(paint("earth")).toMatchObject({ "fill-color": colours.land });
+    expect(paint("water")).toMatchObject({ "fill-color": colours.water });
+    // Every kind of park takes our one soft green, not Protomaps' greens.
+    const parks = paintColours(paint("landuse_park"));
+    expect(parks).toContain(colours.park);
+    expect(parks).not.toContain(light.park_b);
+    // Roads and place names keep Protomaps' colours.
     expect(paint("roads_labels_minor")).toMatchObject({
       "text-color": light.roads_label_minor,
     });

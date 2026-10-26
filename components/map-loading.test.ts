@@ -46,6 +46,9 @@ describe("readMapColours", () => {
     "--ink": " #22303a",
     "--action": " #0b6e73",
     "--accent": " #e8664a",
+    "--concrete": " #f3eee4",
+    "--bay": " #a9d8dc",
+    "--park": " #cfe3c4",
   };
 
   it("reads each colour from its variable, without the leading space", () => {
@@ -54,6 +57,9 @@ describe("readMapColours", () => {
       ink: "#22303a",
       action: "#0b6e73",
       accent: "#e8664a",
+      land: "#f3eee4",
+      water: "#a9d8dc",
+      park: "#cfe3c4",
     });
   });
 

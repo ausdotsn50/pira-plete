@@ -1,16 +1,16 @@
 // The routes map's style for MapLibre (decision 0009): Protomaps' street map
-// in its own colour version ("light", Dina's choice, 2026-10-25: green parks,
-// blue water, coloured place names), with the chosen route drawn on top in
-// our tokens so it stands out. The map component reads those token values
-// from the CSS variables named in MAP_TOKENS, so globals.css stays the only
-// place one of our colours is written.
+// in its colour version ("light", Dina's choice, 2026-10-25), with its land,
+// water and greens in our Bay and sand tokens (decision 0013), and the chosen
+// route drawn on top in our tokens so it stands out. The map component reads
+// those token values from the CSS variables named in MAP_TOKENS, so
+// globals.css stays the only place one of our colours is written.
 import type {
   ExpressionSpecification,
   GeoJSONSourceSpecification,
   LayerSpecification,
   StyleSpecification,
 } from "@maplibre/maplibre-gl-style-spec";
-import { layers, namedFlavor } from "@protomaps/basemaps";
+import { layers, namedFlavor, type Flavor } from "@protomaps/basemaps";
 
 import type { RouteMapData } from "./route-map";
 
@@ -24,6 +24,12 @@ export type MapColours = {
   action: string;
   /** The trip's dashed centre line and the dot where you get off. */
   accent: string;
+  /** The ground: land, and built-up areas. */
+  land: string;
+  /** The sea, rivers and ponds. */
+  water: string;
+  /** Parks, woods, grass and fields. */
+  park: string;
 };
 
 /** The CSS variable each map colour comes from. */
@@ -32,6 +38,9 @@ export const MAP_TOKENS: Record<keyof MapColours, string> = {
   ink: "--ink",
   action: "--action",
   accent: "--accent",
+  land: "--concrete",
+  water: "--bay",
+  park: "--park",
 };
 
 /** The street map and its label fonts, in public/ (scripts/extract-tiles.mts). */
@@ -267,8 +276,40 @@ function routeLayers(colours: MapColours) {
 }
 
 /**
+ * Protomaps' colour version with our ground, water and greens: sand-coloured
+ * land, bay water, one soft green for every kind of park, wood and field.
+ * Roads, buildings and place names keep Protomaps' colours.
+ */
+function baseColours(colours: MapColours): Flavor {
+  const light = namedFlavor("light");
+  const { land, water, park } = colours;
+  return {
+    ...light,
+    background: land,
+    earth: land,
+    water,
+    park_a: park,
+    park_b: park,
+    wood_a: park,
+    wood_b: park,
+    scrub_a: park,
+    scrub_b: park,
+    landcover: {
+      grassland: park,
+      farmland: park,
+      forest: park,
+      scrub: park,
+      urban_area: land,
+      barren: land,
+      glacier: light.landcover?.glacier ?? land,
+    },
+  };
+}
+
+/**
  * The whole style: the street map from this site's `origin`, in Protomaps'
- * colour version, with the routes and stops in `data` on top.
+ * colour version with our ground and water, and the routes and stops in
+ * `data` on top.
  */
 export function mapStyle({
   origin,
@@ -279,7 +320,7 @@ export function mapStyle({
   colours: MapColours;
   data: RouteMapData;
 }): StyleSpecification {
-  const street = layers("protomaps", namedFlavor("light"), { lang: "en" })
+  const street = layers("protomaps", baseColours(colours), { lang: "en" })
     .filter((layer) => !LEFT_OUT.has(layer.id))
     .map((layer) => {
       // Town dots are icons too, but only below zoom 8, which the map never shows.

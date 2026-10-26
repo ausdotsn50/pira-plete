@@ -57,3 +57,14 @@ export function vehicleText(
     : vehicle;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** The two kinds of vehicle the home's shortcuts open lists of. */
+export type VehicleKind = "jeepney" | "multicab";
+
+/** A route's kind of vehicle, by LPTRP mode; undefined for any other mode. */
+export function vehicleKind(
+  route: Pick<Route, "lptrp_mode">,
+): VehicleKind | undefined {
+  const vehicle = VEHICLES[route.lptrp_mode];
+  return vehicle === "jeepney" || vehicle === "multicab" ? vehicle : undefined;
+}
