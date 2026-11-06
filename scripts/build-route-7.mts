@@ -202,11 +202,18 @@ if (problems.length > 0) {
 
 // --- Write the three files ---
 
+// Each landmark's record on the map, confirmed by eye: a link only. Our pin
+// stays the reference, since the matrix km belongs to it (decisions 0002 and
+// 0004). `pnpm data:places` lists the candidates. Some landmarks have no
+// record to link to yet.
+const OSM_IDS: Record<string, string> = {};
+
 const places = [...names].map(([id, name]) => ({
   id,
   name,
   names_seen: NAMES_SEEN[id] ?? [],
   coords: coords.get(id),
+  osm_id: OSM_IDS[id],
 }));
 
 const route = {

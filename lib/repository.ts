@@ -4,6 +4,7 @@ import { isComplete, missingParts, type MissingPart } from "./completeness";
 import type { Dataset } from "./dataset";
 import type {
   FarePeriod,
+  OsmPlaces,
   Place,
   Route,
   RouteLine,
@@ -27,6 +28,8 @@ export interface RouteRepository {
   routeStops(route: Route): RouteStop[];
   /** Every place, on any route. */
   places(): readonly Place[];
+  /** The named OpenStreetMap places near the routes, not fare landmarks. */
+  osmPlaces(): OsmPlaces;
   /** The route's traced line, if it has one. */
   routeLine(route: Route): RouteLine | undefined;
   /**
@@ -50,6 +53,7 @@ export function createRouteRepository(dataset: Dataset): RouteRepository {
         .filter((stop) => stop.lptrp_no === route.lptrp_no)
         .sort((a, b) => a.chainage_km - b.chainage_km),
     places: () => dataset.places,
+    osmPlaces: () => dataset.osmPlaces,
     routeLine: (route) =>
       dataset.lines.find((line) => line.properties.lptrp_no === route.lptrp_no),
     routePhoto: (route) =>

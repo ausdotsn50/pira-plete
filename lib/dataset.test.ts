@@ -29,6 +29,118 @@ const empty: RawDataset = {
   lines: {},
 };
 
+describe("parseDataset, OpenStreetMap places", () => {
+  const place = {
+    osm_id: "node/123",
+    name: "Rose Pharmacy",
+    kind: "pharmacy",
+    lat: 11.24,
+    lng: 125.0,
+    lptrp_nos: [7],
+    street: "Real Street",
+    barangay: "Barangay 66-A",
+    city: "Tacloban City",
+  };
+  const file = (changes: object = {}) => ({
+    attribution: "© OpenStreetMap contributors",
+    licence: "ODbL-1.0",
+    osm_date: "2026-10-24",
+    landmark_names: [],
+    places: [place],
+    ...changes,
+  });
+  const withPlaces = (osmPlaces: unknown) => ({
+    ...completeDataset(),
+    osmPlaces,
+  });
+
+  it("works without the file", () => {
+    expect(parseDataset(completeDataset()).osmPlaces.places).toEqual([]);
+  });
+
+  it("accepts a place near a route", () => {
+    expect(problems(withPlaces(file()))).toBe("");
+  });
+
+  it("rejects a route that isn't in the data", () => {
+    expect(
+      problems(withPlaces(file({ places: [{ ...place, lptrp_nos: [10] }] }))),
+    ).toContain("osm-places.json.places[0].lptrp_nos: no route 10");
+  });
+
+  it("accepts a place no route serves", () => {
+    expect(
+      problems(withPlaces(file({ places: [{ ...place, lptrp_nos: [] }] }))),
+    ).toBe("");
+  });
+
+  it("rejects an address for a landmark that isn't in the data", () => {
+    expect(
+      problems(
+        withPlaces(
+          file({ landmark_addresses: [{ place_id: "nowhere", city: "Palo" }] }),
+        ),
+      ),
+    ).toContain('landmark_addresses[0].place_id: no place "nowhere"');
+  });
+
+  it("accepts a place with only part of an address", () => {
+    const partial = { ...place, street: undefined, barangay: undefined };
+    expect(problems(withPlaces(file({ places: [partial] })))).toBe("");
+  });
+
+  it("rejects the same place twice", () => {
+    expect(problems(withPlaces(file({ places: [place, place] })))).toContain(
+      '"node/123" is listed twice',
+    );
+  });
+
+  it("rejects a map id that isn't a real OpenStreetMap record", () => {
+    expect(
+      problems(withPlaces(file({ places: [{ ...place, osm_id: "osm-123" }] }))),
+    ).toContain("use node/123, way/123 or relation/123");
+  });
+
+  const linkLandmark = (ids: Record<string, string>) => {
+    const raw = withPlaces(file());
+    return {
+      ...raw,
+      places: (raw.places as { id: string }[]).map((landmark) => ({
+        ...landmark,
+        ...(ids[landmark.id] ? { osm_id: ids[landmark.id] } : {}),
+      })),
+    };
+  };
+
+  it("accepts a landmark linked to its own record on the map", () => {
+    expect(problems(linkLandmark({ savemore: "way/285608106" }))).toBe("");
+  });
+
+  it("rejects a landmark's record also being its own row", () => {
+    expect(problems(linkLandmark({ savemore: "node/123" }))).toContain(
+      'node/123 is the landmark "savemore"',
+    );
+  });
+
+  it("rejects two landmarks linked to one record", () => {
+    expect(
+      problems(linkLandmark({ savemore: "way/1", robinsons: "way/1" })),
+    ).toContain("which another landmark already links to");
+  });
+
+  it("rejects search names for a landmark that isn't in the data", () => {
+    expect(
+      problems(
+        withPlaces(
+          file({
+            landmark_names: [{ place_id: "nowhere", osm_names: ["Shrine"] }],
+          }),
+        ),
+      ),
+    ).toContain('landmark_names[0].place_id: no place "nowhere"');
+  });
+});
+
 describe("parseDataset", () => {
   it("accepts a complete route 7", () => {
     expect(problems(completeDataset())).toBe("");

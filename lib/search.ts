@@ -15,6 +15,8 @@ export type Landmark = {
   pin?: LatLng;
   /** The names of the routes it's on, in LPTRP order: the result's second line. */
   routes?: readonly string[];
+  /** The result's second line for a place on the map, instead of its routes. */
+  detail?: string;
 };
 
 /** One route's landmarks, in route order. */
@@ -24,7 +26,7 @@ export type RouteLandmarks = {
   landmarks: Landmark[];
 };
 
-/** "Use my location" only picks a landmark this close (the UC01 rule). */
+/** "Use my location" only picks a place this close (the UC01 rule). */
 export const LOCATION_RADIUS_KM = km(0.4);
 
 /**
@@ -39,6 +41,11 @@ export function landmarksByRoute(
   const placesById = new Map(
     repository.places().map((place) => [place.id, place]),
   );
+  const addresses = new Map(
+    repository
+      .osmPlaces()
+      .landmark_addresses.map((address) => [address.place_id, address]),
+  );
   return routes.map((route) => {
     const landmarks = new Map<string, Landmark>();
     for (const stop of repository.routeStops(route)) {
@@ -50,6 +57,7 @@ export function landmarksByRoute(
         aliases: place.names_seen,
         pin: place.coords && { lat: place.coords.lat, lng: place.coords.lng },
         routes: [route.name],
+        detail: addressLine(addresses.get(place.id) ?? {}) || undefined,
       });
     }
     return {
@@ -131,7 +139,64 @@ export function filterLandmarks(
   return [...startsWith, ...contains];
 }
 
-/** The nearest pinned landmark within 400 m of a position, if there is one. */
+/** A place on the map in an address, as "node-123" for its record node/123. */
+export const placeIdFor = (osmId: string) => osmId.replace("/", "-");
+
+/** Whether an id is a place on the map, not one of our landmarks. */
+export const isPlaceId = (id: string) => /^(node|way|relation)-\d+$/.test(id);
+
+/** The place's record on the map, from its id in an address. */
+export const osmIdFor = (id: string) => id.replace("-", "/");
+
+/** One place as the search receives it, kept small: id, name, lat, lng, second line. */
+export type PlaceRow = [string, string, number, number, string];
+
+/**
+ * A place's second line, as transit apps write it: "Real Street, Barangay
+ * 66-A, Tacloban City", with only the parts the map could tell.
+ */
+export const addressLine = (place: {
+  street?: string;
+  barangay?: string;
+  city?: string;
+}) => [place.street, place.barangay, place.city].filter(Boolean).join(", ");
+
+/**
+ * Every place on the map for the search (decision 0014). The address tells
+ * repeated names apart; with none, the routes that pass near are all there is.
+ */
+export function searchPlaceRows(
+  repository: RouteRepository,
+  routes: readonly Route[],
+): PlaceRow[] {
+  const shown = new Map(routes.map((route) => [route.lptrp_no, route.name]));
+  return repository.osmPlaces().places.map((place) => {
+    const onRoutes = place.lptrp_nos.flatMap((no) => shown.get(no) ?? []);
+    return [
+      placeIdFor(place.osm_id),
+      place.name,
+      place.lat,
+      place.lng,
+      addressLine(place) || onRoutes.join(", "),
+    ];
+  });
+}
+
+/** A row back as something the search and the map's pin can pick. */
+export const placeFromRow = ([
+  id,
+  name,
+  lat,
+  lng,
+  detail,
+]: PlaceRow): Landmark => ({
+  id,
+  name,
+  pin: { lat, lng },
+  ...(detail && { detail }),
+});
+
+/** The nearest pinned place within 400 m of a position, if there is one. */
 export function nearestLandmark(
   landmarks: readonly Landmark[],
   position: LatLng,
