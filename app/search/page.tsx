@@ -24,9 +24,6 @@ export default function SearchPage() {
 
   return (
     <div className="mx-auto flex h-dvh w-full max-w-screen flex-col">
-      <div className="flex shrink-0 items-center px-4 pt-2">
-        <BackButton href="/" label="Back to the map" variant="plain" />
-      </div>
       <main className="flex min-h-0 flex-1 flex-col">
         <h1 className="sr-only">Trip search</h1>
         <TripSearch
@@ -36,6 +33,15 @@ export default function SearchPage() {
           mapIcon={<Icon name="map-outline" tone="action" />}
           pinIcon={<Icon name="location-outline" tone="muted" />}
           clearIcon={<Icon name="close-circle" tone="muted" />}
+          recentIcon={<Icon name="time-outline" tone="muted" />}
+          savedIcon={<Icon name="bookmark-outline" tone="action" />}
+          removeIcon={<Icon name="close" size={18} tone="muted" />}
+          addIcon={<Icon name="add" tone="action" />}
+          homeIcon={<Icon name="home-outline" tone="action" />}
+          workIcon={<Icon name="briefcase-outline" tone="action" />}
+          searchIcon={<Icon name="search-outline" tone="muted" />}
+          backIcon={<Icon name="chevron-back" size={20} />}
+          back={<BackButton href="/" label="Back to the map" variant="plain" />}
         />
       </main>
     </div>

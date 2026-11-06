@@ -55,14 +55,37 @@ describe("TripSearch on open", () => {
     expect(html).toContain("<span>marker</span>");
   });
 
-  it('offers "Use my location", then "Pick on map", then a hint', () => {
+  it("opens on Suggestions, with Saved and Recent one tap away", () => {
     expect(html).toMatch(
-      /<button type="button" class="[^"]*text-action[^"]*"><span aria-hidden="true" class="[^"]*"><span>locate<\/span><\/span><span class="[^"]*">Use my location<\/span><\/button><p role="status" class="pl-10 small text-muted"><\/p>/,
+      /role="tablist" aria-label="Ways to choose a place"[^>]*><button[^>]*id="tab-suggestions" aria-selected="true"[^>]*>Suggestions<\/button><button[^>]*id="tab-saved" aria-selected="false"[^>]*>Saved<\/button><button[^>]*id="tab-recent" aria-selected="false"[^>]*>Recent<\/button>/,
     );
+    expect(html).toMatch(/<div role="tabpanel" id="panel-saved"[^>]*hidden=""/);
     expect(html).toMatch(
-      /<a class="[^"]*text-action[^"]*" href="\/pick-on-map"><span aria-hidden="true" class="[^"]*"><span>map<\/span><\/span><span class="[^"]*">Pick on map<\/span><\/a>/,
+      /<div role="tabpanel" id="panel-recent"[^>]*hidden=""/,
     );
-    expect(html).toContain("Type the name of a landmark.");
+  });
+
+  it('has "Current location" above its name, then "Pick on map", as rows', () => {
+    expect(html).toMatch(
+      /<button type="button" class="[^"]*text-action[^"]*"><span aria-hidden="true" class="[^"]*"><span>locate<\/span><\/span><span class="[^"]*"><span class="caption text-muted">Current location<\/span><span class="action">Use my location<\/span><\/span><\/button><p role="status" class="[^"]*text-muted[^"]*"><\/p><a class="[^"]*text-action[^"]*" href="\/pick-on-map"><span aria-hidden="true" class="[^"]*"><span>map<\/span><\/span><span class="[^"]*">Pick on map<\/span><\/a>/,
+    );
+  });
+
+  it("offers New, Set Home and Set Work with nothing saved", () => {
+    const saved = html.slice(html.indexOf('id="panel-saved"'));
+    expect(saved.indexOf('aria-label="New saved place"')).toBeGreaterThan(-1);
+    expect(saved.indexOf('aria-label="New saved place"')).toBeLessThan(
+      saved.indexOf('aria-label="Set Home"'),
+    );
+    expect(saved.indexOf('aria-label="Set Home"')).toBeLessThan(
+      saved.indexOf('aria-label="Set Work"'),
+    );
+  });
+
+  it("centres the message when no trip has been opened yet", () => {
+    expect(html).toMatch(
+      /<p class="[^"]*text-center[^"]*">No recent trips yet\. Trips you open show here\.<\/p>/,
+    );
   });
 
   it("has no footer: the map and missing-landmark links live with the rows", () => {
@@ -74,7 +97,7 @@ describe("TripSearch on open", () => {
     expect(html).toContain('<p role="status" class="sr-only"></p>');
   });
 
-  it('leaves out "Use my location" when no landmark is pinned', () => {
+  it('leaves out "Current location" when no landmark is pinned', () => {
     const unpinned = renderToStaticMarkup(
       <TripSearch
         landmarks={[{ id: "mikyu-mart", name: "Mikyu Mart" }]}
@@ -85,8 +108,8 @@ describe("TripSearch on open", () => {
         clearIcon={null}
       />,
     );
-    expect(unpinned).not.toContain("Use my location");
-    expect(unpinned).toContain("Type the name of a landmark.");
+    expect(unpinned).not.toContain("Current location");
+    expect(unpinned).toContain("Pick on map");
   });
 
   it('says "No routes yet." when no route is shown', () => {

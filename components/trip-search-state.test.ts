@@ -156,6 +156,21 @@ describe("matchesFor", () => {
     const typed = { ...fromPicked, query: "rob" };
     expect(matchesFor(typed, landmarks)).toEqual([]);
   });
+
+  it("finds a landmark by the name saved for it on this phone", () => {
+    const typed = { ...initialState, query: "home" };
+    const saved = [{ placeId: "robinsons-south", label: "Home" }];
+    expect(matchesFor(typed, landmarks).map(({ id }) => id)).toEqual([]);
+    expect(matchesFor(typed, landmarks, saved).map(({ id }) => id)).toEqual([
+      "robinsons-south",
+    ]);
+  });
+
+  it("never offers where you board under its saved name either", () => {
+    const typed = { ...fromPicked, query: "home" };
+    const saved = [{ placeId: "robinsons-south", label: "Home" }];
+    expect(matchesFor(typed, landmarks, saved)).toEqual([]);
+  });
 });
 
 describe("tripHref", () => {
@@ -193,5 +208,81 @@ describe("after a trip", () => {
     expect(
       tripSearchReducer(fromPicked, { type: "pickTo", landmark: savemore }),
     ).toMatchObject({ from: robinsons, active: "to", query: "Savemore" });
+  });
+});
+
+describe("changing a trip already chosen", () => {
+  const robinsons = { id: "robinsons-south", name: "Robinsons" };
+  const savemore = { id: "savemore", name: "Savemore" };
+  const nia = { id: "nia", name: "NIA" };
+  const back = tripSearchReducer(initialState, {
+    type: "restoreTrip",
+    from: robinsons,
+    to: savemore,
+  });
+
+  it("comes back from a trip with both fields filled", () => {
+    expect(back.from).toEqual(robinsons);
+    expect(back.to).toEqual(savemore);
+    expect(back.active).toBe("to");
+    expect(back.query).toBe("Savemore");
+  });
+
+  it("doesn't open the phone's keyboard by itself", () => {
+    expect(back.focusField).toBe(false);
+  });
+
+  it("with only one end known, keeps it and makes the other active", () => {
+    const noFrom = tripSearchReducer(initialState, {
+      type: "restoreTrip",
+      to: savemore,
+    });
+    expect(noFrom.active).toBe("from");
+    expect(noFrom.from).toBeUndefined();
+    expect(noFrom.to).toEqual(savemore);
+    const noTo = tripSearchReducer(initialState, {
+      type: "restoreTrip",
+      from: robinsons,
+    });
+    expect(noTo.active).toBe("to");
+    expect(noTo.from).toEqual(robinsons);
+    expect(noTo.to).toBeUndefined();
+    expect(noTo.query).toBe("");
+  });
+
+  it("keeps the destination while where you board changes", () => {
+    const changing = tripSearchReducer(back, { type: "focusFrom" });
+    expect(changing.active).toBe("from");
+    expect(changing.to).toEqual(savemore);
+    const picked = tripSearchReducer(changing, {
+      type: "pickFrom",
+      landmark: nia,
+    });
+    expect(picked.from).toEqual(nia);
+    expect(picked.to).toEqual(savemore);
+  });
+
+  it("drops the destination when it becomes where you board", () => {
+    const changing = tripSearchReducer(back, { type: "focusFrom" });
+    const picked = tripSearchReducer(changing, {
+      type: "pickFrom",
+      landmark: savemore,
+    });
+    expect(picked.to).toBeUndefined();
+    expect(picked.query).toBe("");
+  });
+
+  it("lets go of the destination once its text is changed", () => {
+    const typed = tripSearchReducer(back, { type: "type", query: "Save" });
+    expect(typed.to).toBeUndefined();
+    const cleared = tripSearchReducer(back, { type: "clearQuery" });
+    expect(cleared.to).toBeUndefined();
+  });
+
+  it("shows the destination again on going back to To", () => {
+    const changing = tripSearchReducer(back, { type: "focusFrom" });
+    expect(tripSearchReducer(changing, { type: "focusTo" }).query).toBe(
+      "Savemore",
+    );
   });
 });

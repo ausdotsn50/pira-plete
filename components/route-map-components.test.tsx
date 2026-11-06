@@ -96,7 +96,7 @@ describe("the home", () => {
     // The server doesn't know the hour; the browser greets by it.
     expect(html).toMatch(/<h1[^>]*>Maupay!<\/h1>/);
     expect(html).toContain('href="/search"');
-    expect(html).toContain("Search a landmark, like Robinsons");
+    expect(html).toContain("Search a place, like Robinsons");
   });
 
   it("leads to all the routes from one labelled shortcut", () => {

@@ -2,6 +2,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import type { Landmark } from "@/lib/search";
+import { savedDetail } from "@/lib/shortcuts";
 
 import { cx } from "./cx";
 import { ROW, ROW_ICON, ROW_TEXT } from "./search-row";
@@ -13,6 +14,10 @@ type LandmarkListProps = {
   landmarks: readonly Landmark[];
   /** The location-outline pin before each name, rendered on the server. */
   icon: ReactNode;
+  /** The names saved on this phone, by landmark id. */
+  savedNames?: ReadonlyMap<string, string>;
+  /** The bookmark before a saved place's name, rendered on the server. */
+  savedIcon?: ReactNode;
   /** The landmark already picked for the field being filled, if any. */
   selectedId?: string;
   onPick: (landmark: Landmark) => void;
@@ -22,7 +27,8 @@ type LandmarkListProps = {
 
 /**
  * Search results, one row each: a pin, the name, and the routes it's on
- * underneath. A keyboard-accessible listbox: Tab or Down
+ * underneath, or for a saved place a bookmark, its saved name, and the
+ * landmark underneath. A keyboard-accessible listbox: Tab or Down
  * from the search field reaches it, Up, Down, Home and End move, Enter or
  * Space picks, and a tap or click picks too. Only one option at a time can
  * be tabbed to.
@@ -31,6 +37,8 @@ export function LandmarkList({
   label,
   landmarks,
   icon,
+  savedNames,
+  savedIcon,
   selectedId,
   onPick,
   onLeaveTop,
@@ -61,35 +69,37 @@ export function LandmarkList({
 
   return (
     <ul role="listbox" aria-label={label}>
-      {landmarks.map((landmark, index) => (
-        <li
-          key={landmark.id}
-          ref={(element) => {
-            options.current[index] = element;
-          }}
-          role="option"
-          aria-selected={landmark.id === selectedId}
-          tabIndex={index === tabbable ? 0 : -1}
-          onClick={() => onPick(landmark)}
-          onKeyDown={(event) => onKeyDown(event, index)}
-          onFocus={() => setActiveIndex(index)}
-          className={cx(ROW, "group min-h-control text-ink")}
-        >
-          <span aria-hidden="true" className={ROW_ICON}>
-            {icon}
-          </span>
-          <span className={cx(ROW_TEXT, "py-2.5")}>
-            <span className="body group-aria-selected:font-bold">
-              {landmark.name}
+      {landmarks.map((landmark, index) => {
+        const savedAs = savedNames?.get(landmark.id);
+        const detail = savedAs
+          ? savedDetail(savedAs, landmark)
+          : (landmark.detail ?? landmark.routes?.join(", "));
+        return (
+          <li
+            key={landmark.id}
+            ref={(element) => {
+              options.current[index] = element;
+            }}
+            role="option"
+            aria-selected={landmark.id === selectedId}
+            tabIndex={index === tabbable ? 0 : -1}
+            onClick={() => onPick(landmark)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            onFocus={() => setActiveIndex(index)}
+            className={cx(ROW, "group min-h-control text-ink")}
+          >
+            <span aria-hidden="true" className={ROW_ICON}>
+              {savedAs ? savedIcon : icon}
             </span>
-            {landmark.routes && landmark.routes.length > 0 && (
-              <span className="small text-muted">
-                {landmark.routes.join(", ")}
+            <span className={cx(ROW_TEXT, "py-2.5")}>
+              <span className="body group-aria-selected:font-bold">
+                {savedAs ?? landmark.name}
               </span>
-            )}
-          </span>
-        </li>
-      ))}
+              {detail && <span className="small text-muted">{detail}</span>}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
