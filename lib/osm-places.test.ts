@@ -37,7 +37,8 @@ describe("data/osm-places.json", () => {
     const named = (name: string) =>
       places.find((place) => place.name === name)?.osm_id;
     expect(named("Robinsons Bank")).toBe("node/3838507606");
-    expect(named("SM Savemore Tacloban")).toBe("way/285608106");
+    // Linked to a landmark, so it's that landmark and not a row of its own.
+    expect(named("SM Savemore Tacloban")).toBeUndefined();
     expect(named("Robinsons Mall Annex - Tacloban")).toBe("relation/20672066");
   });
 

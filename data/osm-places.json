@@ -2,7 +2,45 @@
   "attribution": "© OpenStreetMap contributors",
   "licence": "ODbL-1.0",
   "osm_date": "2026-10-24",
-  "landmark_names": [],
+  "landmark_names": [
+    {
+      "place_id": "nia",
+      "name": "National Irrigation Administration Regional Office VIII",
+      "osm_names": [
+        "National Irrigation Administration Regional Office VIII"
+      ]
+    },
+    {
+      "place_id": "redemptorist-church",
+      "name": "Redemptorist Church",
+      "osm_names": [
+        "Redemptorist Church"
+      ]
+    },
+    {
+      "place_id": "robinsons-south",
+      "name": "Robinsons Place Tacloban",
+      "osm_names": [
+        "Robinsons Place Tacloban"
+      ]
+    },
+    {
+      "place_id": "savemore",
+      "name": "SaveMore",
+      "osm_names": [
+        "SM Savemore Tacloban",
+        "SaveMore"
+      ]
+    },
+    {
+      "place_id": "sto-nino-church",
+      "name": "Santo Niño Parish",
+      "osm_names": [
+        "Archdiocesan Shrine of Santo Niño Parish",
+        "Santo Niño Parish"
+      ]
+    }
+  ],
   "landmark_addresses": [
     {
       "place_id": "nia",
@@ -1942,19 +1980,6 @@
       "lptrp_nos": [],
       "street": "Route 70",
       "city": "Palo"
-    },
-    {
-      "osm_id": "node/12852057986",
-      "name": "Archdiocesan Shrine of Santo Niño Parish",
-      "kind": "place_of_worship",
-      "lat": 11.241386,
-      "lng": 125.005682,
-      "lptrp_nos": [
-        7
-      ],
-      "street": "Real Street",
-      "barangay": "Barangay 27",
-      "city": "Tacloban City"
     },
     {
       "osm_id": "node/4627189990",
@@ -20111,18 +20136,6 @@
       "city": "Tacloban City"
     },
     {
-      "osm_id": "way/100451173",
-      "name": "National Irrigation Administration Regional Office VIII",
-      "kind": "commercial",
-      "lat": 11.191453,
-      "lng": 125.000153,
-      "lptrp_nos": [
-        7
-      ],
-      "barangay": "Barangay 82",
-      "city": "Tacloban City"
-    },
-    {
       "osm_id": "way/245602005",
       "name": "National Maritime Polytechnic",
       "kind": "training",
@@ -24381,19 +24394,6 @@
       "city": "Tacloban City"
     },
     {
-      "osm_id": "node/11168504634",
-      "name": "Redemptorist Church",
-      "kind": "place_of_worship",
-      "lat": 11.232902,
-      "lng": 125.001647,
-      "lptrp_nos": [
-        7
-      ],
-      "street": "Real Street",
-      "barangay": "Barangay 53",
-      "city": "Tacloban City"
-    },
-    {
       "osm_id": "node/4611291923",
       "name": "Regatta",
       "kind": "clothes",
@@ -25146,19 +25146,6 @@
       "lptrp_nos": [],
       "street": "President Sergio Osmeña Avenue",
       "barangay": "Abucay",
-      "city": "Tacloban City"
-    },
-    {
-      "osm_id": "relation/16820706",
-      "name": "Robinsons Place Tacloban",
-      "kind": "mall",
-      "lat": 11.207974,
-      "lng": 125.007607,
-      "lptrp_nos": [
-        7
-      ],
-      "street": "Taboan",
-      "barangay": "Barangay 77",
       "city": "Tacloban City"
     },
     {
@@ -26985,19 +26972,6 @@
       "city": "Tanauan"
     },
     {
-      "osm_id": "way/65160929",
-      "name": "Santo Niño Parish",
-      "kind": "place_of_worship",
-      "lat": 11.241357,
-      "lng": 125.005628,
-      "lptrp_nos": [
-        7
-      ],
-      "street": "Juan Luna Street",
-      "barangay": "Barangay 27",
-      "city": "Tacloban City"
-    },
-    {
       "osm_id": "relation/17974226",
       "name": "Santo Niño Senior High School",
       "kind": "school",
@@ -27128,19 +27102,6 @@
       "lptrp_nos": [],
       "street": "San Jose Road",
       "barangay": "Barangay 85",
-      "city": "Tacloban City"
-    },
-    {
-      "osm_id": "node/3836785861",
-      "name": "SaveMore",
-      "kind": "supermarket",
-      "lat": 11.247321,
-      "lng": 125.001259,
-      "lptrp_nos": [
-        7
-      ],
-      "street": "A. Mabini Street",
-      "barangay": "Libertad",
       "city": "Tacloban City"
     },
     {
@@ -28318,19 +28279,6 @@
       "lptrp_nos": [],
       "street": "Caibaan Road",
       "barangay": "Barangay 95",
-      "city": "Tacloban City"
-    },
-    {
-      "osm_id": "way/285608106",
-      "name": "SM Savemore Tacloban",
-      "kind": "mall",
-      "lat": 11.247242,
-      "lng": 125.001205,
-      "lptrp_nos": [
-        7
-      ],
-      "street": "Justice Romualdez Street",
-      "barangay": "Libertad",
       "city": "Tacloban City"
     },
     {

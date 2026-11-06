@@ -61,7 +61,11 @@ const NOT_DESTINATIONS = new Set(kinds.not_destinations);
 // another record, the extra ones are listed here by the landmark's id, once
 // confirmed by eye. All of them become search names of the landmark rather than
 // rows of their own, and our pin stays the reference (decision 0004).
-const SAME_PLACE: Record<string, readonly string[]> = {};
+const SAME_PLACE: Record<string, readonly string[]> = {
+  "redemptorist-church": ["way/902967633"],
+  "sto-nino-church": ["node/12852057986"],
+  savemore: ["way/285608106"],
+};
 
 // Protomaps keeps the kind of OpenStreetMap record in the high bits of a
 // feature's id: 2^44 and up is a node, 2 × 2^44 a way, 3 × 2^44 a relation.
@@ -342,7 +346,12 @@ for (const [id, placeId] of confirmed) {
   );
 }
 const landmarkNames = [...namesByLandmark]
-  .map(([place_id, names]) => ({ place_id, osm_names: [...names].sort() }))
+  .map(([place_id, names]) => {
+    // The name of its own record (its osm_id), which it shows under.
+    const own = places.find((place) => place.id === place_id)?.osm_id;
+    const name = own ? found.get(own)?.name : undefined;
+    return { place_id, ...(name && { name }), osm_names: [...names].sort() };
+  })
   .sort((a, b) => a.place_id.localeCompare(b.place_id));
 
 // One row per real place: the same name right next to itself is mapped twice.

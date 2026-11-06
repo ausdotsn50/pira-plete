@@ -211,11 +211,16 @@ export const OsmPlacesSchema = z.strictObject({
   /** The date of the OpenStreetMap data in the street map. */
   osm_date: z.iso.date(),
   /**
-   * OpenStreetMap's names for our own landmarks, confirmed by eye: "shrine"
-   * finds Sto Niño Church. These are search names, not rows.
+   * OpenStreetMap's names for our own landmarks, confirmed by eye. `name` is
+   * the one a linked landmark shows under, so a place reads the same on the map
+   * and in the app; all of them are search names, not rows.
    */
   landmark_names: z.array(
-    z.strictObject({ place_id: slug, osm_names: z.array(text).min(1) }),
+    z.strictObject({
+      place_id: slug,
+      name: text.optional(),
+      osm_names: z.array(text).min(1),
+    }),
   ),
   /** Our own landmarks' addresses, from where their pins fall. */
   landmark_addresses: z
