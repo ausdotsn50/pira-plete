@@ -12,6 +12,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec";
 import { layers, namedFlavor, type Flavor } from "@protomaps/basemaps";
 
+import placeKinds from "./place-kinds.json";
 import type { RouteMapData } from "./route-map";
 
 /** The token values our own layers use, as CSS colours. */
@@ -24,6 +25,8 @@ export type MapColours = {
   action: string;
   /** The trip's dashed centre line and the dot where you get off. */
   accent: string;
+  /** The names of the places on the map. */
+  muted: string;
   /** The ground: land, and built-up areas. */
   land: string;
   /** The sea, rivers and ponds. */
@@ -38,6 +41,7 @@ export const MAP_TOKENS: Record<keyof MapColours, string> = {
   ink: "--ink",
   action: "--action",
   accent: "--accent",
+  muted: "--muted",
   land: "--concrete",
   water: "--bay",
   park: "--park",
@@ -58,20 +62,82 @@ export const TILES_BOX: [number, number, number, number] = [
 ];
 export const TILES_MIN_ZOOM = 10;
 const GLYPHS_PATH = "/map/fonts/{fontstack}/{range}.pbf";
+/** Our place icons, built from Ionicons (scripts/build-map-icons.mts). */
+const SPRITE_PATH = "/map/places";
 
 const ATTRIBUTION =
   '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>';
 
 // Street map layers that draw icons from a sprite sheet the map doesn't load
-// (the app's only icons are Ionicons): one-way arrows, road number shields,
-// and shops and other places of interest, which the map leaves out.
+// (the app's only icons are Ionicons): one-way arrows and road number shields.
+// Protomaps' own places are one of these too, and show few kinds of place: a
+// pharmacy or a bank never appears. placesLayer draws them all instead.
 const LEFT_OUT = new Set(["roads_oneway", "roads_shields", "pois"]);
 
+/** Each kind of place's icon in the sprite, or the plain pin. */
+function placeIcon(): ExpressionSpecification {
+  return [
+    "match",
+    ["get", "kind"],
+    ...Object.entries(placeKinds.icons).flatMap(([icon, kinds]) => [
+      kinds,
+      `place-${icon}`,
+    ]),
+    `place-${placeKinds.default_icon}`,
+  ] as unknown as ExpressionSpecification;
+}
+
 /**
- * The layers that draw a route. They start hidden: the map shows streets only
- * until a route is chosen, then shows that route alone (decision 0010).
+ * The places on the map, like any map app: a circle with an icon for what it
+ * is, its name beside it, and more of them the closer you zoom. The tiles rank
+ * each place with min_zoom; this shows them one zoom sooner, since a phone
+ * screen is small. Where they crowd, the bigger ones win, and an icon can stay
+ * without its name.
  */
-export const ROUTE_LAYER_IDS = ["route-lines", "stops", "stop-names"] as const;
+function placesLayer(colours: MapColours): LayerSpecification {
+  return {
+    id: "places",
+    type: "symbol",
+    source: "protomaps",
+    "source-layer": "pois",
+    minzoom: 13,
+    filter: [
+      "all",
+      ["has", "name"],
+      ["!", ["in", ["get", "kind"], ["literal", placeKinds.not_destinations]]],
+      [">=", ["zoom"], ["-", ["get", "min_zoom"], 1]],
+    ],
+    layout: {
+      "symbol-sort-key": ["get", "min_zoom"],
+      "icon-image": placeIcon(),
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Regular"],
+      "text-size": 12,
+      "text-max-width": 8,
+      "text-variable-anchor": ["left", "right"],
+      "text-radial-offset": 1.1,
+      "text-justify": "auto",
+      "text-optional": true,
+    },
+    paint: {
+      "text-color": colours.muted,
+      "text-halo-color": colours.surface,
+      "text-halo-width": 1.5,
+    },
+  };
+}
+
+/**
+ * The layers that draw a route. They stay hidden until there's a route to show
+ * (decisions 0010 and 0012): a route page shows its route alone, and a trip its
+ * ride. Everywhere else, Pick on map included, the map has no route on it.
+ */
+export const ROUTE_LAYER_IDS = [
+  "route-lines",
+  "route-arrows",
+  "stops",
+  "stop-names",
+] as const;
 
 /** Filters that keep one route's line, and the stops it passes. */
 export function routeFilters(lptrpNo: number) {
@@ -228,6 +294,28 @@ function routeLayers(colours: MapColours) {
     layout: { "line-join": "round", "line-cap": "round", visibility: "none" },
     paint: { "line-color": colours.ink, "line-width": 5 },
   };
+  // Which way the route runs (UC05): a chevron glyph from the map's own
+  // font, placed along the line and turned with it, in the surface colour
+  // on the dark line. Lines are traced in the direction of travel.
+  const arrows: LayerSpecification = {
+    id: "route-arrows",
+    type: "symbol",
+    source: "routes",
+    minzoom: 12,
+    layout: {
+      visibility: "none",
+      "symbol-placement": "line",
+      "symbol-spacing": 90,
+      "text-field": "\u203A",
+      "text-font": ["Noto Sans Medium"],
+      "text-size": 22,
+      "text-rotation-alignment": "map",
+      "text-keep-upright": false,
+      "text-allow-overlap": true,
+      "text-ignore-placement": true,
+    },
+    paint: { "text-color": colours.surface },
+  };
   const stops: LayerSpecification[] = [
     {
       id: "stops",
@@ -272,7 +360,7 @@ function routeLayers(colours: MapColours) {
       },
     },
   ];
-  return { lines, stops };
+  return { lines, arrows, stops };
 }
 
 /**
@@ -330,6 +418,8 @@ export function mapStyle({
       return { ...layer, layout };
     });
   const firstLabel = street.findIndex((layer) => layer.type === "symbol");
+  // Where Protomaps puts its own places: over road names, under area names.
+  const areaNames = street.findIndex((layer) => layer.id === "places_subplace");
   const route = routeLayers(colours);
   const trip = tripLayers(colours);
   const noTrip: GeoJSONSourceSpecification = {
@@ -340,6 +430,7 @@ export function mapStyle({
   return {
     version: 8,
     glyphs: origin + GLYPHS_PATH,
+    sprite: origin + SPRITE_PATH,
     sources: {
       protomaps: {
         type: "vector",
@@ -354,8 +445,11 @@ export function mapStyle({
     layers: [
       ...street.slice(0, firstLabel),
       route.lines,
+      route.arrows,
       ...trip.lines,
-      ...street.slice(firstLabel),
+      ...street.slice(firstLabel, areaNames),
+      placesLayer(colours),
+      ...street.slice(areaNames),
       ...route.stops,
       trip.ends,
     ],

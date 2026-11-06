@@ -26,8 +26,13 @@ export type RouteLandmarks = {
   landmarks: Landmark[];
 };
 
-/** "Use my location" only picks a place this close (the UC01 rule). */
-export const LOCATION_RADIUS_KM = km(0.4);
+/**
+ * A pin or the phone's location only takes the name of a place this close
+ * (decision 0014): near enough to mean that place, so a pin out on the water
+ * doesn't snap to a building. Walking to a route is a separate, longer limit
+ * (WALK_TO_ROUTE_KM in route-point.ts).
+ */
+export const LOCATION_RADIUS_KM = km(0.15);
 
 /**
  * Each route's places in route order: along its loop from km 0, each place
@@ -196,7 +201,7 @@ export const placeFromRow = ([
   ...(detail && { detail }),
 });
 
-/** The nearest pinned place within 400 m of a position, if there is one. */
+/** The nearest pinned place within 150 m of a position, if there is one. */
 export function nearestLandmark(
   landmarks: readonly Landmark[],
   position: LatLng,

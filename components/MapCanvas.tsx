@@ -31,6 +31,7 @@ import {
 import type { RouteMapData } from "@/lib/route-map";
 
 import { chosenRoute, readMapColours } from "./map-loading";
+import { onPickChange, pickPinPoint, setPickedSpot } from "./map-pick";
 import { onTripChange, shownTrip, type ShownTrip } from "./map-trip";
 import { setBearing, setMapHandle } from "./map-view";
 
@@ -117,9 +118,10 @@ function framed(
 }
 
 /**
- * Streets only, or the chosen route's line and stops alone (decision 0010).
- * With a ride, the ride on top and the route faint under it; with a walk,
- * the walk alone (0012).
+ * Streets only until a route is chosen, then that route alone with its
+ * direction and stops (decision 0010). With a ride, the ride on top and the
+ * route faint under it; with a walk, the walk alone (0012). With no route
+ * chosen, none shows: a route only appears once there's a route or a trip.
  */
 function showRoute(
   map: MapLibreMap,
@@ -136,13 +138,30 @@ function showRoute(
     trip?.kind === "ride" ? ROUTE_UNDER_TRIP_OPACITY : 1,
   );
   for (const id of ROUTE_LAYER_IDS) {
-    map.setLayoutProperty(id, "visibility", chosen ? "visible" : "none");
+    map.setLayoutProperty(
+      id,
+      "visibility",
+      chosen !== undefined ? "visible" : "none",
+    );
   }
-  if (!chosen) return;
+  if (chosen === undefined) return;
   const filters = routeFilters(chosen);
   map.setFilter("route-lines", filters.line);
+  map.setFilter("route-arrows", filters.line);
   map.setFilter("stops", filters.stops);
   map.setFilter("stop-names", filters.stops);
+}
+
+/** The spot under the pick page's pin, if it's showing. */
+function spotUnderPin(map: MapLibreMap) {
+  const point = pickPinPoint();
+  if (!point) return undefined;
+  const frame = map.getContainer().getBoundingClientRect();
+  const { lat, lng } = map.unproject([
+    point.x - frame.left,
+    point.y - frame.top,
+  ]);
+  return { lat, lng };
 }
 
 type MapCanvasProps = {
@@ -206,6 +225,31 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     // The page's map controls (the zoom buttons and the compass) work the
     // map through map-view.ts. The map credit is in the sheet (MapSheet).
     map.on("rotate", () => setBearing(Math.round(map.getBearing())));
+    // Pick on map: the spot under the pin follows the map, and a tap moves
+    // the map so the tapped spot is under the pin (WCAG 2.5.7: no drag
+    // needed). The arrow keys move the map too, once it has focus.
+    const followPin = () => setPickedSpot(spotUnderPin(map));
+    map.on("move", followPin);
+    const stopFollowing = onPickChange(() => {
+      if (pickPinPoint() && !map.isMoving()) followPin();
+    });
+    map.on("click", (event) => {
+      const point = pickPinPoint();
+      if (!point) return;
+      const frame = map.getContainer().getBoundingClientRect();
+      map.panBy(
+        [
+          event.point.x - (point.x - frame.left),
+          event.point.y - (point.y - frame.top),
+        ],
+        {
+          duration: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? 0
+            : 300,
+        },
+      );
+    });
     const first =
       framed(data, shownRef.current.chosen, shownRef.current.trip) ?? TILES_BOX;
     map.fitBounds(first, {
@@ -233,6 +277,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     });
 
     return () => {
+      stopFollowing();
+      setPickedSpot(undefined);
       setMapHandle(undefined);
       setBearing(0);
       readyRef.current = false;

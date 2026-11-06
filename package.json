@@ -22,7 +22,8 @@
     "data:photos": "node scripts/build-photos.mts",
     "data:areas": "node scripts/osm-admin-areas.mts",
     "data:places": "node scripts/osm-places.mts",
-    "icons": "node scripts/build-icons.mts"
+    "icons": "node scripts/build-icons.mts",
+    "icons:map": "node scripts/build-map-icons.mts"
   },
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",

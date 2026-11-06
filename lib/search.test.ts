@@ -177,12 +177,12 @@ describe("nearestLandmark", () => {
     expect(nearestLandmark(landmarks, niaPin)?.id).toBe("nia");
   });
 
-  it("finds a landmark about 300 m away", () => {
-    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0027))?.id).toBe("nia");
+  it("finds a place about 130 m away", () => {
+    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0012))?.id).toBe("nia");
   });
 
-  it("finds nothing when the nearest landmark is about 500 m away", () => {
-    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0045))).toBeUndefined();
+  it("finds nothing about 170 m away, past the 150 m limit", () => {
+    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0015))).toBeUndefined();
   });
 
   it("skips places that aren't pinned", () => {
