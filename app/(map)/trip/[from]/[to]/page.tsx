@@ -3,29 +3,36 @@ import { notFound } from "next/navigation";
 import { BackButton } from "@/components/BackButton";
 import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
-import { ProvenanceLine } from "@/components/ProvenanceLine";
+import { InfoNote } from "@/components/InfoNote";
+import { RememberTrip } from "@/components/RememberTrip";
 import { RouteOptionCard } from "@/components/RouteOptionCard";
 import { RoutePicker } from "@/components/RoutePicker";
-import { TripField } from "@/components/TripField";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
-import { isTripServed } from "@/lib/search";
-import { farePeriods } from "@/lib/trip-options";
+import { walkMetres } from "@/lib/point-check";
+import { isPlaceId, isTripServed } from "@/lib/search";
 
 import {
   detailsHref,
+  isKnownPlace,
   landmarkPairs,
+  searchHref,
   shownRoutes,
   tripOptions,
   type Ride,
 } from "../../trip-data";
 
+// Landmark pairs are prerendered; a trip from any other place on the map is
+// worked out on its first visit (decision 0014), so the page reads its address
+// outside a Suspense boundary on purpose: nothing to show instantly anyway.
+export const instant = false;
+
 /**
  * Every pair of landmarks. Pairs no shown route serves, the same place twice
  * included, reach notFound() while prerendering, so they're served as real
- * 404s. An id that isn't a landmark at all can't be listed here: it gets the
- * not-found page with noindex, but a 200 status, because the page has
- * already started streaming.
+ * 404s. An id that isn't a landmark or a place on the map can't be listed here:
+ * it gets the not-found page with noindex, but a 200 status, because the page
+ * has already started streaming.
  */
 export function generateStaticParams() {
   return landmarkPairs();
@@ -41,7 +48,11 @@ export default async function TripPage({
   params,
 }: PageProps<"/trip/[from]/[to]">) {
   const { from, to } = await params;
-  if (!isTripServed(routeRepository, shownRoutes(), from, to)) notFound();
+  const offMatrix = isPlaceId(from) || isPlaceId(to);
+  if (from === to || !isKnownPlace(from) || !isKnownPlace(to)) notFound();
+  if (!offMatrix && !isTripServed(routeRepository, shownRoutes(), from, to)) {
+    notFound();
+  }
 
   const { rides, wrongWay, nameOf, pinOf } = await tripOptions(from, to);
   // The walk the map draws for a wrong-way trip: the rule only applies when
@@ -58,25 +69,42 @@ export default async function TripPage({
             kind: "ride" as const,
             lptrpNo: ride.route.lptrp_no,
             stretch: ride.stretch,
+            highlight: ride.highlight,
           },
         ]
       : [],
   );
-  // Each LTFRB period once, under all the fares it priced.
-  const periods = farePeriods(rides);
 
   return (
     <>
-      <BackButton href="/search" label="Back to search" />
+      <BackButton href={searchHref(from, to)} label="Back to search" />
       <MapSheet label="Trip options">
-        <h1 className="sr-only">Trip options</h1>
-        <div className="mt-5">
-          <TripField from={nameOf(from)} to={nameOf(to)} />
-        </div>
+        <h1 className="sr-only">
+          Trip options, {nameOf(from)} to {nameOf(to)}
+        </h1>
+        <RememberTrip from={from} to={to} />
+        {!first && !wrongWay && (
+          <div className="mt-6">
+            <InfoNote>
+              No route passes near both {nameOf(from)} and {nameOf(to)}.
+            </InfoNote>
+          </div>
+        )}
         {!first && wrongWay && (
           <div className="mt-6">
             {walkFrom && walkTo && (
-              <MapTrip trip={{ kind: "walk", from: walkFrom, to: walkTo }} />
+              <MapTrip
+                trip={{
+                  kind: "walk",
+                  from: walkFrom,
+                  to: walkTo,
+                  highlight: {
+                    start: { role: "From", name: nameOf(from) },
+                    finish: { role: "To", name: nameOf(to) },
+                    stopIds: [],
+                  },
+                }}
+              />
             )}
             <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
           </div>
@@ -109,6 +137,7 @@ export default async function TripPage({
                       kind: "ride",
                       lptrpNo: first.route.lptrp_no,
                       stretch: first.stretch,
+                      highlight: first.highlight,
                     }}
                   />
                 )}
@@ -119,10 +148,10 @@ export default async function TripPage({
                 />
               </>
             )}
-            {periods.map((period) => (
-              <div key={period.id} className="mt-4">
-                <ProvenanceLine period={period} />
-              </div>
+            {first.walks.map((walk) => (
+              <p key={walk.name} className="small mt-3 text-muted">
+                {walk.name}: walk about {walkMetres(walk.offKm)} m to the route.
+              </p>
             ))}
           </>
         )}
@@ -154,7 +183,8 @@ function Option({
     <RouteOptionCard
       route={ride.route}
       fare={ride.price}
-      rideKm={ride.trip.pass.rideKm}
+      rideKm={ride.rideKm}
+      about={ride.estimated}
       walkMinutes={ride.trip.walkMinutes}
       chosen={chosen}
       pick={pick}

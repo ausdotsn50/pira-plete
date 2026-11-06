@@ -139,25 +139,78 @@ export const ROUTE_LAYER_IDS = [
   "stop-names",
 ] as const;
 
-/** Filters that keep one route's line, and the stops it passes. */
-export function routeFilters(lptrpNo: number) {
+/**
+ * Filters that keep one route's line, and the stops it passes; only these
+ * stops, if `onlyStops` names them.
+ */
+export function routeFilters(lptrpNo: number, onlyStops?: readonly string[]) {
+  const onRoute: ExpressionSpecification = [
+    "in",
+    `,${lptrpNo},`,
+    ["get", "routes"],
+  ];
   return {
     line: ["==", ["get", "lptrpNo"], lptrpNo] as ExpressionSpecification,
-    stops: ["in", `,${lptrpNo},`, ["get", "routes"]] as ExpressionSpecification,
+    stops: onlyStops
+      ? ([
+          "all",
+          onRoute,
+          ["in", ["get", "placeId"], ["literal", [...onlyStops]]],
+        ] as ExpressionSpecification)
+      : onRoute,
   };
 }
+
+type StopSize = {
+  radius: ExpressionSpecification;
+  stroke: ExpressionSpecification | number;
+};
+
+/**
+ * A stop's size: full size from zoom 13 (H07), where a whole route fits a phone
+ * and its stops are named; smaller when the whole city shows, so they don't
+ * pile up on the line.
+ */
+const STOP_SIZE: StopSize = {
+  radius: ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 6.5],
+  stroke: ["interpolate", ["linear"], ["zoom"], 11, 1.5, 13, 2.5],
+};
+
+/** Smaller still under a trip's two ends, which are the point: 12px at most. */
+const STOP_SIZE_UNDER_TRIP: StopSize = {
+  radius: ["interpolate", ["linear"], ["zoom"], 11, 2.5, 13, 4.5],
+  stroke: 1.5,
+};
+
+/** The stops' size for a map with or without a trip's ends picked out. */
+export const stopSize = (underTrip: boolean) =>
+  underTrip ? STOP_SIZE_UNDER_TRIP : STOP_SIZE;
 
 /** How much of the route's line shows under a trip: the trip is the point. */
 export const ROUTE_UNDER_TRIP_OPACITY = 0.35;
 
-type LngLat = [lng: number, lat: number];
+export type LngLat = [lng: number, lat: number];
+
+/** What the label on a trip's end says: "Board", over "Robinsons". */
+export type EndLabel = { role: string; name: string };
+
+/**
+ * Picks out a trip's two ends, on a page where the map has to say what the
+ * trip is: bigger points with their names, and only the stops on the ride.
+ */
+export type TripHighlight = {
+  start: EndLabel;
+  finish: EndLabel;
+  /** The places of the stops to keep on the map: the ride's, between its ends. */
+  stopIds: string[];
+};
 
 /**
  * What a trip page asks the map to draw (decision 0012): a ride along a
  * route's line, or, when the route only goes the other way (decision 0008),
  * the walk between the two places, with no route.
  */
-export type MapTrip =
+export type MapTrip = (
   | {
       kind: "ride";
       /** The route that rides it, drawn faint under the ride. */
@@ -170,7 +223,8 @@ export type MapTrip =
       /** The two places' pins: where you are, and where you're going. */
       from: LngLat;
       to: LngLat;
-    };
+    }
+) & { highlight?: TripHighlight };
 
 /**
  * A trip for the map's "trip" source: the ride, or the walk as a straight
@@ -190,6 +244,7 @@ export function tripFeatures(
   if (!trip || !first || !last) {
     return { type: "FeatureCollection", features: [] };
   }
+  const big = trip.highlight ? { big: true } : {};
   return {
     type: "FeatureCollection",
     features: [
@@ -200,12 +255,12 @@ export function tripFeatures(
       },
       {
         type: "Feature",
-        properties: { end: "board" },
+        properties: { end: "board", ...big },
         geometry: { type: "Point", coordinates: first },
       },
       {
         type: "Feature",
-        properties: { end: "getOff" },
+        properties: { end: "getOff", ...big },
         geometry: { type: "Point", coordinates: last },
       },
     ],
@@ -215,7 +270,8 @@ export function tripFeatures(
 /**
  * The trip, as the trip boards draw it (decision 0012): a ride dark and
  * wider than the route with a coral dashed centre line, or a walk as a
- * dotted line; an action ring at the start and a coral dot at the end.
+ * dotted line; an action ring at the start and a coral dot at the end, bigger
+ * when the trip picks them out (32px and 28px across, from 24px and 20px).
  */
 function tripLayers(colours: MapColours) {
   const isWay = (way: MapTrip["kind"]): ExpressionSpecification => [
@@ -258,13 +314,15 @@ function tripLayers(colours: MapColours) {
       },
     },
   ];
+  const isBig: ExpressionSpecification = ["==", ["get", "big"], true];
+  const isBoard: ExpressionSpecification = ["==", ["get", "end"], "board"];
   const ends: LayerSpecification = {
     id: "trip-ends",
     type: "circle",
     source: "trip",
     filter: ["==", ["geometry-type"], "Point"],
     paint: {
-      "circle-radius": 8,
+      "circle-radius": ["case", isBig, 11, 8],
       "circle-color": [
         "match",
         ["get", "end"],
@@ -279,7 +337,12 @@ function tripLayers(colours: MapColours) {
         colours.action,
         colours.ink,
       ],
-      "circle-stroke-width": ["match", ["get", "end"], "board", 4, 2],
+      "circle-stroke-width": [
+        "case",
+        isBig,
+        ["case", isBoard, 5, 3],
+        ["case", isBoard, 4, 2],
+      ],
     },
   };
   return { lines, ends };
@@ -322,22 +385,11 @@ function routeLayers(colours: MapColours) {
       type: "circle",
       source: "stops",
       layout: { visibility: "none" },
-      // Full size (H07) from zoom 13, where a whole route fits a phone and its
-      // stops are named; smaller when the whole city shows, so they don't
-      // pile up on the line.
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 6.5],
+        "circle-radius": STOP_SIZE.radius,
         "circle-color": colours.surface,
         "circle-stroke-color": colours.ink,
-        "circle-stroke-width": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          11,
-          1.5,
-          13,
-          2.5,
-        ],
+        "circle-stroke-width": STOP_SIZE.stroke,
       },
     },
     {

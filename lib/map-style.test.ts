@@ -239,6 +239,27 @@ describe("the trip on the map", () => {
     ]);
   });
 
+  it("marks both ends big only when the trip picks them out", () => {
+    const highlight = {
+      start: { role: "Board", name: "Robinsons" },
+      finish: { role: "Get off", name: "Savemore" },
+      stopIds: ["sto-nino-church"],
+    };
+    const { features } = tripFeatures({ ...ride, highlight });
+    expect(features.slice(1).map((feature) => feature.properties)).toEqual([
+      { end: "board", big: true },
+      { end: "getOff", big: true },
+    ]);
+  });
+
+  it("can keep only the named stops of a route", () => {
+    expect(routeFilters(7, ["sto-nino-church"]).stops).toEqual([
+      "all",
+      ["in", ",7,", ["get", "routes"]],
+      ["in", ["get", "placeId"], ["literal", ["sto-nino-church"]]],
+    ]);
+  });
+
   it("draws nothing without a trip", () => {
     expect(tripFeatures(undefined).features).toEqual([]);
     expect(style.sources.trip).toMatchObject({

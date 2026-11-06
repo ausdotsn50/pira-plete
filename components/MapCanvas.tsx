@@ -24,12 +24,14 @@ import {
   ROUTE_LAYER_IDS,
   ROUTE_UNDER_TRIP_OPACITY,
   routeFilters,
+  stopSize,
   TILES_BOX,
   TILES_MIN_ZOOM,
   tripFeatures,
 } from "@/lib/map-style";
 import type { RouteMapData } from "@/lib/route-map";
 
+import { endLabels } from "./map-end-labels";
 import { chosenRoute, readMapColours } from "./map-loading";
 import { onPickChange, pickPinPoint, setPickedSpot } from "./map-pick";
 import { onTripChange, shownTrip, type ShownTrip } from "./map-trip";
@@ -145,7 +147,11 @@ function showRoute(
     );
   }
   if (chosen === undefined) return;
-  const filters = routeFilters(chosen);
+  const highlight = trip?.highlight;
+  const filters = routeFilters(chosen, highlight?.stopIds);
+  const size = stopSize(highlight !== undefined);
+  map.setPaintProperty("stops", "circle-radius", size.radius);
+  map.setPaintProperty("stops", "circle-stroke-width", size.stroke);
   map.setFilter("route-lines", filters.line);
   map.setFilter("route-arrows", filters.line);
   map.setFilter("stops", filters.stops);
@@ -187,6 +193,7 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
         ? undefined
         : pathRoute;
   const shownRef = useRef({ chosen, trip });
+  const labelsRef = useRef<ReturnType<typeof endLabels> | null>(null);
 
   useEffect(() => {
     const element = container.current;
@@ -258,12 +265,22 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       animate: false,
     });
 
+    // A trip's name labels stay on the map above the sheet, clear of its edges.
+    const labels = endLabels(map, () => {
+      const { width, height, top } = map.getContainer().getBoundingClientRect();
+      const sheet = shownSheet()?.getBoundingClientRect().top;
+      const bottom = sheet === undefined ? height : sheet - top;
+      return { left: 8, top: 8, right: width - 8, bottom: bottom - 6 };
+    });
+    labelsRef.current = labels;
+
     // Until the first draw, any error means there's no usable map.
     let loaded = false;
     map.once("load", () => {
       loaded = true;
       readyRef.current = true;
       showRoute(map, shownRef.current.chosen, shownRef.current.trip);
+      labels.show(shownRef.current.trip);
       const duration = () =>
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
       setMapHandle({
@@ -281,6 +298,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       setPickedSpot(undefined);
       setMapHandle(undefined);
       setBearing(0);
+      labels.remove();
+      labelsRef.current = null;
       readyRef.current = false;
       mapRef.current = null;
       map.remove();
@@ -293,7 +312,10 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     shownRef.current = { chosen, trip };
     const map = mapRef.current;
     if (!map) return;
-    if (readyRef.current) showRoute(map, chosen, trip);
+    if (readyRef.current) {
+      showRoute(map, chosen, trip);
+      labelsRef.current?.show(trip);
+    }
     // A list sheet with no route chosen: nothing new to show, so the view
     // stays where it was (the home's) as the list rises over it.
     if (!chosen && tallSheet()) return;
