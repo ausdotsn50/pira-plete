@@ -74,6 +74,12 @@ describe("BackButton", () => {
     expect(float).toContain("rounded-pill border border-line bg-surface");
     expect(plain).not.toContain("bg-surface");
   });
+
+  it("sits in a nav landmark", () => {
+    expect(renderToStaticMarkup(<BackButton href="/" label="Back" />)).toMatch(
+      /^<nav aria-label="Back"/,
+    );
+  });
 });
 
 describe("MapSheet", () => {
