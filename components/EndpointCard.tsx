@@ -34,8 +34,8 @@ type EndpointCardProps = {
 
 // Every field has the same 1.5px border, so nothing moves when one becomes
 // active: action on the field being filled (with the caret, that's its focus
-// indicator), line on the others, and ground on To while there's nowhere
-// to board yet.
+// indicator), line on the others, and ground on To while it's empty and
+// there's nowhere to board yet.
 const fieldLook = (active: boolean, waiting: boolean) =>
   active
     ? "border-action bg-surface"
@@ -147,13 +147,13 @@ export function EndpointCard({
               ? clear("Clear where you board", onClearFrom)
               : null}
         </div>
-        <div className={cx(BOX, fieldLook(active === "to", !from))}>
+        <div className={cx(BOX, fieldLook(active === "to", !from && !to))}>
           {active === "to" ? (
             input("Where are you going?")
           ) : (
             <button
               type="button"
-              disabled={!from}
+              disabled={!from && !to}
               onClick={onFocusTo}
               className={BUTTON}
             >

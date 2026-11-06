@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   mapBearing,
+  mapFailed,
   mapHandle,
   onMapViewChange,
   setBearing,
+  setMapFailed,
   setMapHandle,
 } from "./map-view";
 
@@ -18,6 +20,17 @@ describe("the map's view, for its controls", () => {
     setMapHandle(undefined);
     expect(mapHandle()).toBeUndefined();
     expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("tells a page when the map fails, which still loading isn't", () => {
+    const heard = vi.fn();
+    const stop = onMapViewChange(heard);
+    expect(mapHandle()).toBeUndefined();
+    expect(mapFailed()).toBe(false);
+    setMapFailed();
+    expect(mapFailed()).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
     stop();
   });
 

@@ -14,6 +14,7 @@ import type { RouteMapData } from "@/lib/route-map";
 
 import { Button } from "./Button";
 import { waitForMap, type Connection } from "./map-loading";
+import { setMapFailed } from "./map-view";
 
 // MapLibre is about 300 KB of code, so it comes in its own chunk, only in the
 // browser, once the page is showing (CLAUDE.md).
@@ -46,7 +47,10 @@ export function MapLoader({ data, failed }: MapLoaderProps) {
   );
   const [asked, setAsked] = useState(false);
   const [broken, setBroken] = useState(false);
-  const fail = useCallback(() => setBroken(true), []);
+  const fail = useCallback(() => {
+    setBroken(true);
+    setMapFailed();
+  }, []);
 
   if (wait === null) return null;
   if (broken) return <Centred>{failed}</Centred>;

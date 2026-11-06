@@ -53,6 +53,12 @@ describe("EndpointCard", () => {
     expect(card({})).toContain("border-ground bg-ground");
   });
 
+  it("keeps a filled To open while where you board is empty", () => {
+    const markup = card({ to: "SaveMore" });
+    expect(markup).not.toContain("border-ground bg-ground");
+    expect(markup).not.toContain('disabled=""');
+  });
+
   it("has no × on an empty field", () => {
     const markup = card({});
     expect(markup).not.toContain(CLEAR_FROM);

@@ -95,9 +95,9 @@ export function tripSearchReducer(
     // Switching fields starts the typing afresh.
     case "focusFrom":
       return { ...state, active: "from", query: "", focusField: true };
-    // "To" only opens once there's somewhere to board.
+    // "To" opens once there's somewhere to board, or a destination to change.
     case "focusTo":
-      return state.from
+      return state.from || state.to
         ? {
             ...state,
             active: "to",
@@ -119,8 +119,17 @@ export function tripSearchReducer(
         to: state.active === "to" ? undefined : state.to,
       };
     // The trip opens next; To keeps the name, so Back finds both fields filled.
+    // With nowhere to board yet, that's what's left to fill in.
     case "pickTo":
-      return { ...state, to: action.landmark, query: action.landmark.name };
+      return state.from
+        ? { ...state, to: action.landmark, query: action.landmark.name }
+        : {
+            ...state,
+            active: "from",
+            to: action.landmark,
+            query: "",
+            focusField: true,
+          };
     // Back from a trip: the ends it kept filled, ready to change either. With
     // one cleared, or one chosen to change, the commuter is there to type.
     case "restoreTrip": {

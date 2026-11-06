@@ -22,7 +22,7 @@ import {
   pickRequest,
   setPinPoint,
 } from "./map-pick";
-import { mapHandle, onMapViewChange } from "./map-view";
+import { mapFailed, onMapViewChange } from "./map-view";
 import { MapCredit } from "./MapCredit";
 import { tripHref } from "./trip-search-state";
 import { usePlaces } from "./use-places";
@@ -45,11 +45,9 @@ export function PickOnMap({ landmarks, pin, back }: PickOnMapProps) {
   const bar = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const spot = useSyncExternalStore(onPickChange, pickedSpot, () => undefined);
-  const mapShowing = useSyncExternalStore(
-    onMapViewChange,
-    () => mapHandle() !== undefined,
-    () => false,
-  );
+  // Still loading looks the same as ready, with the button off until a place is
+  // under the pin. Only a map that failed changes the screen.
+  const failed = useSyncExternalStore(onMapViewChange, mapFailed, () => false);
 
   // The free area is the map between the header and the button; the pin
   // stands in its middle.
@@ -137,7 +135,7 @@ export function PickOnMap({ landmarks, pin, back }: PickOnMapProps) {
         className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-center"
       >
         {/* The tip of the pin is the spot; the pin stands on it. */}
-        <div ref={pinRef} className={mapShowing ? "-mt-10" : "hidden"}>
+        <div ref={pinRef} className={failed ? "hidden" : "-mt-10"}>
           {pin}
         </div>
       </div>
@@ -147,7 +145,16 @@ export function PickOnMap({ landmarks, pin, back }: PickOnMapProps) {
         data-map-sheet="fit"
         className="absolute inset-x-0 bottom-0 z-10 flex flex-col border-t border-line bg-surface px-4 pt-3 pb-[max(8px,env(safe-area-inset-bottom))]"
       >
-        {mapShowing ? (
+        {failed ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="body text-muted">
+              Picking a spot needs the map. Type a place instead.
+            </p>
+            <ButtonLink href="/search" variant="outline">
+              Type a place
+            </ButtonLink>
+          </div>
+        ) : (
           <Button
             block
             disabled={!landmark || sameAsFrom}
@@ -156,15 +163,6 @@ export function PickOnMap({ landmarks, pin, back }: PickOnMapProps) {
           >
             {action}
           </Button>
-        ) : (
-          <div className="flex flex-col items-start gap-3">
-            <p className="body text-muted">
-              Picking a spot needs the map. Type a landmark instead.
-            </p>
-            <ButtonLink href="/search" variant="outline">
-              Type a landmark
-            </ButtonLink>
-          </div>
         )}
         <MapCredit className="mt-2" />
       </section>

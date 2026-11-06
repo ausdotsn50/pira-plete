@@ -156,10 +156,11 @@ export function TripSearch({
       if (state.to && state.to.id !== landmark.id) {
         router.push(tripHref(landmark, state.to));
       }
-    } else if (state.from) {
-      // Picking where you're going opens the trip options straight away.
+    } else {
       dispatch({ type: "pickTo", landmark });
-      router.push(tripHref(state.from, landmark));
+      // Picking where you're going opens the trip options straight away, or
+      // moves on to where you board if that's still empty.
+      if (state.from) router.push(tripHref(state.from, landmark));
     }
   };
 
@@ -284,7 +285,9 @@ export function TripSearch({
   useEffect(() => {
     const picked = takePicked();
     if (!picked) return;
-    if (
+    if (picked.field === "to" && !state.from) {
+      dispatch({ type: "pickTo", landmark: picked.landmark });
+    } else if (
       picked.field === "to" &&
       state.from &&
       state.from.id !== picked.landmark.id

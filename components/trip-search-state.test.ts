@@ -82,10 +82,37 @@ describe("tripSearchReducer", () => {
     });
   });
 
-  it("won't open To before there's somewhere to board", () => {
+  it("won't open an empty To before there's somewhere to board", () => {
     expect(tripSearchReducer(initialState, { type: "focusTo" })).toBe(
       initialState,
     );
+  });
+
+  describe("with where you board cleared and the destination still there", () => {
+    const savemore = { id: "savemore", name: "SaveMore" };
+    const nia = { id: "nia", name: "NIA" };
+    const cleared = tripSearchReducer(
+      { ...initialState, from: nia, to: savemore },
+      { type: "clearFrom" },
+    );
+
+    it("still lets To open, to change the destination", () => {
+      const opened = tripSearchReducer(cleared, { type: "focusTo" });
+      expect(opened.active).toBe("to");
+      expect(opened.query).toBe("SaveMore");
+      expect(opened.focusField).toBe(true);
+    });
+
+    it("moves on to where you board after picking a new destination", () => {
+      const picked = tripSearchReducer(
+        tripSearchReducer(cleared, { type: "focusTo" }),
+        { type: "pickTo", landmark: nia },
+      );
+      expect(picked.to).toEqual(nia);
+      expect(picked.active).toBe("from");
+      expect(picked.query).toBe("");
+      expect(picked.focusField).toBe(true);
+    });
   });
 
   it("keeps what's typed, without moving focus", () => {
