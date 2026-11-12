@@ -241,6 +241,7 @@
     "lptrp_no": 9,
     "name": "Tacloban City – Robinsons South",
     "slug": "robinsons-south",
+    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 1",
     "authorized_units": 14,
     "official_length_km": 9.96,
@@ -255,6 +256,7 @@
       "Tabuan National Highway",
       "Robinsons South"
     ],
+    "circuit_km": 10,
     "franchise_cases": [],
     "flags": [
       "LPTRP transcription: Source prints 'Rizal Avenue Avenida Veteranos' with no separator; split into two streets."
