@@ -100,8 +100,11 @@ describe("the home", () => {
   const html = renderToStaticMarkup(<HomePage />);
 
   it("greets, and opens the search from its bar", () => {
-    // The server doesn't know the hour; the browser greets by it.
-    expect(html).toMatch(/<h1[^>]*>Maupay!<\/h1>/);
+    // The server doesn't know the hour: the HTML says "Maupay!", and the
+    // script right after the heading puts in the hour's greeting.
+    expect(html).toMatch(
+      /<h1 id="greeting"[^>]*>Maupay!<\/h1><script type="text\/javascript">\{var h=document\.getElementById\("greeting"\)/,
+    );
     expect(html).toContain('href="/search"');
     expect(html).toContain("Search a place, like Robinsons");
   });
