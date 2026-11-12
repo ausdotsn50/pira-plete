@@ -18,10 +18,13 @@ import { km } from "./types";
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
   .find((r) => r.lptrp_no === 7);
-if (!route?.circuit_km) throw new Error("no route 7 with its circuit");
+if (!route?.circuit_km || !route.vehicle_class) {
+  throw new Error("no route 7 with its circuit and fare class");
+}
 const line = routeRepository.routeLine(route);
 if (!line) throw new Error("no line for route 7");
 const circuitKm = route.circuit_km;
+const vehicleClass = route.vehicle_class;
 const stops = routeRepository.routeStops(route);
 const places = routeRepository.places();
 const pinOf = (id: string) => {
@@ -123,7 +126,7 @@ describe("pointOnRoute, on route 7", () => {
     const price = fare(
       routeRepository.farePeriods(),
       km(charged),
-      route.vehicle_class,
+      vehicleClass,
       manilaDate(new Date("2026-11-06T04:00:00Z")),
     );
     expect(Number.isInteger(charged)).toBe(true);

@@ -13,19 +13,20 @@ import {
 import type { RouteMapData } from "@/lib/route-map";
 
 import { Button } from "./Button";
+import { MapCurtain } from "./MapCurtain";
 import { waitForMap, type Connection } from "./map-loading";
 import { setMapFailed } from "./map-view";
 
 // MapLibre is about 300 KB of code, so it comes in its own chunk, only in the
-// browser, once the page is showing (CLAUDE.md).
+// browser, once the page is showing (CLAUDE.md). Until it has drawn, the
+// curtain covers it.
 const MapCanvas = dynamic(() => import("./MapCanvas"), {
   ssr: false,
-  loading: () => (
-    <Centred>
-      <p className="caption text-muted">Loading the map</p>
-    </Centred>
-  ),
+  loading: () => <MapCurtain />,
 });
+
+/** How long the curtain takes to fade away, as in MapCurtain. */
+const LIFT_MS = 300;
 
 const connection = () =>
   (navigator as Navigator & { connection?: Connection }).connection;
@@ -51,8 +52,16 @@ export function MapLoader({ data, failed }: MapLoaderProps) {
     setBroken(true);
     setMapFailed();
   }, []);
+  // Up while the map loads, lifting as it fades away, then gone. Once per
+  // load of the map: it stays loaded from page to page after that.
+  const [curtain, setCurtain] = useState<"up" | "lifting" | "gone">("up");
+  const ready = useCallback(() => {
+    setCurtain("lifting");
+    window.setTimeout(() => setCurtain("gone"), LIFT_MS + 50);
+  }, []);
 
-  if (wait === null) return null;
+  // The server can't know the connection, so it shows the curtain too.
+  if (wait === null) return <MapCurtain />;
   if (broken) return <Centred>{failed}</Centred>;
   if (wait && !asked) {
     return (
@@ -66,7 +75,12 @@ export function MapLoader({ data, failed }: MapLoaderProps) {
       </Centred>
     );
   }
-  return <MapCanvas data={data} onError={fail} />;
+  return (
+    <>
+      <MapCanvas data={data} onError={fail} onReady={ready} />
+      {curtain !== "gone" && <MapCurtain lifting={curtain === "lifting"} />}
+    </>
+  );
 }
 
 /**

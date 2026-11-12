@@ -27,28 +27,47 @@ const osmId = z
 export const VehicleClassSchema = z.enum(["traditional_puj", "modern_puj"]);
 export type VehicleClass = z.infer<typeof VehicleClassSchema>;
 
-// From the LPTRP (LTFRB MC 2024-035), except circuit_km, which comes from the
-// fare-landmark matrix and is missing until the matrix is entered.
-export const RouteSchema = z.strictObject({
-  lptrp_no: lptrpNo,
-  name: text,
-  slug,
-  vehicle_class: VehicleClassSchema,
-  lptrp_mode: text,
-  authorized_units: z.int().positive(),
-  official_length_km: length,
-  street_sequence: z
-    .array(text)
-    .min(2)
-    .refine(
-      (names) => names[0] === names.at(-1),
-      "must start and end at the same place: each LPTRP route is a closed loop",
-    ),
-  circuit_km: length.optional(),
-  franchise_cases: z.array(text).default([]),
-  livery_colour: text.optional(),
-  flags: z.array(text).default([]),
-});
+// From the LPTRP (LTFRB MC 2024-035), except circuit_km and vehicle_class,
+// which come from the fare-landmark matrix and are missing until it's
+// entered. The LPTRP's "PUJ Class 1" or "Class 2" is a vehicle size, not a
+// fare class, so the fare class is never guessed: it's set when a matrix
+// ("LTFRB Traditional PUJ") proves it.
+export const RouteSchema = z
+  .strictObject({
+    lptrp_no: lptrpNo,
+    name: text,
+    slug,
+    vehicle_class: VehicleClassSchema.optional(),
+    lptrp_mode: text,
+    authorized_units: z.int().positive(),
+    official_length_km: length,
+    street_sequence: z.array(text).min(2),
+    circuit_km: length.optional(),
+    franchise_cases: z.array(text).default([]),
+    livery_colour: text.optional(),
+    flags: z.array(text).default([]),
+  })
+  .superRefine((route, ctx) => {
+    // Each LPTRP route is a closed loop, so its street sequence starts and
+    // ends at the same place. Where the LPTRP itself doesn't (route 1 starts
+    // at "Kassel City Mindanao Drive" and ends at "Mindanao Drive"), it's
+    // kept as written, never closed silently, and a flag must quote both
+    // ends. Quoted, because one end can sit inside the other's name.
+    const first = route.street_sequence[0]!;
+    const last = route.street_sequence.at(-1)!;
+    if (first === last) return;
+    const explained = route.flags.some(
+      (flag) => flag.includes(`"${first}"`) && flag.includes(`"${last}"`),
+    );
+    if (!explained) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["street_sequence"],
+        message:
+          "must start and end at the same place (each LPTRP route is a closed loop), or a flag must quote both ends",
+      });
+    }
+  });
 export type Route = z.infer<typeof RouteSchema>;
 
 export const PlaceSchema = z.strictObject({

@@ -11,6 +11,13 @@ type MapSheetProps = {
    * about a quarter down the screen, scrolling inside (the routes list).
    */
   size?: "fit" | "tall";
+  /**
+   * Small print just above the map credit, like a source. It brings its own
+   * space above. The credit sits 2px under it: both say where things come
+   * from, so they read as one block of small print, with just enough apart
+   * that a source wrapping onto two lines still reads as its own item.
+   */
+  footnote?: ReactNode;
   children: ReactNode;
 };
 
@@ -19,7 +26,12 @@ type MapSheetProps = {
  * credit. The map frames its routes above whichever sheet the page shows, by
  * measuring the element marked data-map-sheet.
  */
-export function MapSheet({ label, size = "fit", children }: MapSheetProps) {
+export function MapSheet({
+  label,
+  size = "fit",
+  footnote,
+  children,
+}: MapSheetProps) {
   return (
     <section
       aria-label={label}
@@ -30,7 +42,8 @@ export function MapSheet({ label, size = "fit", children }: MapSheetProps) {
       )}
     >
       {children}
-      <MapCredit />
+      {footnote}
+      <MapCredit className={footnote ? "mt-0.5" : undefined} />
     </section>
   );
 }

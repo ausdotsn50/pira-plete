@@ -34,9 +34,11 @@ export interface RouteRepository {
   routeLine(route: Route): RouteLine | undefined;
   /**
    * The route's main photo, if it has one: the first front view, or else the
-   * first side view (decision 0010).
+   * first side view (decision 0010). A wide frame can prefer the side view:
+   * it's wide, and the side board carries the route's words ("Tacloban San
+   * Jose Airport"), where an upright front view loses its top and bottom.
    */
-  routePhoto(route: Route): RoutePhoto | undefined;
+  routePhoto(route: Route, prefer?: RoutePhoto["view"]): RoutePhoto | undefined;
 }
 
 /**
@@ -79,13 +81,12 @@ export function createRouteRepository(dataset: Dataset): RouteRepository {
     osmPlaces: () => dataset.osmPlaces,
     routeLine: (route) =>
       dataset.lines.find((line) => line.properties.lptrp_no === route.lptrp_no),
-    routePhoto: (route) =>
+    routePhoto: (route, prefer = "front") =>
       dataset.photos
         .filter((photo) => photo.lptrp_no === route.lptrp_no)
         .sort(
           (a, b) =>
-            Number(b.view === "front") - Number(a.view === "front") ||
-            a.n - b.n,
+            Number(b.view === prefer) - Number(a.view === prefer) || a.n - b.n,
         )[0],
   };
 }

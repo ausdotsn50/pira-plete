@@ -30,7 +30,9 @@ export function missingParts(route: Route, dataset: Dataset): MissingPart[] {
     missing.push("route_line");
   }
 
+  // No fare class yet (no matrix has proven it) means no fare period.
   if (
+    route.vehicle_class === undefined ||
     !dataset.fares.some(
       (period) => period.vehicle_class === route.vehicle_class,
     )

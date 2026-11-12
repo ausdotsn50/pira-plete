@@ -11,6 +11,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useTransition,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -34,6 +35,7 @@ import { ACTION_ROW, ACTION_TEXT, ROW_ICON, ROW_INDENT } from "./search-row";
 import { RecentList, SavedList } from "./ShortcutList";
 import { useShortcuts } from "./shortcuts-store";
 import { Tabs } from "./Tabs";
+import { TopProgress } from "./TopProgress";
 import { loadPlaces, usePlaces } from "./use-places";
 import {
   initialState,
@@ -107,6 +109,16 @@ export function TripSearch({
   back,
 }: TripSearchProps) {
   const router = useRouter();
+  // Opening a trip: the top bar runs and the tapped row stays lit until the
+  // trip's own loading screen takes over.
+  const [opening, startOpening] = useTransition();
+  const [openingId, setOpeningId] = useState<string>();
+  const goToTrip = (from: Landmark, to: Landmark) =>
+    startOpening(() => router.push(tripHref(from, to)));
+  const openTrip = (from: Landmark, to: Landmark, tapped?: Landmark) => {
+    setOpeningId(tapped?.id);
+    goToTrip(from, to);
+  };
   const [state, dispatch] = useReducer(tripSearchReducer, initialState);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -154,13 +166,13 @@ export function TripSearch({
       dispatch({ type: "pickFrom", landmark });
       // Changing where you board of a trip already chosen: straight to it.
       if (state.to && state.to.id !== landmark.id) {
-        router.push(tripHref(landmark, state.to));
+        openTrip(landmark, state.to, landmark);
       }
     } else {
       dispatch({ type: "pickTo", landmark });
       // Picking where you're going opens the trip options straight away, or
       // moves on to where you board if that's still empty.
-      if (state.from) router.push(tripHref(state.from, landmark));
+      if (state.from) openTrip(state.from, landmark, landmark);
     }
   };
 
@@ -204,7 +216,7 @@ export function TripSearch({
               : { type: "notNear" },
           );
           if (nearest && state.to && state.to.id !== nearest.id) {
-            router.push(tripHref(nearest, state.to));
+            openTrip(nearest, state.to);
           }
         });
       },
@@ -293,11 +305,11 @@ export function TripSearch({
       state.from.id !== picked.landmark.id
     ) {
       dispatch({ type: "pickTo", landmark: picked.landmark });
-      router.push(tripHref(state.from, picked.landmark));
+      goToTrip(state.from, picked.landmark);
     } else {
       dispatch({ type: "pickFrom", landmark: picked.landmark });
       if (state.to && state.to.id !== picked.landmark.id) {
-        router.push(tripHref(picked.landmark, state.to));
+        goToTrip(picked.landmark, state.to);
       }
     }
     // Only when the page shows again, not on every change.
@@ -306,6 +318,7 @@ export function TripSearch({
 
   return (
     <>
+      {opening && <TopProgress />}
       <p role="status" className="sr-only">
         {savedMessage}
       </p>
@@ -419,7 +432,7 @@ export function TripSearch({
                           onPick={(from, to) => {
                             dispatch({ type: "pickFrom", landmark: from });
                             dispatch({ type: "pickTo", landmark: to });
-                            router.push(tripHref(from, to));
+                            openTrip(from, to);
                           }}
                           icon={recentIcon}
                           removeIcon={removeIcon}
@@ -442,6 +455,7 @@ export function TripSearch({
                     selectedId={
                       state.active === "from" ? state.from?.id : undefined
                     }
+                    pendingId={opening ? openingId : undefined}
                     onPick={pick}
                     onLeaveTop={focusInput}
                   />
