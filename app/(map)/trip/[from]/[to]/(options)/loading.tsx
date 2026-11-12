@@ -1,5 +1,8 @@
 import { MapSheet } from "@/components/MapSheet";
-import { RouteCardPlaceholder } from "@/components/RouteCardPlaceholder";
+import {
+  FareSourcePlaceholder,
+  RouteCardPlaceholder,
+} from "@/components/RouteCardPlaceholder";
 import { TopProgress } from "@/components/TopProgress";
 import { TripLoadingBack } from "@/components/TripLoadingBack";
 
@@ -15,7 +18,7 @@ export default function TripOptionsLoading() {
     <>
       <TopProgress />
       <TripLoadingBack />
-      <MapSheet label="Trip options">
+      <MapSheet label="Trip options" footnote={<FareSourcePlaceholder />}>
         <RouteCardPlaceholder />
       </MapSheet>
     </>

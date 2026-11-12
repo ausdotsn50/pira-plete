@@ -6,10 +6,14 @@ import { routeRepository } from "@/lib/data";
 import { fare } from "@/lib/fare";
 import { km } from "@/lib/types";
 
+import { FareSource } from "./FareSource";
 import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
-import { RouteCardPlaceholder } from "./RouteCardPlaceholder";
+import {
+  FareSourcePlaceholder,
+  RouteCardPlaceholder,
+} from "./RouteCardPlaceholder";
 import { RoutePicker } from "./RoutePicker";
 import { TopProgress } from "./TopProgress";
 import { WrongWayNote } from "./WrongWayNote";
@@ -29,9 +33,11 @@ if (!fiveKm) throw new Error("no fare");
 describe("RouteOptionCard", () => {
   const card = (
     options: {
+      about?: boolean;
       walkMinutes?: number;
       chosen?: boolean;
       detailsHref?: string;
+      photo?: { src: string; width: number; height: number };
     } = {},
   ) =>
     renderToStaticMarkup(
@@ -41,23 +47,50 @@ describe("RouteOptionCard", () => {
   it("names the destination, keeping the full LPTRP name for screen readers", () => {
     const html = card();
     expect(html).toMatch(/^<section aria-label="Tacloban City – Marasbaras"/);
+    // 16px bold, as the Routes list's names.
     expect(html).toContain(
-      '<h2 class="card-title text-balance">Marasbaras</h2>',
+      '<h2 class="body font-bold text-balance">Marasbaras</h2>',
     );
   });
 
-  it("shows the vehicle and the ride, and both fares", () => {
+  it("shows the ride and both fares, and leaves the vehicle to the fare source", () => {
     const html = card();
-    expect(html).toContain("Traditional PUJ, 5 km ride");
-    expect(html).toMatch(/fare-card">₱16\.00<\/span>/);
-    expect(html).toMatch(/">₱12\.75<\/span> discounted/);
+    expect(html).toContain(">5 km ride<");
+    expect(html).not.toContain("Traditional PUJ");
+    expect(html).toMatch(
+      /text-action tabular-nums">Discounted <span class="tabular-nums">₱12\.75<\/span>/,
+    );
+    expect(html).toMatch(
+      /<span class="caption text-muted">Regular<\/span> <span class="tabular-nums text-\[20px\][^"]*">₱16\.00<\/span>/,
+    );
     expect(html).not.toContain("Walking is quicker");
+  });
+
+  it("says “About” when the km comes from a place's point on the route", () => {
+    expect(card({ about: true })).toContain(">About 5 km ride<");
   });
 
   it("adds a walk line when walking is quicker", () => {
     expect(card({ walkMinutes: 6 })).toContain(
       "Walking is quicker: about 6 minutes.",
     );
+  });
+
+  it("has the Routes list's thumbnail: the photo, or a bus on sand", () => {
+    expect(card()).toMatch(
+      /<span class="[^"]*h-12 w-16[^"]*bg-ground[^"]*"><svg/,
+    );
+    const withPhoto = card({
+      photo: {
+        src: "/photos/routes/r07-marasbaras-front.jpg",
+        width: 720,
+        height: 540,
+      },
+    });
+    expect(withPhoto).toContain(
+      'src="/photos/routes/r07-marasbaras-front.jpg"',
+    );
+    expect(withPhoto).toContain('alt=""');
   });
 
   it("marks the route the map draws", () => {
@@ -77,8 +110,10 @@ describe("RouteOptionCard", () => {
     expect(html).toMatch(
       /<a [^>]*href="\/trip\/robinsons-south\/savemore\/7"[^>]*>Details<span class="sr-only">: Marasbaras<\/span>/,
     );
-    // The status stays plain text, outside the link.
-    expect(html).toContain('<span class="text-muted">Shown on the map</span>');
+    // The status stays plain text, outside the link, a step quieter.
+    expect(html).toContain(
+      '<span class="caption font-semibold text-muted">Shown on the map</span>',
+    );
   });
 });
 
@@ -103,7 +138,7 @@ describe("RouteOptionCard as a radio", () => {
       'id="route-7"',
       'name="route"',
       'value="7"',
-      'aria-describedby="route-7-ride route-7-fares"',
+      'aria-describedby="route-7-ride route-7-fare route-7-discounted"',
       'checked=""',
     ]) {
       expect(input).toContain(attribute);
@@ -112,7 +147,8 @@ describe("RouteOptionCard as a radio", () => {
       /<label for="route-7" class="[^"]*after:inset-0[^"]*">Marasbaras<\/label>/,
     );
     expect(html).toContain('id="route-7-ride"');
-    expect(html).toContain('id="route-7-fares"');
+    expect(html).toContain('id="route-7-fare"');
+    expect(html).toContain('id="route-7-discounted"');
   });
 
   it("looks chosen only while it's checked", () => {
@@ -122,7 +158,7 @@ describe("RouteOptionCard as a radio", () => {
       /^<section [^>]*class="[^"]*border-line-card[^"]*has-checked:border-action/,
     );
     expect(html).toMatch(
-      /class="[^"]*hidden group-has-checked:flex[^"]*"><span class="text-muted">Shown on the map/,
+      /class="[^"]*hidden group-has-checked:flex[^"]*"><span class="[^"]*">Shown on the map/,
     );
   });
 });
@@ -189,10 +225,30 @@ describe("TopProgress", () => {
 });
 
 describe("RouteCardPlaceholder", () => {
-  it("holds a card's place, and is read out once as loading", () => {
+  it("holds the heading's and a card's place, and is read out once as loading", () => {
     const html = renderToStaticMarkup(<RouteCardPlaceholder />);
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain(">Loading the trip<");
-    expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(7);
+    // Heading 2, thumbnail 1, the card's left 3 and right 2, its foot 2.
+    expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(10);
+  });
+
+  it("holds the fare source's line too, hidden from screen readers", () => {
+    const html = renderToStaticMarkup(<FareSourcePlaceholder />);
+    expect(html).toMatch(/^<span aria-hidden="true" class="mt-5 /);
+    expect(html).toContain("motion-safe:animate-shimmer");
+  });
+});
+
+describe("FareSource", () => {
+  it("names the fare guide and its date, on one line with a short month", () => {
+    const html = renderToStaticMarkup(<FareSource periods={[fiveKm.period]} />);
+    expect(html).toContain(
+      "<p>Fares: LTFRB traditional PUJ fare guide, effective 28 Sep 2026</p>",
+    );
+  });
+
+  it("shows nothing without a fare", () => {
+    expect(renderToStaticMarkup(<FareSource periods={[]} />)).toBe("");
   });
 });

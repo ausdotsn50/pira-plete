@@ -1,16 +1,19 @@
 import Link from "next/link";
 
 import type { Fare } from "@/lib/fare";
-import { routeTitle, vehicleText } from "@/lib/route-words";
+import { routeTitle } from "@/lib/route-words";
 import type { Route } from "@/lib/schema";
 
 import { cx } from "./cx";
 import { Icon } from "./Icon";
 import { Money } from "./Money";
+import { RouteThumbnail, type RoutePhoto } from "./RouteThumbnail";
 
 type RouteOptionCardProps = {
   route: Route;
   fare: Fare;
+  /** The route's vehicle, as the Routes list shows it. */
+  photo?: RoutePhoto;
   /** Whole km from the fare matrix (decision 0006). */
   rideKm: number;
   /** The km is worked out from a place's point on the route (decision 0006). */
@@ -29,14 +32,20 @@ type RouteOptionCardProps = {
 };
 
 /**
- * One route that serves the trip (board 8, decision 0012): the destination
- * and what tells it apart, the vehicle and the ride, and both fares on the
- * right, the regular one large. The same card whether one route serves the
- * trip or several. The chosen card links to the route's details.
+ * One route that serves the trip (boards F1 and F2): the Routes list's row,
+ * a thumbnail and the short name, with the trip's ride and both fares. The
+ * left column reads down as the commuter's questions: which route, how far,
+ * and what they pay with a discount; the regular fare stands on the right,
+ * where the eye compares cards. The vehicle class isn't repeated on each
+ * card: the fare guide under the cards names it.
+ *
+ * The same card whether one route serves the trip or several. The chosen
+ * card links to the route's details.
  */
 export function RouteOptionCard({
   route,
   fare,
+  photo,
   rideKm,
   about = false,
   walkMinutes,
@@ -67,13 +76,15 @@ export function RouteOptionCard({
           name={pick.name}
           value={route.lptrp_no}
           defaultChecked={pick.checked}
-          aria-describedby={`${id}-ride ${id}-fares`}
+          aria-describedby={`${id}-ride ${id}-fare ${id}-discounted`}
           className="sr-only"
         />
       )}
-      <div className="flex items-center justify-between gap-4 p-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="card-title text-balance">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <RouteThumbnail photo={photo} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* 16px bold, as the Routes list's names. */}
+          <h2 className="body font-bold text-balance">
             {pick ? (
               // The name labels the radio; its ::after covers the card, so a
               // tap anywhere on it picks the route.
@@ -87,10 +98,16 @@ export function RouteOptionCard({
               title
             )}
           </h2>
-          {detail && <p className="small">{detail}</p>}
+          {detail && <p className="caption text-muted">{detail}</p>}
           <p id={`${id}-ride`} className="caption text-muted">
-            {vehicleText(route)}, {about ? "about " : ""}
+            {about ? "About " : ""}
             {rideKm} km ride
+          </p>
+          <p
+            id={`${id}-discounted`}
+            className="caption font-bold text-action tabular-nums"
+          >
+            Discounted <Money amount={fare.discounted} />
           </p>
           {walkMinutes !== undefined && (
             <p className="caption text-muted">
@@ -98,15 +115,18 @@ export function RouteOptionCard({
             </p>
           )}
         </div>
-        <div
-          id={`${id}-fares`}
-          className="flex shrink-0 flex-col items-end gap-1"
+        {/* The fare over its label on screen; "Regular ₱16.00" for screen
+            readers, as "Discounted ₱12.75" reads. */}
+        <p
+          id={`${id}-fare`}
+          className="flex shrink-0 flex-col-reverse items-end"
         >
-          <Money amount={fare.regular} className="fare-card" />
-          <span className="caption text-muted">
-            <Money amount={fare.discounted} /> discounted
-          </span>
-        </div>
+          <span className="caption text-muted">Regular</span>{" "}
+          <Money
+            amount={fare.regular}
+            className="text-[20px] leading-[1.2] font-extrabold"
+          />
+        </p>
       </div>
       {(chosen || pick) && (
         <div
@@ -115,7 +135,10 @@ export function RouteOptionCard({
             pick ? "hidden group-has-checked:flex" : "flex",
           )}
         >
-          <span className="text-muted">Shown on the map</span>
+          {/* A status, a step quieter than the Details link beside it. */}
+          <span className="caption font-semibold text-muted">
+            Shown on the map
+          </span>
           {detailsHref && (
             <Link
               href={detailsHref}

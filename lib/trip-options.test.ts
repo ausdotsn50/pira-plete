@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { routeRepository } from "./data";
 import { tripBetween } from "./distance";
 import { fare } from "./fare";
-import { cheapestFirst, farePeriods } from "./trip-options";
+import { cheapestFirst, faresDiffer, farePeriods } from "./trip-options";
 import { km } from "./types";
 
 // Real fares from the current traditional PUJ table: 5 km is ₱16.00, 2 km
@@ -39,6 +39,17 @@ describe("cheapestFirst", () => {
   it("puts a route with no fare yet last", () => {
     const order = cheapestFirst([option(7), option(9, 5)]);
     expect(order.map((o) => o.route.lptrp_no)).toEqual([9, 7]);
+  });
+});
+
+describe("faresDiffer", () => {
+  it("is true when one route costs less", () => {
+    expect(faresDiffer([option(7, 5), option(9, 2)])).toBe(true);
+  });
+
+  it("is false when the fares are the same, or only one has a fare", () => {
+    expect(faresDiffer([option(7, 5), option(9, 5)])).toBe(false);
+    expect(faresDiffer([option(7, 5), option(12)])).toBe(false);
   });
 });
 

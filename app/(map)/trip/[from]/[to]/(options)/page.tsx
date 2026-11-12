@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
+import { FareSource } from "@/components/FareSource";
 import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
 import { InfoNote } from "@/components/InfoNote";
@@ -10,6 +11,7 @@ import { RoutePicker } from "@/components/RoutePicker";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
 import { isPlaceId, isTripServed } from "@/lib/search";
+import { faresDiffer, farePeriods } from "@/lib/trip-options";
 
 import {
   detailsHref,
@@ -38,10 +40,14 @@ export function generateStaticParams() {
 }
 
 /**
- * Trip options (UC02 part 1, H03 and H04, on the map since decision 0012):
- * the routes that serve the trip, each with its ride in whole matrix km and
- * both fares; or, for a backward trip on the one-way downtown loop, walk
- * guidance and no fare (decision 0008).
+ * Trip options (UC02 part 1, boards F1 and F2, on the map since decision
+ * 0012): the routes that serve the trip, each with its ride in whole matrix
+ * km and both fares; or, for a backward trip on the one-way downtown loop,
+ * walk guidance and no fare (decision 0008).
+ *
+ * The sheet opens with how many routes serve the trip, the commuter's first
+ * question, and the trip under it, so they can check it's the one they
+ * searched. Under the cards, the fare guide they come from.
  */
 export default async function TripPage({
   params,
@@ -77,12 +83,31 @@ export default async function TripPage({
   return (
     <>
       <BackButton href={searchHref(from, to)} label="Back to search" />
-      <MapSheet label="Trip options">
+      <MapSheet
+        label="Trip options"
+        footnote={<FareSource periods={farePeriods(rides)} />}
+      >
         {/* Fades in over the loading placeholder (loading.tsx). */}
         <div className="flex flex-col motion-safe:animate-fade-in">
-          <h1 className="sr-only">
-            Trip options, {nameOf(from)} to {nameOf(to)}
-          </h1>
+          {first ? (
+            // 22px extra bold over a 14px line, 4px apart, then 16px to the
+            // cards: one group, then the cards.
+            <div className="flex flex-col gap-1 pt-4 pb-4">
+              <h1 className="sheet-title tracking-[-0.01em]">
+                {several
+                  ? `${rides.length} routes serve this trip`
+                  : "1 route serves this trip"}
+              </h1>
+              <p className="small text-muted">
+                {nameOf(from)} to {nameOf(to)}
+                {faresDiffer(rides) && ", cheapest first"}
+              </p>
+            </div>
+          ) : (
+            <h1 className="sr-only">
+              Trip options, {nameOf(from)} to {nameOf(to)}
+            </h1>
+          )}
           <RememberTrip from={from} to={to} />
           {!first && !wrongWay && (
             <div className="mt-6">
@@ -112,11 +137,6 @@ export default async function TripPage({
           )}
           {first && (
             <>
-              <p className="small mt-4 mb-2 text-muted">
-                {several
-                  ? `${rides.length} routes serve this trip, cheapest first`
-                  : "1 route serves this trip"}
-              </p>
               {several ? (
                 // Several routes: pick one, and the map draws it.
                 <RoutePicker trips={trips}>
@@ -180,6 +200,8 @@ function Option({
     <RouteOptionCard
       route={ride.route}
       fare={ride.price}
+      // The same photo as the route's row in the Routes list.
+      photo={routeRepository.routePhoto(ride.route)}
       rideKm={ride.rideKm}
       about={ride.estimated}
       walkMinutes={ride.trip.walkMinutes}

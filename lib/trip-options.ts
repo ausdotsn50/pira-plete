@@ -17,6 +17,17 @@ export function cheapestFirst<T extends Option>(options: readonly T[]): T[] {
   );
 }
 
+/**
+ * Whether the fares differ, so the order says something: "cheapest first"
+ * over two ₱16.00 fares would promise a choice that isn't there.
+ */
+export function faresDiffer(options: readonly Option[]): boolean {
+  const regular = options.flatMap((option) =>
+    option.price ? [option.price.regular] : [],
+  );
+  return new Set(regular).size > 1;
+}
+
 /** Each LTFRB period once, in the order the fares use them. */
 export function farePeriods(options: readonly Option[]): FarePeriod[] {
   return [
