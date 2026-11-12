@@ -2,21 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
-import { DiscountNote } from "@/components/DiscountNote";
-import { FareBasis } from "@/components/FareBasis";
-import { FareDisplay } from "@/components/FareDisplay";
 import { InfoNote } from "@/components/InfoNote";
-import { LiveryLine } from "@/components/LiveryLine";
 import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
-import { PayBox } from "@/components/PayBox";
-import { ProvenanceLine } from "@/components/ProvenanceLine";
-import { RideStops } from "@/components/RideStops";
 import { RoutePhotoCard } from "@/components/RoutePhotoCard";
 import { Tabs } from "@/components/Tabs";
 import { routeRepository } from "@/lib/data";
-import { stopsOnPass } from "@/lib/distance";
-import { earlierPeriod, scheduledPeriod } from "@/lib/fare";
 import { routeTitle, vehicleText } from "@/lib/route-words";
 
 import { optionsHref, tripOptions } from "../../../trip-data";
@@ -42,39 +33,21 @@ export function generateStaticParams() {
 
 /**
  * One route's details for a trip (board 10, decision 0012): the map on the
- * ride, the route's photo card with its name, and the Fare and Info tabs.
- * Fare (UC02, UC04, UC08, UC10): both official fares, their source, and the
- * whole-peso amount to have ready. Info (UC03, UC04): how the fare was
- * found, the ride's stops and vehicle, and who gets the discount.
+ * ride, the route's photo card with its name, and the Fare and Info tabs,
+ * still to be designed.
  */
 export default async function TripDetailsPage({
   params,
 }: PageProps<"/trip/[from]/[to]/[route]">) {
   const { from, to, route: lptrpNo } = await params;
-  const { rides, nameOf, today } = await tripOptions(from, to);
+  const { rides } = await tripOptions(from, to);
   const ride = rides.find(
     (option) => String(option.route.lptrp_no) === lptrpNo,
   );
   if (!ride) notFound();
 
-  const { route, price } = ride;
-  const { rideKm, estimated } = ride;
-  const periods = routeRepository.farePeriods();
-  // A newer LTFRB guide that hasn't started yet (UC08).
-  const next = scheduledPeriod(periods, route.vehicle_class, today);
-  // The places this ride passes, boarding to getting off. An end that's a
-  // place off the matrix isn't among the route's stops, so it joins them here.
-  const routeStops = routeRepository.routeStops(route);
-  const ends = [ride.trip.pass.from, ride.trip.pass.to].filter(
-    (end) => !routeStops.includes(end),
-  );
-  const stops = stopsOnPass(
-    [...routeStops, ...ends],
-    ride.trip.pass,
-    route.circuit_km ?? ride.trip.pass.rideKm,
-  ).map((stop) => nameOf(stop.place_id));
+  const { route } = ride;
   const { title } = routeTitle(route.name);
-  const photo = routeRepository.routePhoto(route);
   // Back to the options with this route still picked; the cheapest needs no
   // ?route.
   const back = optionsHref(
@@ -100,7 +73,7 @@ export default async function TripDetailsPage({
             the vehicle's photo, or without one, dark with a faint bus. */}
         <div className="mt-5">
           <RoutePhotoCard
-            photo={photo}
+            photo={routeRepository.routePhoto(route)}
             title={title}
             caption={`${vehicleText(route)}, ${route.name}`}
             routeName={title}
@@ -113,23 +86,9 @@ export default async function TripDetailsPage({
               {
                 id: "fare",
                 label: "Fare",
-                panel: price ? (
-                  <div className="flex flex-col gap-4">
-                    <p className="small text-muted">
-                      {nameOf(from)} to {nameOf(to)},{" "}
-                      {estimated ? "about " : ""}
-                      {rideKm} km ride
-                    </p>
-                    <FareDisplay fare={price} />
-                    <ProvenanceLine period={price.period} next={next} />
-                    <PayBox
-                      regular={price.regular}
-                      discounted={price.discounted}
-                    />
-                  </div>
-                ) : (
+                panel: (
                   <InfoNote>
-                    {title}: no LTFRB fare is published for this trip yet.
+                    Coming soon: the fare for this ride and its source.
                   </InfoNote>
                 ),
               },
@@ -137,39 +96,10 @@ export default async function TripDetailsPage({
                 id: "info",
                 label: "Info",
                 panel: (
-                  <div className="flex flex-col gap-6">
-                    {price && (
-                      <FareBasis
-                        fare={price}
-                        rideKm={rideKm}
-                        measuredKm={
-                          estimated ? ride.trip.pass.rideKm : undefined
-                        }
-                        earlier={earlierPeriod(periods, price.period)}
-                      />
-                    )}
-                    <section
-                      aria-labelledby="this-ride"
-                      className="flex flex-col gap-3"
-                    >
-                      <h2 id="this-ride" className="section-title">
-                        This ride
-                      </h2>
-                      <div className="flex flex-col gap-0.5">
-                        <p className="secondary">
-                          LPTRP route {route.lptrp_no}, {route.name}
-                        </p>
-                        <LiveryLine
-                          vehicleClass={route.vehicle_class}
-                          colour={route.livery_colour}
-                        />
-                      </div>
-                      <RideStops names={stops} />
-                    </section>
-                    <div className="border-t border-divider pt-5">
-                      <DiscountNote />
-                    </div>
-                  </div>
+                  <InfoNote>
+                    Coming soon: the stops on this ride, and how to spot its
+                    vehicle.
+                  </InfoNote>
                 ),
               },
             ]}

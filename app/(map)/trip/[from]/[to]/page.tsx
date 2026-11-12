@@ -9,7 +9,6 @@ import { RouteOptionCard } from "@/components/RouteOptionCard";
 import { RoutePicker } from "@/components/RoutePicker";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
-import { walkMetres } from "@/lib/point-check";
 import { isPlaceId, isTripServed } from "@/lib/search";
 
 import {
@@ -148,11 +147,6 @@ export default async function TripPage({
                 />
               </>
             )}
-            {first.walks.map((walk) => (
-              <p key={walk.name} className="small mt-3 text-muted">
-                {walk.name}: walk about {walkMetres(walk.offKm)} m to the route.
-              </p>
-            ))}
           </>
         )}
       </MapSheet>

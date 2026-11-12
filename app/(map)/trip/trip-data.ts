@@ -136,10 +136,6 @@ export async function tripOptions(from: string, to: string) {
         rideKm,
         /** Worked out from a place's point on the route, not the matrix alone. */
         estimated,
-        /** Places too far from the line to board at, and how far. */
-        walks: onRoute.flatMap((at) =>
-          at.offKm > BOARD_HERE_KM ? [{ name: at.name, offKm: at.offKm }] : [],
-        ),
         stretch:
           trip.kind === "ride" && line
             ? lineStretch(
