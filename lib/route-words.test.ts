@@ -45,9 +45,26 @@ describe("routeTitle", () => {
 describe("vehicleText", () => {
   it("names the fare class, never a vehicle the data doesn't know", () => {
     // Route 7 is "PUJ Class 2" and runs yellow multicabs, not jeepneys.
-    expect(vehicleText({ vehicle_class: "traditional_puj" })).toBe(
-      "Traditional PUJ",
+    expect(
+      vehicleText({
+        vehicle_class: "traditional_puj",
+        lptrp_mode: "PUJ Class 2",
+      }),
+    ).toBe("Traditional PUJ");
+    expect(
+      vehicleText({ vehicle_class: "modern_puj", lptrp_mode: "PUJ Class 2" }),
+    ).toBe("Modern PUJ");
+  });
+
+  it("says just PUJ until a fare matrix proves the class", () => {
+    // Class 1 and 2 are vehicle sizes, not fare classes.
+    expect(vehicleText({ lptrp_mode: "PUJ Class 1" })).toBe("PUJ");
+    expect(vehicleText({ lptrp_mode: "PUJ Class 2" })).toBe("PUJ");
+  });
+
+  it("names route 20's premium mini bus without its capacity", () => {
+    expect(vehicleText({ lptrp_mode: "Premium Mini Bus (35 capacity)" })).toBe(
+      "Premium mini bus",
     );
-    expect(vehicleText({ vehicle_class: "modern_puj" })).toBe("Modern PUJ");
   });
 });

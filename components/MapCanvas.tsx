@@ -102,7 +102,9 @@ function boxAround(points: readonly [number, number][]): LngLatBoundsLike {
 
 /**
  * What the map frames: the trip's ride, or else the chosen route, or else
- * the area all routes cover.
+ * the area all routes cover. A chosen route with no traced line yet (only
+ * its LPTRP streets, decision 0015) frames the whole city, not the area of
+ * the routes that do have lines.
  */
 function framed(
   data: RouteMapData,
@@ -116,7 +118,8 @@ function framed(
   const line = data.routes.features.find(
     (feature) => feature.properties.lptrpNo === chosen,
   );
-  return line ? boxAround(line.geometry.coordinates) : data.bounds;
+  if (line) return boxAround(line.geometry.coordinates);
+  return chosen !== undefined ? TILES_BOX : data.bounds;
 }
 
 /**

@@ -16,7 +16,7 @@
     "prepare": "husky",
     "postinstall": "node scripts/copy-map-worker.mts",
     "data:fares": "node scripts/build-fares.mts",
-    "data:route7": "node scripts/build-route-7.mts",
+    "data:routes": "node scripts/build-routes.mts",
     "data:trace": "node scripts/trace-route.mts",
     "data:tiles": "node scripts/extract-tiles.mts",
     "data:photos": "node scripts/build-photos.mts",

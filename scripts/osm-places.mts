@@ -57,7 +57,7 @@ const TOWN_WORDS: Record<string, string> = { Tacloban: "Tacloban City" };
 const NOT_DESTINATIONS = new Set(kinds.not_destinations);
 
 // A landmark's own record on the map is its osm_id, set in
-// scripts/build-route-7.mts. When OpenStreetMap has the same place again under
+// scripts/build-routes.mts. When OpenStreetMap has the same place again under
 // another record, the extra ones are listed here by the landmark's id, once
 // confirmed by eye. All of them become search names of the landmark rather than
 // rows of their own, and our pin stays the reference (decision 0004).

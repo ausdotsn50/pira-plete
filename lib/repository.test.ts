@@ -41,6 +41,14 @@ describe("listRoutes", () => {
         fares: [{ ...fares2026, vehicle_class: "modern_puj" }],
       },
     ],
+    // No fare class yet: no matrix has proven it, so no fare period applies.
+    [
+      "fare_period",
+      {
+        ...completeDataset(),
+        routes: [{ ...route7, vehicle_class: undefined }],
+      },
+    ],
   ];
 
   it.each(missingOnePart)("leaves out a route missing its %s", (part, raw) => {
@@ -108,11 +116,11 @@ describe("routePhoto", () => {
     width: 1200,
     height: 900,
   });
-  const route = (photos: unknown[]) => {
+  const route = (photos: unknown[], prefer?: "front" | "side") => {
     const repository = repositoryFor({ ...completeDataset(), photos });
     const [first] = repository.listRoutes({ includeIncomplete: true });
     if (!first) throw new Error("no route");
-    return repository.routePhoto(first);
+    return repository.routePhoto(first, prefer);
   };
 
   it("has none while there's no photo", () => {
@@ -127,5 +135,13 @@ describe("routePhoto", () => {
     expect(
       route([photo("side"), photo("front", 2), photo("front")]),
     ).toMatchObject({ view: "front", n: 1 });
+  });
+
+  it("can prefer the side, for a wide frame", () => {
+    expect(
+      route([photo("front"), photo("side", 2), photo("side")], "side"),
+    ).toMatchObject({ view: "side", n: 1 });
+    // Still the front when there's no side.
+    expect(route([photo("front")], "side")?.view).toBe("front");
   });
 });

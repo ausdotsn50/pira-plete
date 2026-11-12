@@ -17,7 +17,7 @@ import { WrongWayNote } from "./WrongWayNote";
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
   .find((r) => r.lptrp_no === 7);
-if (!route) throw new Error("no route 7");
+if (!route?.vehicle_class) throw new Error("no route 7 with its fare class");
 const fiveKm = fare(
   routeRepository.farePeriods(),
   km(5),

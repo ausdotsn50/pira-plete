@@ -18,8 +18,11 @@ import { completeDataset } from "./test-fixtures";
 const fixture = createRouteRepository(parseDataset(completeDataset()));
 const fixtureRoutes = fixture.listRoutes({ includeIncomplete: true });
 
-// Route 7 as the data files hold it.
-const routes = routeRepository.listRoutes({ includeIncomplete: true });
+// Route 7 as the data files hold it. The data lists every LPTRP route, but
+// only route 7 has a matrix, so these tests use it alone.
+const routes = routeRepository
+  .listRoutes({ includeIncomplete: true })
+  .filter((route) => route.lptrp_no === 7);
 const landmarks = searchLandmarks(routeRepository, routes);
 const niaPin = landmarks.find((landmark) => landmark.id === "nia")?.pin;
 if (!niaPin) throw new Error("NIA should be pinned in data/places.json");

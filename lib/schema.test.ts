@@ -60,6 +60,41 @@ describe("RouteSchema", () => {
     expect(problems(RouteSchema, open)).toContain("closed loop");
   });
 
+  // Route 1 as the LPTRP writes it: it starts and ends on differently named
+  // stretches of Mindanao Drive. Kept as written, never closed silently.
+  const route1Ends = ["Kassel City Mindanao Drive", "Mindanao Drive"] as const;
+  const route1Like = {
+    ...route7,
+    street_sequence: [route1Ends[0], "Tawi-Tawi Street", route1Ends[1]],
+  };
+
+  it("keeps an open sequence when a flag quotes both ends", () => {
+    const flagged = {
+      ...route1Like,
+      flags: [
+        `The LPTRP's street sequence starts at "${route1Ends[0]}" and ends at "${route1Ends[1]}".`,
+      ],
+    };
+    expect(RouteSchema.parse(flagged).street_sequence).toEqual(
+      route1Like.street_sequence,
+    );
+  });
+
+  it("rejects an open sequence whose flag doesn't quote both ends", () => {
+    // "Mindanao Drive" sits inside "Kassel City Mindanao Drive", so only the
+    // quotes tell the two ends apart.
+    const halfFlagged = {
+      ...route1Like,
+      flags: [`It starts at "${route1Ends[0]}".`],
+    };
+    expect(problems(RouteSchema, halfFlagged)).toContain("quote both ends");
+  });
+
+  it("accepts a route without a fare class until a matrix proves it", () => {
+    const route = RouteSchema.parse(without(route7, "vehicle_class"));
+    expect(route.vehicle_class).toBeUndefined();
+  });
+
   it("rejects an LPTRP number outside 1 to 20", () => {
     expect(problems(RouteSchema, { ...route7, lptrp_no: 21 })).toContain(
       "lptrp_no",

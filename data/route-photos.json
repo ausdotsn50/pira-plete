@@ -6,5 +6,37 @@
     "src": "/photos/routes/r07-marasbaras-side.jpg",
     "width": 1200,
     "height": 900
+  },
+  {
+    "lptrp_no": 10,
+    "view": "front",
+    "n": 1,
+    "src": "/photos/routes/r10-san-jose-dzr-airport-front.jpg",
+    "width": 900,
+    "height": 1200
+  },
+  {
+    "lptrp_no": 10,
+    "view": "side",
+    "n": 1,
+    "src": "/photos/routes/r10-san-jose-dzr-airport-side.jpg",
+    "width": 1200,
+    "height": 900
+  },
+  {
+    "lptrp_no": 12,
+    "view": "front",
+    "n": 1,
+    "src": "/photos/routes/r12-vg-subdivision-phase-12356-front.jpg",
+    "width": 900,
+    "height": 1200
+  },
+  {
+    "lptrp_no": 13,
+    "view": "side",
+    "n": 1,
+    "src": "/photos/routes/r13-vg-subdivision-phase-4-4-ext-2b-3b-side.jpg",
+    "width": 1200,
+    "height": 900
   }
 ]

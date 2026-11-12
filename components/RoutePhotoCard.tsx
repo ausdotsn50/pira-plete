@@ -12,6 +12,12 @@ type RoutePhotoCardProps = {
   routeName: string;
   /** The heading level the title takes on its page. */
   as?: "h1" | "h2";
+  /**
+   * The route page's size: the card's own 20px bold name, over the full name
+   * a step up at 14px, so it reads at a glance over the photo. Otherwise
+   * 20px over 13px, as on the trip details.
+   */
+  large?: boolean;
 };
 
 /**
@@ -24,6 +30,7 @@ export function RoutePhotoCard({
   caption,
   routeName,
   as: Heading = "h1",
+  large = false,
 }: RoutePhotoCardProps) {
   return (
     <div className="relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-card bg-ink text-on-fill">
@@ -46,7 +53,7 @@ export function RoutePhotoCard({
       )}
       <div className="flex flex-col gap-0.5 px-4 pt-7 pb-3 [background:linear-gradient(to_bottom,transparent,var(--photo-shade)_28px)]">
         <Heading className="page-title">{title}</Heading>
-        <p className="caption">{caption}</p>
+        <p className={large ? "small" : "caption"}>{caption}</p>
       </div>
     </div>
   );

@@ -1,13 +1,15 @@
-// Builds route 7 (Tacloban City – Marasbaras) into data/routes.json,
-// data/places.json and data/route-stops.json, from three sources:
-//   - the LPTRP (LTFRB MC 2024-035): the route's structure
-//   - fare-landmark matrix 084402: the landmarks and their km
-//   - pins placed by hand on an OpenStreetMap map, one per place
+// Builds every LPTRP route into data/routes.json, and route 7's stops and
+// places into data/places.json and data/route-stops.json, from:
+//   - the LPTRP (LTFRB MC 2024-035): all 20 routes' structure, as street lists
+//   - fare-landmark matrix 084402: route 7's landmarks and their km
+//   - pins placed by hand on an OpenStreetMap map, one per route 7 place
 //
-//   pnpm data:route7 <folder holding the three source files>
+//   pnpm data:routes <folder holding the source files>
 //
-// Route 7 only, so it rewrites those files whole; a general matrix ingest
-// comes later. lib/dataset.ts checks the result on every build and test run.
+// Every route is listed and has a page with its LPTRP facts (decision 0015);
+// only route 7 has a matrix so far, so only it gets stops, a circuit and a
+// fare class. It rewrites those files whole; a general matrix ingest comes
+// later. lib/dataset.ts checks the result on every build and test run.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -15,11 +17,11 @@ const LPTRP_FILE = "lptrp-2024-035-routes.json";
 const MATRIX_FILE = "matrix-084402-marasbaras.json";
 const PINS_FILE = "route-7-pins.geojson";
 
+const LPTRP_ROUTES = 20;
 const LPTRP_NO = 7;
 const PLATE = "084402";
 
 // Entered by hand: the LPTRP file doesn't have these.
-const SLUG = "marasbaras";
 const FRANCHISE_CASES = ["VIII-2019-0147"]; // from the operator's fare guide (TAMADOTCO)
 
 // Our stable ID for each landmark as the matrix prints it. The display name
@@ -44,11 +46,15 @@ const NAMES_SEEN: Record<string, string[]> = {
 
 type LptrpRoute = {
   lptrp_no: number;
+  /** "r07-marasbaras": the slug, after the route number. */
+  id: string;
   name: string;
   mode: string;
   authorized_units: number;
   official_length_km: number;
   sequence: { name: string }[];
+  /** Notes made while transcribing the LPTRP, not the LTFRB's words. */
+  flags?: string[];
 };
 
 type Direction = "inbound" | "outbound";
@@ -69,9 +75,7 @@ type Pins = {
 
 const folder = process.argv[2];
 if (!folder) {
-  console.error(
-    "Usage: pnpm data:route7 <folder holding the three source files>",
-  );
+  console.error("Usage: pnpm data:routes <folder holding the source files>");
   process.exit(1);
 }
 
@@ -81,11 +85,30 @@ const readJson = (file: string): unknown =>
 // Everything wrong is collected, then reported at once, before anything is written.
 const problems: string[] = [];
 
-// --- The route, from the LPTRP ---
+// --- The routes, from the LPTRP ---
 
-const lptrp = (readJson(LPTRP_FILE) as { routes: LptrpRoute[] }).routes.find(
-  (route) => route.lptrp_no === LPTRP_NO,
-);
+const lptrpRoutes = (readJson(LPTRP_FILE) as { routes: LptrpRoute[] }).routes;
+
+// All of the circuit's routes, numbered 1 to 20 in order, each ID starting
+// with its own number ("r07-").
+if (lptrpRoutes.length !== LPTRP_ROUTES) {
+  problems.push(
+    `${LPTRP_FILE} has ${lptrpRoutes.length} routes, not ${LPTRP_ROUTES}`,
+  );
+}
+lptrpRoutes.forEach((route, i) => {
+  if (route.lptrp_no !== i + 1) {
+    problems.push(`route ${i + 1} is numbered ${route.lptrp_no}`);
+  }
+  const prefix = `r${String(route.lptrp_no).padStart(2, "0")}-`;
+  if (!route.id.startsWith(prefix)) {
+    problems.push(
+      `route ${route.lptrp_no}'s ID "${route.id}" isn't "${prefix}…"`,
+    );
+  }
+});
+
+const lptrp = lptrpRoutes.find((route) => route.lptrp_no === LPTRP_NO);
 if (!lptrp) {
   console.error(`${LPTRP_FILE} has no route ${LPTRP_NO}`);
   process.exit(1);
@@ -222,25 +245,46 @@ const places = [...names].map(([id, name]) => ({
   osm_id: OSM_IDS[id],
 }));
 
-const route = {
-  lptrp_no: lptrp.lptrp_no,
-  name: lptrp.name,
-  slug: SLUG,
-  vehicle_class: "traditional_puj",
-  lptrp_mode: lptrp.mode,
-  authorized_units: lptrp.authorized_units,
-  official_length_km: lptrp.official_length_km,
-  street_sequence: lptrp.sequence.map((entry) => entry.name),
-  circuit_km: circuitKm,
-  franchise_cases: FRANCHISE_CASES,
-  // Differences from the LPTRP, in words. Never fixed silently.
-  flags:
-    circuitKm === lptrp.official_length_km
-      ? []
-      : [
-          `The fare matrix (plate ${PLATE}) gives a ${circuitKm} km circuit; the LPTRP gives ${lptrp.official_length_km} km.`,
-        ],
+// One record per LPTRP route, keys in the same order for every route. What
+// only a matrix can tell (circuit, fare class, franchise cases) is set for
+// route 7 alone and left out for the rest, which JSON drops when undefined.
+const routeRecord = (entry: LptrpRoute) => {
+  const fromMatrix = entry.lptrp_no === LPTRP_NO;
+  const streets = entry.sequence.map((item) => item.name);
+  const first = streets[0];
+  const last = streets.at(-1);
+  return {
+    lptrp_no: entry.lptrp_no,
+    name: entry.name,
+    slug: entry.id.replace(/^r\d{2}-/, ""),
+    // The matrix's title ("LTFRB Traditional PUJ", checked above) proves it.
+    vehicle_class: fromMatrix ? "traditional_puj" : undefined,
+    lptrp_mode: entry.mode,
+    authorized_units: entry.authorized_units,
+    official_length_km: entry.official_length_km,
+    street_sequence: streets,
+    circuit_km: fromMatrix ? circuitKm : undefined,
+    franchise_cases: fromMatrix ? FRANCHISE_CASES : [],
+    // Notes and differences from the LPTRP, in words. Never fixed silently.
+    flags: [
+      ...(entry.flags ?? []).map((flag) => `LPTRP transcription: ${flag}`),
+      // Each route is a loop; where the LPTRP doesn't close it (route 1),
+      // it's kept as written. The quotes let the schema check both ends.
+      ...(first === last
+        ? []
+        : [
+            `The LPTRP's street sequence starts at "${first}" and ends at "${last}"; kept as written.`,
+          ]),
+      ...(fromMatrix && circuitKm !== entry.official_length_km
+        ? [
+            `The fare matrix (plate ${PLATE}) gives a ${circuitKm} km circuit; the LPTRP gives ${entry.official_length_km} km.`,
+          ]
+        : []),
+    ],
+  };
 };
+
+const routes = lptrpRoutes.map(routeRecord);
 
 const write = (file: string, records: unknown[]) =>
   writeFileSync(
@@ -248,7 +292,7 @@ const write = (file: string, records: unknown[]) =>
     `${JSON.stringify(records, null, 2)}\n`,
   );
 
-write("routes.json", [route]);
+write("routes.json", routes);
 write("places.json", places);
 write("route-stops.json", stops);
 
@@ -256,7 +300,7 @@ const unpinned = places
   .filter((place) => !place.coords)
   .map((place) => place.id);
 console.log(
-  `Wrote route ${LPTRP_NO}: ${stops.length} stops, ${places.length} places, ${coords.size} pinned` +
+  `Wrote ${routes.length} routes from the LPTRP. Route ${LPTRP_NO}: ${stops.length} stops, ${places.length} places, ${coords.size} pinned` +
     (unpinned.length > 0 ? ` (not pinned yet: ${unpinned.join(", ")})` : "") +
     ".",
 );
