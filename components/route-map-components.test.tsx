@@ -210,6 +210,14 @@ describe("the routes list", () => {
     expect(html).not.toContain("Close routes");
   });
 
+  // Decision 0015: every route in the LTFRB route plan, with or without a
+  // fare matrix, and without the preview flag (the tests don't set it).
+  it("lists all 20 LPTRP routes, each linking to its page", () => {
+    expect(html.match(/<li /g)).toHaveLength(20);
+    expect(html).toContain('href="/routes/15-sta-elena"');
+    expect(html).toContain('href="/routes/7-marasbaras"');
+  });
+
   it("says the routes are official, in one line under its heading", () => {
     expect(html).toMatch(
       /<h1 [^>]*>Routes<\/h1><p [^>]*>Official LTFRB routes in Tacloban City<\/p>/,
