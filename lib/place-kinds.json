@@ -1,0 +1,167 @@
+{
+  "not_destinations": [
+    "administrative",
+    "artwork",
+    "bay",
+    "bus_stop",
+    "coastline",
+    "fixme",
+    "fountain",
+    "hill",
+    "information",
+    "milestone",
+    "navigationaid",
+    "peak",
+    "security_booth",
+    "shelter",
+    "wreck"
+  ],
+  "default_icon": "location",
+  "icons": {
+    "airplane": ["aerodrome", "terminal"],
+    "bag-handle": [
+      "accessories;clothes",
+      "bag",
+      "boutique",
+      "clothes",
+      "department_store",
+      "gift",
+      "jewelry",
+      "mall",
+      "retail",
+      "second_hand",
+      "shoes"
+    ],
+    "barbell": ["fitness_centre"],
+    "bed": ["apartment", "guest_house", "hostel", "hotel", "motel", "resort"],
+    "beer": ["alcohol", "bar", "beverages", "drinks", "karaoke_box"],
+    "boat": ["ferry_terminal"],
+    "bus": ["bus_station", "taxi"],
+    "business": [
+      "commercial",
+      "community_centre",
+      "courthouse",
+      "industrial",
+      "office",
+      "public_building",
+      "townhall"
+    ],
+    "cafe": [
+      "bakery",
+      "cafe",
+      "chocolate",
+      "coffee",
+      "confectionery",
+      "ice_cream",
+      "pastry",
+      "tea"
+    ],
+    "car": [
+      "car",
+      "car_parts",
+      "car_repair",
+      "car_wash",
+      "motorcycle",
+      "motorcycle_repair",
+      "parking",
+      "truck",
+      "tyres"
+    ],
+    "card": ["bank", "payment_centre"],
+    "cart": [
+      "convenience",
+      "general",
+      "greengrocer",
+      "grocery",
+      "marketplace",
+      "supermarket",
+      "variety_store",
+      "wholesale"
+    ],
+    "cash": [
+      "atm",
+      "bureau_de_change",
+      "lottery",
+      "money_lender",
+      "money_transfer",
+      "pawnbroker"
+    ],
+    "cut": ["beauty", "hairdresser", "massage", "tattoo"],
+    "desktop": ["computer", "electronics", "electronics_repair"],
+    "fast-food": ["fast_food", "kiosk"],
+    "film": ["cinema"],
+    "flame": ["fuel", "gas"],
+    "football": ["pitch", "sports", "sports_centre", "sports_hall", "stadium"],
+    "game-controller": [
+      "adult_gaming_centre",
+      "amusement_arcade",
+      "gambling",
+      "internet_cafe"
+    ],
+    "hammer": [
+      "appliance",
+      "doityourself",
+      "furniture",
+      "glaziery",
+      "hardware",
+      "houseware",
+      "metal_construction",
+      "paint"
+    ],
+    "home": ["residential"],
+    "leaf": [
+      "dog_park",
+      "garden",
+      "nature_reserve",
+      "park",
+      "playground",
+      "recreation_ground"
+    ],
+    "library": ["books", "library"],
+    "mail": ["post_depot", "post_office"],
+    "medical": ["chemist", "medical_supply", "pharmacy"],
+    "medkit": [
+      "clinic",
+      "dentist",
+      "doctors",
+      "health_post",
+      "hospital",
+      "veterinary"
+    ],
+    "paw": ["pet", "pet_grooming"],
+    "phone-portrait": ["mobile_phone", "telecommunication"],
+    "print": ["copyshop", "photo", "printer_ink", "stationery"],
+    "restaurant": [
+      "butcher",
+      "caterer",
+      "deli",
+      "food",
+      "food_court",
+      "restaurant",
+      "seafood"
+    ],
+    "school": [
+      "childcare",
+      "college",
+      "driving_school",
+      "kindergarten",
+      "language_school",
+      "music_school",
+      "prep_school",
+      "school",
+      "training",
+      "university"
+    ],
+    "shield": ["fire_station", "military", "police"],
+    "star": [
+      "arts_centre",
+      "attraction",
+      "conference_centre",
+      "events_venue",
+      "memorial",
+      "monument",
+      "museum"
+    ],
+    "water": ["drinking_water", "laundry", "water", "water_point"]
+  }
+}

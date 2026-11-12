@@ -36,13 +36,13 @@ describe("routeMapData", () => {
 
   it("draws route 7's 8 pinned stops in loop order, leaving out Mikyu Mart", () => {
     expect(data.stops.features.map((stop) => stop.properties.name)).toEqual([
-      "NIA",
-      "Robinsons",
+      "National Irrigation Administration Regional Office VIII",
+      "Robinsons Place Tacloban",
       "AEP Signshop",
       "Kalipayan Road",
       "Redemptorist Church",
-      "Sto Niño Church",
-      "Savemore",
+      "Santo Niño Parish",
+      "SaveMore",
       "Corner Sto Niño St",
     ]);
   });

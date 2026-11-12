@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPeso } from "./money";
-import { centavos } from "./types";
+import { formatPeso, formatWholePeso, wholePeso } from "./money";
+import { centavos, type Centavos } from "./types";
 
 describe("formatPeso", () => {
   it("writes an official fare with two decimals", () => {
@@ -24,5 +24,32 @@ describe("formatPeso", () => {
 
   it("refuses a negative amount", () => {
     expect(() => formatPeso(centavos(-100))).toThrow(RangeError);
+  });
+});
+
+describe("wholePeso (UC10)", () => {
+  it.each([
+    [1600, 1600],
+    [1275, 1300],
+    [1125, 1100],
+    [1150, 1200],
+    [1625, 1600],
+    [0, 0],
+  ])("%i centavos is %i to have ready", (amount, expected) => {
+    expect(wholePeso(centavos(amount))).toBe(expected);
+  });
+
+  it("refuses a negative amount", () => {
+    expect(() => wholePeso(-1 as Centavos)).toThrow(RangeError);
+  });
+});
+
+describe("formatWholePeso", () => {
+  it("writes whole pesos without decimals", () => {
+    expect(formatWholePeso(centavos(1300))).toBe("₱13");
+  });
+
+  it("refuses an amount with centavos", () => {
+    expect(() => formatWholePeso(centavos(1275))).toThrow(RangeError);
   });
 });

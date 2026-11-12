@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, manilaDate } from "./dates";
+import { dayBefore, formatDate, manilaDate } from "./dates";
 
 // Manila is UTC+8 all year, so midnight in Manila is 4 pm UTC the day before.
 describe("manilaDate", () => {
@@ -21,5 +21,17 @@ describe("formatDate", () => {
   it("writes a date in words, day first", () => {
     expect(formatDate("2026-09-28")).toBe("28 September 2026");
     expect(formatDate("2022-10-03")).toBe("3 October 2022");
+  });
+});
+
+describe("dayBefore", () => {
+  it("steps back one day", () => {
+    expect(dayBefore("2026-09-28")).toBe("2026-09-27");
+  });
+
+  it("crosses month and year ends, and leap days", () => {
+    expect(dayBefore("2026-10-01")).toBe("2026-09-30");
+    expect(dayBefore("2026-01-01")).toBe("2025-12-31");
+    expect(dayBefore("2028-03-01")).toBe("2028-02-29");
   });
 });

@@ -10,7 +10,6 @@ import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
 import { RoutePicker } from "./RoutePicker";
-import { TripField } from "./TripField";
 import { WrongWayNote } from "./WrongWayNote";
 
 const route = routeRepository
@@ -24,25 +23,6 @@ const fiveKm = fare(
   "2026-10-24",
 );
 if (!fiveKm) throw new Error("no fare");
-
-describe("TripField", () => {
-  it("is one link to the search, named for the trip, with From over To", () => {
-    const html = renderToStaticMarkup(
-      <TripField from="Robinsons" to="Savemore" />,
-    );
-    expect(html).toMatch(/^<a [^>]*href="\/search"/);
-    expect(html).toMatch(
-      /^<a [^>]*aria-label="Change the trip, Robinsons to Savemore"/,
-    );
-    expect(html).toMatch(/^<a [^>]*class="[^"]*bg-ground/);
-    expect(html.indexOf(">Robinsons<")).toBeLessThan(
-      html.indexOf(">Savemore<"),
-    );
-    expect(html).toContain(">Edit</span>");
-    // One link only: the field is the whole target.
-    expect(html.match(/<a /g)).toHaveLength(1);
-  });
-});
 
 describe("RouteOptionCard", () => {
   const card = (

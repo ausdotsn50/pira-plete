@@ -42,14 +42,14 @@ describe("searchLandmarks", () => {
 
   it("lists route 7's 9 landmarks in route order, Marasbaras to downtown", () => {
     expect(landmarks.map((landmark) => landmark.name)).toEqual([
-      "NIA",
+      "National Irrigation Administration Regional Office VIII",
       "Mikyu Mart",
-      "Robinsons",
+      "Robinsons Place Tacloban",
       "AEP Signshop",
       "Kalipayan Road",
       "Redemptorist Church",
-      "Sto Niño Church",
-      "Savemore",
+      "Santo Niño Parish",
+      "SaveMore",
       "Corner Sto Niño St",
     ]);
   });
@@ -65,10 +65,15 @@ describe("searchLandmarks", () => {
     ).toBe(true);
   });
 
-  it("carries the other names commuters use", () => {
+  it("goes by the map's name, and keeps the others for search", () => {
     expect(landmarks.find((l) => l.id === "robinsons-south")?.aliases).toEqual([
+      "Robinsons",
       "Robinsons South",
       "Robinsons Tacloban",
+    ]);
+    expect(landmarks.find((l) => l.id === "savemore")?.aliases).toEqual([
+      "Savemore",
+      "SM Savemore Tacloban",
     ]);
   });
 });
@@ -137,26 +142,30 @@ describe("filterLandmarks", () => {
   });
 
   it("finds a name from its first letters", () => {
-    expect(names("rob")).toEqual(["Robinsons"]);
+    expect(names("rob")).toEqual(["Robinsons Place Tacloban"]);
   });
 
   it("finds a name typed without its accent, keeping route order", () => {
-    expect(names("nino")).toEqual(["Sto Niño Church", "Corner Sto Niño St"]);
+    expect(names("nino")).toEqual(["Santo Niño Parish", "Corner Sto Niño St"]);
     expect(names("Sto. Niño")).toEqual([
-      "Sto Niño Church",
+      "Santo Niño Parish",
       "Corner Sto Niño St",
     ]);
   });
 
   it("finds a name anywhere in it, not only at the start", () => {
-    expect(names("church")).toEqual(["Redemptorist Church", "Sto Niño Church"]);
+    expect(names("church")).toEqual([
+      "Redemptorist Church",
+      "Santo Niño Parish",
+    ]);
   });
 
   it("puts names that start with what's typed first, then route order", () => {
     expect(names("s")).toEqual([
-      "Sto Niño Church",
-      "Savemore",
-      "Robinsons",
+      "Santo Niño Parish",
+      "SaveMore",
+      "National Irrigation Administration Regional Office VIII",
+      "Robinsons Place Tacloban",
       "AEP Signshop",
       "Redemptorist Church",
       "Corner Sto Niño St",
@@ -164,7 +173,7 @@ describe("filterLandmarks", () => {
   });
 
   it("finds a landmark by another name commuters use", () => {
-    expect(names("tacloban")).toEqual(["Robinsons"]);
+    expect(names("tacloban")).toEqual(["Robinsons Place Tacloban", "SaveMore"]);
   });
 
   it("finds nothing for a name no landmark has", () => {
@@ -177,12 +186,12 @@ describe("nearestLandmark", () => {
     expect(nearestLandmark(landmarks, niaPin)?.id).toBe("nia");
   });
 
-  it("finds a landmark about 300 m away", () => {
-    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0027))?.id).toBe("nia");
+  it("finds a place about 130 m away", () => {
+    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0012))?.id).toBe("nia");
   });
 
-  it("finds nothing when the nearest landmark is about 500 m away", () => {
-    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0045))).toBeUndefined();
+  it("finds nothing about 170 m away, past the 150 m limit", () => {
+    expect(nearestLandmark(landmarks, southOf(niaPin, 0.0015))).toBeUndefined();
   });
 
   it("skips places that aren't pinned", () => {

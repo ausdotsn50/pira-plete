@@ -43,7 +43,7 @@ export default function HomePage() {
         className="flex h-control-lg items-center gap-3 rounded-field border-(length:--border-mid) border-line bg-ground px-3.5 text-[16px] text-muted"
       >
         <Icon name="search-outline" tone="muted" />
-        Search a landmark, like Robinsons
+        Search a place, like Robinsons
       </Link>
     </MapSheet>
   );

@@ -1,8 +1,8 @@
 "use client";
 
-// Two equal tabs, Fare and Info, under the trip-detail head (the design
-// system's Tabs): the WAI-ARIA tabs pattern. The panels are rendered on the
-// server and passed in; only which one shows lives here.
+// Equal tabs (the design system's Tabs): Fare and Info under the trip-detail
+// head, Suggestions, Saved and Recent on the search. The WAI-ARIA tabs pattern.
+// The panels are passed in; only which one shows lives here.
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { cx } from "./cx";
@@ -28,9 +28,18 @@ type TabsProps = {
   label: string;
   /** Each tab's id (for its element ids), label and panel. */
   tabs: { id: string; label: string; panel: ReactNode }[];
+  /** The space around each panel's content. */
+  panelClassName?: string;
+  /** Smaller and lighter, so the entries below read first (the search). */
+  quiet?: boolean;
 };
 
-export function Tabs({ label, tabs }: TabsProps) {
+export function Tabs({
+  label,
+  tabs,
+  panelClassName = "pt-4",
+  quiet = false,
+}: TabsProps) {
   const [selected, setSelected] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -48,7 +57,7 @@ export function Tabs({ label, tabs }: TabsProps) {
       <div
         role="tablist"
         aria-label={label}
-        className="grid grid-cols-2 border-b border-divider"
+        className="grid auto-cols-fr grid-flow-col border-b border-divider"
       >
         {tabs.map((tab, i) => (
           <button
@@ -66,10 +75,17 @@ export function Tabs({ label, tabs }: TabsProps) {
             onClick={() => setSelected(i)}
             onKeyDown={onKeyDown}
             className={cx(
-              "min-h-tap border-b-(length:--border-tab) text-[16px]",
+              "min-h-tap border-b-(length:--border-tab)",
+              quiet ? "text-[15px]" : "text-[16px]",
               i === selected
-                ? "border-action font-bold text-ink"
-                : "border-transparent font-semibold text-muted",
+                ? cx(
+                    "border-action text-ink",
+                    quiet ? "font-semibold" : "font-bold",
+                  )
+                : cx(
+                    "border-transparent text-muted",
+                    quiet ? "font-normal" : "font-semibold",
+                  ),
             )}
           >
             {tab.label}
@@ -84,7 +100,7 @@ export function Tabs({ label, tabs }: TabsProps) {
           aria-labelledby={`tab-${tab.id}`}
           hidden={i !== selected}
           tabIndex={0}
-          className="pt-4"
+          className={panelClassName}
         >
           {tab.panel}
         </div>

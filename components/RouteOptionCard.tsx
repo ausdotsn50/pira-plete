@@ -13,6 +13,8 @@ type RouteOptionCardProps = {
   fare: Fare;
   /** Whole km from the fare matrix (decision 0006). */
   rideKm: number;
+  /** The km is worked out from a place's point on the route (decision 0006). */
+  about?: boolean;
   /** Set when walking is quicker than riding round the loop (decision 0008). */
   walkMinutes?: number;
   /** The route the map draws: an action border and "Shown on the map". */
@@ -36,6 +38,7 @@ export function RouteOptionCard({
   route,
   fare,
   rideKm,
+  about = false,
   walkMinutes,
   chosen = false,
   pick,
@@ -86,7 +89,8 @@ export function RouteOptionCard({
           </h2>
           {detail && <p className="small">{detail}</p>}
           <p id={`${id}-ride`} className="caption text-muted">
-            {vehicleText(route)}, {rideKm} km ride
+            {vehicleText(route)}, {about ? "about " : ""}
+            {rideKm} km ride
           </p>
           {walkMinutes !== undefined && (
             <p className="caption text-muted">

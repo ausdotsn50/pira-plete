@@ -20,18 +20,24 @@ export function BackButton({
   label,
   variant = "float",
 }: BackButtonProps) {
+  // In a nav landmark, so nothing on the page sits outside a landmark.
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      className={cx(
-        "flex size-tap items-center justify-center",
-        variant === "float"
-          ? "absolute top-4 left-4 z-10 rounded-pill border border-line bg-surface"
-          : "-ml-2.5",
-      )}
+    <nav
+      aria-label="Back"
+      className={cx(variant === "float" && "absolute top-4 left-4 z-10")}
     >
-      <Icon name="chevron-back" size={20} />
-    </Link>
+      <Link
+        href={href}
+        aria-label={label}
+        className={cx(
+          "flex size-tap items-center justify-center",
+          variant === "float"
+            ? "rounded-pill border border-line bg-surface"
+            : "-ml-2.5",
+        )}
+      >
+        <Icon name="chevron-back" size={20} />
+      </Link>
+    </nav>
   );
 }

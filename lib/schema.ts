@@ -19,6 +19,11 @@ const distance = z.number().nonnegative().transform(km);
 const length = z.number().positive().transform(km);
 const money = z.int().nonnegative().transform(centavos);
 
+// A record on OpenStreetMap, the map data behind the street map.
+const osmId = z
+  .string()
+  .regex(/^(node|way|relation)\/\d+$/, "use node/123, way/123 or relation/123");
+
 export const VehicleClassSchema = z.enum(["traditional_puj", "modern_puj"]);
 export type VehicleClass = z.infer<typeof VehicleClassSchema>;
 
@@ -58,13 +63,8 @@ export const PlaceSchema = z.strictObject({
       source: z.enum(["manual", "survey"]),
     })
     .optional(),
-  osm_id: z
-    .string()
-    .regex(
-      /^(node|way|relation)\/\d+$/,
-      "use node/123, way/123 or relation/123",
-    )
-    .optional(),
+  // Its record on the map, a link only: the pin stays the reference.
+  osm_id: osmId.optional(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 
@@ -178,3 +178,54 @@ export const RoutePhotoSchema = z.strictObject({
   height: z.int().positive(),
 });
 export type RoutePhoto = z.infer<typeof RoutePhotoSchema>;
+
+// A named place on the map, from OpenStreetMap through our street map
+// (decision 0014), written by scripts/osm-places.mts. Not a fare landmark: it
+// has no matrix km of its own, so its ride comes from its point on the route.
+// Where a place is, as far as the map can tell: a transit app's second line,
+// such as "Real Street, Barangay 66-A, Tacloban City". A part it can't tell is
+// missing, never guessed.
+const addressParts = {
+  street: text.optional(),
+  barangay: text.optional(),
+  city: text.optional(),
+};
+
+export const OsmPlaceSchema = z.strictObject({
+  /** Its record on the map, which also names it across rebuilds. */
+  osm_id: osmId,
+  name: text,
+  /** What it is, as the map says: "pharmacy", "fast_food". */
+  kind: text,
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** The routes that pass within 400 m; none means no route serves it. */
+  lptrp_nos: z.array(lptrpNo),
+  ...addressParts,
+});
+export type OsmPlace = z.infer<typeof OsmPlaceSchema>;
+
+export const OsmPlacesSchema = z.strictObject({
+  attribution: text,
+  licence: text,
+  /** The date of the OpenStreetMap data in the street map. */
+  osm_date: z.iso.date(),
+  /**
+   * OpenStreetMap's names for our own landmarks, confirmed by eye. `name` is
+   * the one a linked landmark shows under, so a place reads the same on the map
+   * and in the app; all of them are search names, not rows.
+   */
+  landmark_names: z.array(
+    z.strictObject({
+      place_id: slug,
+      name: text.optional(),
+      osm_names: z.array(text).min(1),
+    }),
+  ),
+  /** Our own landmarks' addresses, from where their pins fall. */
+  landmark_addresses: z
+    .array(z.strictObject({ place_id: slug, ...addressParts }))
+    .default([]),
+  places: z.array(OsmPlaceSchema),
+});
+export type OsmPlaces = z.infer<typeof OsmPlacesSchema>;

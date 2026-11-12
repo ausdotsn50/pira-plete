@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
-import { Icon } from "@/components/Icon";
 import { InfoNote } from "@/components/InfoNote";
 import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
+import { RoutePhotoCard } from "@/components/RoutePhotoCard";
 import { Tabs } from "@/components/Tabs";
 import { routeRepository } from "@/lib/data";
 import { routeTitle, vehicleText } from "@/lib/route-words";
@@ -33,9 +33,8 @@ export function generateStaticParams() {
 
 /**
  * One route's details for a trip (board 10, decision 0012): the map on the
- * ride, the route's photo card with its name, and the Fare and Info tabs.
- * What goes in the tabs is still being decided (Dina, 2026-10-26), so each
- * says what's coming.
+ * ride, the route's photo card with its name, and the Fare and Info tabs,
+ * still to be designed.
  */
 export default async function TripDetailsPage({
   params,
@@ -49,7 +48,6 @@ export default async function TripDetailsPage({
 
   const { route } = ride;
   const { title } = routeTitle(route.name);
-  const photo = routeRepository.routePhoto(route);
   // Back to the options with this route still picked; the cheapest needs no
   // ?route.
   const back = optionsHref(
@@ -70,35 +68,16 @@ export default async function TripDetailsPage({
           }}
         />
       )}
-      <MapSheet label={route.name}>
+      <MapSheet label={route.name} size="tall">
         {/* The route's photo card, as on the routes list (decision 0010):
             the vehicle's photo, or without one, dark with a faint bus. */}
         <div className="mt-5">
-          <div className="relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-card bg-ink text-on-fill">
-            {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={photo.src}
-                width={photo.width}
-                height={photo.height}
-                alt={`The ${photo.view} of a vehicle on the ${title} route, with its signboard`}
-                className="absolute inset-0 -z-10 size-full object-cover"
-              />
-            ) : (
-              <Icon
-                name="bus-outline"
-                size={28}
-                tone="muted"
-                className="absolute top-4 right-4"
-              />
-            )}
-            <div className="flex flex-col gap-0.5 px-4 pt-7 pb-3 [background:linear-gradient(to_bottom,transparent,var(--photo-shade)_28px)]">
-              <h1 className="page-title">{title}</h1>
-              <p className="caption">
-                {vehicleText(route)}, {route.name}
-              </p>
-            </div>
-          </div>
+          <RoutePhotoCard
+            photo={routeRepository.routePhoto(route)}
+            title={title}
+            caption={`${vehicleText(route)}, ${route.name}`}
+            routeName={title}
+          />
         </div>
         <div className="mt-6">
           <Tabs
@@ -109,8 +88,7 @@ export default async function TripDetailsPage({
                 label: "Fare",
                 panel: (
                   <InfoNote>
-                    Coming soon: the fare for this ride with its source, and
-                    what commuters report paying.
+                    Coming soon: the fare for this ride and its source.
                   </InfoNote>
                 ),
               },

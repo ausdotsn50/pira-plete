@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { routeRepository } from "./data";
 import { manilaDate } from "./dates";
-import { fare } from "./fare";
+import { earlierPeriod, fare, scheduledPeriod } from "./fare";
 import { addOnFare, round25 } from "./test-fixtures";
 import { km, type Centavos } from "./types";
 
@@ -114,5 +114,52 @@ describe("fare", () => {
     type Result = NonNullable<ReturnType<typeof fare>>;
     expectTypeOf<Result["regular"]>().toEqualTypeOf<Centavos>();
     expectTypeOf<Result["discounted"]>().toEqualTypeOf<Centavos>();
+  });
+});
+
+describe("earlierPeriod (UC08)", () => {
+  const [old, current] = periods;
+  if (!old || !current) throw new Error("expected two periods");
+
+  it("finds the 2023 rate before the 28 Sep 2026 one", () => {
+    expect(earlierPeriod(periods, current)?.id).toBe("trad-2023-10-08");
+  });
+
+  it("has nothing before the first period on record", () => {
+    expect(earlierPeriod(periods, old)).toBeUndefined();
+  });
+
+  it("ignores other vehicle classes", () => {
+    const modern = {
+      ...old,
+      id: "modern",
+      vehicle_class: "modern_puj" as const,
+    };
+    expect(earlierPeriod([modern, current], current)).toBeUndefined();
+  });
+});
+
+describe("scheduledPeriod (UC08)", () => {
+  it("has nothing scheduled after the current rate", () => {
+    expect(
+      scheduledPeriod(periods, "traditional_puj", UNDER_14),
+    ).toBeUndefined();
+  });
+
+  it("names the next rate while the trip date is still before it", () => {
+    expect(
+      scheduledPeriod(periods, "traditional_puj", "2026-09-27")?.effective_from,
+    ).toBe("2026-09-28");
+  });
+
+  it("picks the soonest of several scheduled rates", () => {
+    const [, current] = periods;
+    if (!current) throw new Error("expected two periods");
+    const later = { ...current, id: "later", effective_from: "2027-01-01" };
+    const sooner = { ...current, id: "sooner", effective_from: "2026-12-01" };
+    expect(
+      scheduledPeriod([...periods, later, sooner], "traditional_puj", UNDER_14)
+        ?.id,
+    ).toBe("sooner");
   });
 });

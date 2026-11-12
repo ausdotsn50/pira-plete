@@ -1,8 +1,8 @@
 // Ride distance along a route (decision 0006): km come from the fare
 // matrix's chainage, never from the traced line. UC02 part 1 adds the walk
 // rule and fares on top of this.
-import { distanceKm } from "./geo";
-import type { Place, RouteStop } from "./schema";
+import { distanceKm, type LatLng } from "./geo";
+import type { RouteStop } from "./schema";
 import { km, type Km } from "./types";
 
 /** The stops a trip boards and gets off at, and the km it rides between them. */
@@ -92,7 +92,8 @@ export type Trip =
 export function tripBetween(
   stops: readonly RouteStop[],
   circuitKm: number,
-  places: readonly Place[],
+  // Anything with an id and a pin: a landmark, or a place on the map.
+  places: readonly { id: string; coords?: LatLng }[],
   fromPlaceId: string,
   toPlaceId: string,
 ): Trip | undefined {

@@ -38,6 +38,11 @@ const ICONS_IN_USE = [
   "navigate",
   "add",
   "remove",
+  "time-outline",
+  "bookmark-outline",
+  "bookmark",
+  "home-outline",
+  "briefcase-outline",
 ];
 
 const VERSION = "8.1.0";

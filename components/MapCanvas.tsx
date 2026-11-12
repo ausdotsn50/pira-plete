@@ -24,13 +24,16 @@ import {
   ROUTE_LAYER_IDS,
   ROUTE_UNDER_TRIP_OPACITY,
   routeFilters,
+  stopSize,
   TILES_BOX,
   TILES_MIN_ZOOM,
   tripFeatures,
 } from "@/lib/map-style";
 import type { RouteMapData } from "@/lib/route-map";
 
+import { endLabels } from "./map-end-labels";
 import { chosenRoute, readMapColours } from "./map-loading";
+import { onPickChange, pickPinPoint, setPickedSpot } from "./map-pick";
 import { onTripChange, shownTrip, type ShownTrip } from "./map-trip";
 import { setBearing, setMapHandle } from "./map-view";
 
@@ -117,9 +120,10 @@ function framed(
 }
 
 /**
- * Streets only, or the chosen route's line and stops alone (decision 0010).
- * With a ride, the ride on top and the route faint under it; with a walk,
- * the walk alone (0012).
+ * Streets only until a route is chosen, then that route alone with its
+ * direction and stops (decision 0010). With a ride, the ride on top and the
+ * route faint under it; with a walk, the walk alone (0012). With no route
+ * chosen, none shows: a route only appears once there's a route or a trip.
  */
 function showRoute(
   map: MapLibreMap,
@@ -136,13 +140,34 @@ function showRoute(
     trip?.kind === "ride" ? ROUTE_UNDER_TRIP_OPACITY : 1,
   );
   for (const id of ROUTE_LAYER_IDS) {
-    map.setLayoutProperty(id, "visibility", chosen ? "visible" : "none");
+    map.setLayoutProperty(
+      id,
+      "visibility",
+      chosen !== undefined ? "visible" : "none",
+    );
   }
-  if (!chosen) return;
-  const filters = routeFilters(chosen);
+  if (chosen === undefined) return;
+  const highlight = trip?.highlight;
+  const filters = routeFilters(chosen, highlight?.stopIds);
+  const size = stopSize(highlight !== undefined);
+  map.setPaintProperty("stops", "circle-radius", size.radius);
+  map.setPaintProperty("stops", "circle-stroke-width", size.stroke);
   map.setFilter("route-lines", filters.line);
+  map.setFilter("route-arrows", filters.line);
   map.setFilter("stops", filters.stops);
   map.setFilter("stop-names", filters.stops);
+}
+
+/** The spot under the pick page's pin, if it's showing. */
+function spotUnderPin(map: MapLibreMap) {
+  const point = pickPinPoint();
+  if (!point) return undefined;
+  const frame = map.getContainer().getBoundingClientRect();
+  const { lat, lng } = map.unproject([
+    point.x - frame.left,
+    point.y - frame.top,
+  ]);
+  return { lat, lng };
 }
 
 type MapCanvasProps = {
@@ -168,6 +193,7 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
         ? undefined
         : pathRoute;
   const shownRef = useRef({ chosen, trip });
+  const labelsRef = useRef<ReturnType<typeof endLabels> | null>(null);
 
   useEffect(() => {
     const element = container.current;
@@ -206,6 +232,31 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     // The page's map controls (the zoom buttons and the compass) work the
     // map through map-view.ts. The map credit is in the sheet (MapSheet).
     map.on("rotate", () => setBearing(Math.round(map.getBearing())));
+    // Pick on map: the spot under the pin follows the map, and a tap moves
+    // the map so the tapped spot is under the pin (WCAG 2.5.7: no drag
+    // needed). The arrow keys move the map too, once it has focus.
+    const followPin = () => setPickedSpot(spotUnderPin(map));
+    map.on("move", followPin);
+    const stopFollowing = onPickChange(() => {
+      if (pickPinPoint() && !map.isMoving()) followPin();
+    });
+    map.on("click", (event) => {
+      const point = pickPinPoint();
+      if (!point) return;
+      const frame = map.getContainer().getBoundingClientRect();
+      map.panBy(
+        [
+          event.point.x - (point.x - frame.left),
+          event.point.y - (point.y - frame.top),
+        ],
+        {
+          duration: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? 0
+            : 300,
+        },
+      );
+    });
     const first =
       framed(data, shownRef.current.chosen, shownRef.current.trip) ?? TILES_BOX;
     map.fitBounds(first, {
@@ -214,12 +265,22 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       animate: false,
     });
 
+    // A trip's name labels stay on the map above the sheet, clear of its edges.
+    const labels = endLabels(map, () => {
+      const { width, height, top } = map.getContainer().getBoundingClientRect();
+      const sheet = shownSheet()?.getBoundingClientRect().top;
+      const bottom = sheet === undefined ? height : sheet - top;
+      return { left: 8, top: 8, right: width - 8, bottom: bottom - 6 };
+    });
+    labelsRef.current = labels;
+
     // Until the first draw, any error means there's no usable map.
     let loaded = false;
     map.once("load", () => {
       loaded = true;
       readyRef.current = true;
       showRoute(map, shownRef.current.chosen, shownRef.current.trip);
+      labels.show(shownRef.current.trip);
       const duration = () =>
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
       setMapHandle({
@@ -233,8 +294,12 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     });
 
     return () => {
+      stopFollowing();
+      setPickedSpot(undefined);
       setMapHandle(undefined);
       setBearing(0);
+      labels.remove();
+      labelsRef.current = null;
       readyRef.current = false;
       mapRef.current = null;
       map.remove();
@@ -247,7 +312,10 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
     shownRef.current = { chosen, trip };
     const map = mapRef.current;
     if (!map) return;
-    if (readyRef.current) showRoute(map, chosen, trip);
+    if (readyRef.current) {
+      showRoute(map, chosen, trip);
+      labelsRef.current?.show(trip);
+    }
     // A list sheet with no route chosen: nothing new to show, so the view
     // stays where it was (the home's) as the list rises over it.
     if (!chosen && tallSheet()) return;
