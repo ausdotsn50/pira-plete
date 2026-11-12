@@ -9,7 +9,9 @@ import { km } from "@/lib/types";
 import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
+import { RouteCardPlaceholder } from "./RouteCardPlaceholder";
 import { RoutePicker } from "./RoutePicker";
+import { TopProgress } from "./TopProgress";
 import { WrongWayNote } from "./WrongWayNote";
 
 const route = routeRepository
@@ -172,5 +174,25 @@ describe("WrongWayNote", () => {
       "About a 6-minute walk. Riding would take you round the whole loop.",
     );
     expect(html).not.toContain("₱");
+  });
+});
+
+describe("TopProgress", () => {
+  it("is an indeterminate progress bar in the action colour", () => {
+    const html = renderToStaticMarkup(<TopProgress />);
+    expect(html).toMatch(
+      /^<div role="progressbar" aria-label="Loading the trip"/,
+    );
+    expect(html).not.toContain("aria-valuenow");
+    expect(html).toContain("bg-action motion-safe:animate-progress");
+  });
+});
+
+describe("RouteCardPlaceholder", () => {
+  it("holds a card's place, and is read out once as loading", () => {
+    const html = renderToStaticMarkup(<RouteCardPlaceholder />);
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain(">Loading the trip<");
+    expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(7);
   });
 });

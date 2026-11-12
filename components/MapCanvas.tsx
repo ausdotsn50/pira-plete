@@ -174,9 +174,11 @@ type MapCanvasProps = {
   data: RouteMapData;
   /** Called if the map can't start or its street map doesn't load. */
   onError: () => void;
+  /** Called once the map has drawn its first full view. */
+  onReady?: () => void;
 };
 
-export default function MapCanvas({ data, onError }: MapCanvasProps) {
+export default function MapCanvas({ data, onError, onReady }: MapCanvasProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   // Set once the style has loaded: only then can layers be shown or hidden.
@@ -281,6 +283,8 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       readyRef.current = true;
       showRoute(map, shownRef.current.chosen, shownRef.current.trip);
       labels.show(shownRef.current.trip);
+      // The first idle comes once the tiles, the route and its labels are in.
+      if (onReady) map.once("idle", onReady);
       const duration = () =>
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
       setMapHandle({
@@ -304,7 +308,7 @@ export default function MapCanvas({ data, onError }: MapCanvasProps) {
       mapRef.current = null;
       map.remove();
     };
-  }, [data, onError]);
+  }, [data, onError, onReady]);
 
   // A new page or trip: show its route and trip, if it has them, and frame
   // them above the sheet.

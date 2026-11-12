@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import HomePage from "@/app/(map)/page";
 
 import { BackButton } from "./BackButton";
+import { MapCurtain } from "./MapCurtain";
 import { MapLoader } from "./MapLoader";
 import { MapSheet } from "./MapSheet";
 import { RouteCards } from "./RouteCards";
@@ -119,14 +120,32 @@ describe("the home", () => {
 });
 
 describe("MapLoader", () => {
-  it("renders nothing on the server, so the page never waits for the map", () => {
+  it("renders only the curtain on the server, so the page never waits for the map", () => {
     const data = {
       routes: { type: "FeatureCollection" as const, features: [] },
       stops: { type: "FeatureCollection" as const, features: [] },
       bounds: undefined,
     };
-    expect(
-      renderToStaticMarkup(<MapLoader data={data} failed={<p>failed</p>} />),
-    ).toBe("");
+    const html = renderToStaticMarkup(
+      <MapLoader data={data} failed={<p>failed</p>} />,
+    );
+    expect(html).toContain("Loading the map");
+    expect(html).not.toContain("failed");
+  });
+});
+
+describe("MapCurtain", () => {
+  it("breathes with the words in the middle, and lets taps through", () => {
+    const html = renderToStaticMarkup(<MapCurtain />);
+    expect(html).toContain("pointer-events-none");
+    expect(html).toContain("motion-safe:animate-breathe");
+    expect(html).toContain("motion-safe:animate-fade-pulse");
+    expect(html).toContain(">Loading the map<");
+  });
+
+  it("fades away once the map has drawn, hidden from screen readers", () => {
+    const html = renderToStaticMarkup(<MapCurtain lifting />);
+    expect(html).toContain("opacity-0");
+    expect(html).toContain('aria-hidden="true"');
   });
 });

@@ -169,6 +169,62 @@
   --shadow-focus-action: var(--focus-ring-on-action);
 }
 
+/* Loading motion (the trip loading flow): the top bar, the shine on a
+   placeholder, the map's breathing ground and its pulsing words, and the fade
+   as content arrives. Each one is used behind motion-safe:, so with reduced
+   motion nothing moves. The ground breathes in colour, not opacity, so the
+   map drawing underneath never shows through. */
+@theme {
+  --animate-progress: progress 1.4s linear infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-fade-pulse: fade-pulse 2.4s ease-in-out infinite;
+  --animate-fade-in: fade-in 300ms ease-out both;
+
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      background-color: var(--concrete);
+    }
+    50% {
+      background-color: color-mix(in srgb, var(--concrete) 55%, var(--surface));
+    }
+  }
+  @keyframes fade-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
 @layer base {
   html {
     line-height: 1.4;

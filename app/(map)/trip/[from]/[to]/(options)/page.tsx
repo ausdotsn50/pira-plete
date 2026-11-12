@@ -19,7 +19,7 @@ import {
   shownRoutes,
   tripOptions,
   type Ride,
-} from "../../trip-data";
+} from "../../../trip-data";
 
 // Landmark pairs are prerendered; a trip from any other place on the map is
 // worked out on its first visit (decision 0014), so the page reads its address
@@ -78,77 +78,80 @@ export default async function TripPage({
     <>
       <BackButton href={searchHref(from, to)} label="Back to search" />
       <MapSheet label="Trip options">
-        <h1 className="sr-only">
-          Trip options, {nameOf(from)} to {nameOf(to)}
-        </h1>
-        <RememberTrip from={from} to={to} />
-        {!first && !wrongWay && (
-          <div className="mt-6">
-            <InfoNote>
-              No route passes near both {nameOf(from)} and {nameOf(to)}.
-            </InfoNote>
-          </div>
-        )}
-        {!first && wrongWay && (
-          <div className="mt-6">
-            {walkFrom && walkTo && (
-              <MapTrip
-                trip={{
-                  kind: "walk",
-                  from: walkFrom,
-                  to: walkTo,
-                  highlight: {
-                    start: { role: "From", name: nameOf(from) },
-                    finish: { role: "To", name: nameOf(to) },
-                    stopIds: [],
-                  },
-                }}
-              />
-            )}
-            <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
-          </div>
-        )}
-        {first && (
-          <>
-            <p className="small mt-4 mb-2 text-muted">
-              {several
-                ? `${rides.length} routes serve this trip, cheapest first`
-                : "1 route serves this trip"}
-            </p>
-            {several ? (
-              // Several routes: pick one, and the map draws it.
-              <RoutePicker trips={trips}>
-                {rides.map((ride) => (
-                  <Option
-                    key={ride.route.lptrp_no}
-                    ride={ride}
-                    pick={{ name: "route", checked: ride === first }}
-                    detailsHref={detailsHref(from, to, ride.route.lptrp_no)}
-                  />
-                ))}
-              </RoutePicker>
-            ) : (
-              // One route: the same card, chosen, and its trip on the map.
-              <>
-                {first.stretch && (
-                  <MapTrip
-                    trip={{
-                      kind: "ride",
-                      lptrpNo: first.route.lptrp_no,
-                      stretch: first.stretch,
-                      highlight: first.highlight,
-                    }}
-                  />
-                )}
-                <Option
-                  ride={first}
-                  chosen
-                  detailsHref={detailsHref(from, to, first.route.lptrp_no)}
+        {/* Fades in over the loading placeholder (loading.tsx). */}
+        <div className="flex flex-col motion-safe:animate-fade-in">
+          <h1 className="sr-only">
+            Trip options, {nameOf(from)} to {nameOf(to)}
+          </h1>
+          <RememberTrip from={from} to={to} />
+          {!first && !wrongWay && (
+            <div className="mt-6">
+              <InfoNote>
+                No route passes near both {nameOf(from)} and {nameOf(to)}.
+              </InfoNote>
+            </div>
+          )}
+          {!first && wrongWay && (
+            <div className="mt-6">
+              {walkFrom && walkTo && (
+                <MapTrip
+                  trip={{
+                    kind: "walk",
+                    from: walkFrom,
+                    to: walkTo,
+                    highlight: {
+                      start: { role: "From", name: nameOf(from) },
+                      finish: { role: "To", name: nameOf(to) },
+                      stopIds: [],
+                    },
+                  }}
                 />
-              </>
-            )}
-          </>
-        )}
+              )}
+              <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
+            </div>
+          )}
+          {first && (
+            <>
+              <p className="small mt-4 mb-2 text-muted">
+                {several
+                  ? `${rides.length} routes serve this trip, cheapest first`
+                  : "1 route serves this trip"}
+              </p>
+              {several ? (
+                // Several routes: pick one, and the map draws it.
+                <RoutePicker trips={trips}>
+                  {rides.map((ride) => (
+                    <Option
+                      key={ride.route.lptrp_no}
+                      ride={ride}
+                      pick={{ name: "route", checked: ride === first }}
+                      detailsHref={detailsHref(from, to, ride.route.lptrp_no)}
+                    />
+                  ))}
+                </RoutePicker>
+              ) : (
+                // One route: the same card, chosen, and its trip on the map.
+                <>
+                  {first.stretch && (
+                    <MapTrip
+                      trip={{
+                        kind: "ride",
+                        lptrpNo: first.route.lptrp_no,
+                        stretch: first.stretch,
+                        highlight: first.highlight,
+                      }}
+                    />
+                  )}
+                  <Option
+                    ride={first}
+                    chosen
+                    detailsHref={detailsHref(from, to, first.route.lptrp_no)}
+                  />
+                </>
+              )}
+            </>
+          )}
+        </div>
       </MapSheet>
     </>
   );

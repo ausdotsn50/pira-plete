@@ -20,6 +20,8 @@ type LandmarkListProps = {
   savedIcon?: ReactNode;
   /** The landmark already picked for the field being filled, if any. */
   selectedId?: string;
+  /** The landmark whose trip is opening: its row stays lit until it does. */
+  pendingId?: string;
   onPick: (landmark: Landmark) => void;
   /** Up from the first option: hand focus back to the search field. */
   onLeaveTop?: () => void;
@@ -40,6 +42,7 @@ export function LandmarkList({
   savedNames,
   savedIcon,
   selectedId,
+  pendingId,
   onPick,
   onLeaveTop,
 }: LandmarkListProps) {
@@ -86,7 +89,11 @@ export function LandmarkList({
             onClick={() => onPick(landmark)}
             onKeyDown={(event) => onKeyDown(event, index)}
             onFocus={() => setActiveIndex(index)}
-            className={cx(ROW, "group min-h-control text-ink")}
+            className={cx(
+              ROW,
+              "group min-h-control text-ink",
+              landmark.id === pendingId && "bg-action-tint",
+            )}
           >
             <span aria-hidden="true" className={ROW_ICON}>
               {savedAs ? savedIcon : icon}
