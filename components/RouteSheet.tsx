@@ -52,6 +52,12 @@ type RouteSheetProps = {
   footnote?: ReactNode;
   /** Where a pull down from the lowest height goes: the list it came from. */
   closeHref: string;
+  /**
+   * The height it opens at. Half by default, so a route shows above it;
+   * tall where what comes under the header is the point of the page, like
+   * a trip's fares.
+   */
+  opensAt?: "half" | "tall";
   children: ReactNode;
 };
 
@@ -67,8 +73,9 @@ type Drag = {
 };
 
 /**
- * A route page's sheet (board 3B to 3E): it opens at half, so the route
- * shows above it, and drags between three heights, low, half and tall.
+ * A route page's sheet (board 3B to 3E), and a trip's details (boards F3
+ * and F4): it opens at half, so the route shows above it, or tall
+ * (opensAt), and drags between three heights, low, half and tall.
  * The content scrolls inside at every height. Dragging down stops at low;
  * only a new pull that starts at low closes it, back to the list, so
  * pulling down to see the map never leaves the page by accident. Back, top
@@ -79,10 +86,11 @@ export function RouteSheet({
   header,
   footnote,
   closeHref,
+  opensAt = "half",
   children,
 }: RouteSheetProps) {
   const router = useRouter();
-  const [height, setHeight] = useState<Height>("half");
+  const [height, setHeight] = useState<Height>(opensAt);
   const [dragTop, setDragTop] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
   const [lowPx, setLowPx] = useState(0);

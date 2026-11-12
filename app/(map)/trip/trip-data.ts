@@ -121,6 +121,8 @@ export async function tripOptions(from: string, to: string) {
       to,
     );
     if (!trip) return [];
+    // Every stop the ride passes, from boarding to getting off.
+    const passStops = stopsOnPass(stops, trip.pass, circuitKm);
     const estimated = points.length > 0;
     const rideKm = km(chargedKm(trip.pass.rideKm));
     // The point on the line stands in for a place too far off it to board at.
@@ -136,6 +138,12 @@ export async function tripOptions(from: string, to: string) {
         rideKm,
         /** Worked out from a place's point on the route, not the matrix alone. */
         estimated,
+        /**
+         * The stops the ride passes in order, both ends included: matrix
+         * landmarks, and a place on the map as a stop at its point on the
+         * route.
+         */
+        stops: passStops,
         stretch:
           trip.kind === "ride" && line
             ? lineStretch(
@@ -152,7 +160,7 @@ export async function tripOptions(from: string, to: string) {
         highlight: {
           start: { role: `Board${near(from)}`, name: nameOf(from) },
           finish: { role: `Get off${near(to)}`, name: nameOf(to) },
-          stopIds: stopsOnPass(stops, trip.pass, circuitKm)
+          stopIds: passStops
             .map((stop) => stop.place_id)
             .filter((id) => id !== from && id !== to),
         } satisfies TripHighlight,

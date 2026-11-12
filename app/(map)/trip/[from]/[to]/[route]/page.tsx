@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
+import { FareSource } from "@/components/FareSource";
 import { InfoNote } from "@/components/InfoNote";
-import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
 import { RoutePhotoCard } from "@/components/RoutePhotoCard";
+import { RouteSheet } from "@/components/RouteSheet";
 import { Tabs } from "@/components/Tabs";
+import { TripFare } from "@/components/TripFare";
+import { TripInfo } from "@/components/TripInfo";
 import { routeRepository } from "@/lib/data";
 import { routeTitle, vehicleText } from "@/lib/route-words";
+import { isPlaceId } from "@/lib/search";
 
 import { optionsHref, tripOptions } from "../../../trip-data";
 
@@ -32,21 +36,26 @@ export function generateStaticParams() {
 }
 
 /**
- * One route's details for a trip (board 10, decision 0012): the map on the
- * ride, the route's photo card with its name, and the Fare and Info tabs,
- * still to be designed.
+ * One route's details for a trip (boards F3 and F4, decision 0012): the map
+ * on the ride, and a sheet with the route's photo card and two tabs. Fare
+ * has both official fares and the coins to have ready; Info has where the
+ * km comes from, the landmarks on the way and who pays the discount.
+ *
+ * The sheet opens tall, since the fares are what the commuter came for, and
+ * drags down to show the ride on the map. Back, or a pull down from its
+ * lowest height, returns to the options with this route still picked.
  */
 export default async function TripDetailsPage({
   params,
 }: PageProps<"/trip/[from]/[to]/[route]">) {
   const { from, to, route: lptrpNo } = await params;
-  const { rides } = await tripOptions(from, to);
+  const { rides, nameOf } = await tripOptions(from, to);
   const ride = rides.find(
     (option) => String(option.route.lptrp_no) === lptrpNo,
   );
   if (!ride) notFound();
 
-  const { route } = ride;
+  const { route, price } = ride;
   const { title } = routeTitle(route.name);
   // Back to the options with this route still picked; the cheapest needs no
   // ?route.
@@ -55,6 +64,12 @@ export default async function TripDetailsPage({
     to,
     ride === rides[0] ? undefined : route.lptrp_no,
   );
+  // A matrix landmark keeps its km on the route; a place on the map is a
+  // stop at its point on the route, with no km of its own to show.
+  const stops = ride.stops.map((stop) => ({
+    name: nameOf(stop.place_id),
+    km: isPlaceId(stop.place_id) ? undefined : stop.chainage_km,
+  }));
 
   return (
     <>
@@ -65,47 +80,61 @@ export default async function TripDetailsPage({
             kind: "ride",
             lptrpNo: route.lptrp_no,
             stretch: ride.stretch,
+            highlight: ride.highlight,
           }}
         />
       )}
-      <MapSheet label={route.name} size="tall">
-        {/* The route's photo card, as on the routes list (decision 0010):
-            the vehicle's photo, or without one, dark with a faint bus. */}
-        <div className="mt-5">
+      <RouteSheet
+        label={route.name}
+        closeHref={back}
+        opensAt="tall"
+        footnote={price && <FareSource periods={[price.period]} />}
+        header={
+          // The route page's photo card: the name over the vehicle, or dark
+          // with a faint bus without a photo.
           <RoutePhotoCard
             photo={routeRepository.routePhoto(route)}
             title={title}
             caption={`${vehicleText(route)}, ${route.name}`}
             routeName={title}
+            large
           />
-        </div>
-        <div className="mt-6">
+        }
+      >
+        <div className="mt-4">
           <Tabs
             label="Trip details"
+            panelClassName="pt-2"
             tabs={[
               {
                 id: "fare",
                 label: "Fare",
-                panel: (
-                  <InfoNote>
-                    Coming soon: the fare for this ride and its source.
-                  </InfoNote>
+                panel: price ? (
+                  <TripFare fare={price} />
+                ) : (
+                  <div className="pt-2">
+                    <InfoNote>
+                      No LTFRB fare is published for this trip yet.
+                    </InfoNote>
+                  </div>
                 ),
               },
               {
                 id: "info",
                 label: "Info",
                 panel: (
-                  <InfoNote>
-                    Coming soon: the stops on this ride, and how to spot its
-                    vehicle.
-                  </InfoNote>
+                  <TripInfo
+                    rideKm={ride.rideKm}
+                    estimated={ride.estimated}
+                    period={price?.period}
+                    stops={stops}
+                  />
                 ),
               },
             ]}
           />
         </div>
-      </MapSheet>
+      </RouteSheet>
     </>
   );
 }
