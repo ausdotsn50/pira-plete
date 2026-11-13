@@ -164,6 +164,12 @@
   --shadow-focus: var(--focus-ring);
 }
 
+/* A computer's window (board 8B): sand around the app's column, and a 1px
+   line on each side of it. Phones and narrow windows don't change. */
+@theme {
+  --breakpoint-wide: 56.25rem;
+}
+
 /* Loading motion (the trip loading flow): the top bar, the shine on a
    placeholder, the map's breathing ground and its pulsing words, and the fade
    as content arrives. Each one is used behind motion-safe:, so with reduced

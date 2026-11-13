@@ -21,7 +21,7 @@ type ErrorProps = {
  */
 export default function PageError({ retry }: ErrorProps) {
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-screen flex-col bg-concrete">
+    <div className="mx-auto flex h-dvh w-full max-w-screen flex-col bg-concrete wide:outline wide:outline-line">
       <div
         role="alert"
         className="flex flex-1 flex-col items-center justify-center px-8 text-center"

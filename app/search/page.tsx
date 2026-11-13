@@ -23,7 +23,7 @@ export default function SearchPage() {
   });
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-screen flex-col">
+    <div className="mx-auto flex h-dvh w-full max-w-screen flex-col bg-surface wide:outline wide:outline-line">
       <main className="flex min-h-0 flex-1 flex-col">
         <h1 className="sr-only">Trip search</h1>
         <TripSearch
