@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useRef,
   useSyncExternalStore,
+  useTransition,
   type ReactNode,
 } from "react";
 
@@ -24,6 +25,7 @@ import {
 } from "./map-pick";
 import { mapFailed, onMapViewChange } from "./map-view";
 import { MapCredit } from "./MapCredit";
+import { TopProgress } from "./TopProgress";
 import { tripHref } from "./trip-search-state";
 import { usePlaces } from "./use-places";
 
@@ -94,18 +96,29 @@ export function PickOnMap({ landmarks, pin, back }: PickOnMapProps) {
     request.action ??
     (request.field === "to" ? "Set destination" : "Set origin");
 
+  // Taking the spot opens the trip, or goes back to the search: the top bar
+  // runs from the tap, as on the search, until the next screen takes over
+  // (the trip's own loading screen carries it on).
+  const [leaving, startLeaving] = useTransition();
+  const opensTrip = request.field === "to" && request.from !== undefined;
   const use = () => {
-    if (!landmark || sameAsFrom) return;
+    if (!landmark || sameAsFrom || leaving) return;
     if (request.field === "to" && request.from) {
-      router.push(tripHref(request.from, landmark));
+      const from = request.from;
+      startLeaving(() => router.push(tripHref(from, landmark)));
       return;
     }
     choosePicked(landmark);
-    router.push("/search");
+    startLeaving(() => router.push("/search"));
   };
 
   return (
     <>
+      {leaving && (
+        <TopProgress
+          label={opensTrip ? "Loading the trip" : "Going back to the search"}
+        />
+      )}
       <header
         ref={head}
         className="absolute inset-x-0 top-0 z-10 border-b border-line bg-surface"

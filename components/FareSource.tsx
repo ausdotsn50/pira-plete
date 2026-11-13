@@ -17,12 +17,12 @@ export const FARE_GUIDE_URLS: Partial<
 };
 
 /**
- * Where the fares on the cards come from, in the small print at the foot of
- * the trip options and details (MapSheet's and RouteSheet's footnote), just
- * above the map credit: one line per LTFRB fare guide the fares use, linking
- * to the guide. It names the vehicle class, so the cards don't repeat it.
- * The short month keeps it on one line on a phone. 20px under what comes
- * before it.
+ * Where a trip's fare comes from, in the small print at the foot of its
+ * details (RouteSheet's footnote), just above the map credit: one line per
+ * LTFRB fare guide, linking to the guide. It names the vehicle class, so
+ * the photo card doesn't repeat it. Not on the trip options: the routes of
+ * one trip can be different vehicles, with different guides. The short
+ * month keeps it on one line on a phone. 20px under what comes before it.
  */
 export function FareSource({ periods }: { periods: readonly FarePeriod[] }) {
   if (periods.length === 0) return null;

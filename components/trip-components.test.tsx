@@ -11,7 +11,6 @@ import { LiveryLine } from "./LiveryLine";
 import { ProvenanceLine } from "./ProvenanceLine";
 import { RouteOptionCard } from "./RouteOptionCard";
 import {
-  FareSourcePlaceholder,
   RouteCardPlaceholder,
   TripHeadingPlaceholder,
 } from "./RouteCardPlaceholder";
@@ -238,12 +237,6 @@ describe("RouteCardPlaceholder", () => {
     const html = renderToStaticMarkup(<TripHeadingPlaceholder />);
     expect(html).toMatch(/^<div aria-hidden="true"/);
     expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(2);
-  });
-
-  it("holds the fare source's line too, hidden from screen readers", () => {
-    const html = renderToStaticMarkup(<FareSourcePlaceholder />);
-    expect(html).toMatch(/^<span aria-hidden="true" class="mt-5 /);
-    expect(html).toContain("motion-safe:animate-shimmer");
   });
 });
 

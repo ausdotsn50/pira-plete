@@ -1,5 +1,4 @@
 import {
-  FareSourcePlaceholder,
   RouteCardPlaceholder,
   TripHeadingPlaceholder,
 } from "@/components/RouteCardPlaceholder";
@@ -20,11 +19,7 @@ export default function TripOptionsLoading() {
     <>
       <TopProgress />
       <TripLoadingBack />
-      <RouteSheet
-        label="Trip options"
-        header={<TripHeadingPlaceholder />}
-        footnote={<FareSourcePlaceholder />}
-      >
+      <RouteSheet label="Trip options" header={<TripHeadingPlaceholder />}>
         <RouteCardPlaceholder />
       </RouteSheet>
     </>

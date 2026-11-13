@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
-import { FareSource } from "@/components/FareSource";
 import { MapSheet } from "@/components/MapSheet";
 import { MapTrip } from "@/components/MapTrip";
 import { InfoNote } from "@/components/InfoNote";
@@ -12,7 +11,7 @@ import { RouteSheet } from "@/components/RouteSheet";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
 import { isPlaceId, isTripServed } from "@/lib/search";
-import { faresDiffer, farePeriods } from "@/lib/trip-options";
+import { faresDiffer } from "@/lib/trip-options";
 
 import {
   detailsHref,
@@ -48,7 +47,8 @@ export function generateStaticParams() {
  *
  * The sheet opens with how many routes serve the trip, the commuter's first
  * question, and the trip under it, so they can check it's the one they
- * searched. Under the cards, the fare guide they come from.
+ * searched. Each route's fare guide is cited on its details, not here: the
+ * routes of one trip can be different vehicles, with different guides.
  */
 export default async function TripPage({
   params,
@@ -135,11 +135,11 @@ export default async function TripPage({
           heading to show the whole ride. */}
       <RouteSheet
         label="Trip options"
-        footnote={<FareSource periods={farePeriods(rides)} />}
         header={
-          // 22px extra bold over a 14px line, 4px apart, then 16px to the
-          // cards: one group, then the cards. All that shows at the lowest
-          // height, so the sheet still says what it is.
+          // 22px extra bold over a 14px line, 4px apart, then 20px to the
+          // cards (16 here, 4 above the cards): one group, then the cards.
+          // All that shows at the lowest height, so the sheet still says
+          // what it is.
           <div className="flex flex-col gap-1 pb-4 motion-safe:animate-fade-in">
             <h1 className="sheet-title tracking-[-0.01em]">
               {several
@@ -153,8 +153,11 @@ export default async function TripPage({
           </div>
         }
       >
-        {/* Fades in over the loading placeholder (loading.tsx). */}
-        <div className="flex flex-col motion-safe:animate-fade-in">
+        {/* Fades in over the loading placeholder (loading.tsx). 4px of room
+            above the first card, inside the scrolling part: its 2px border
+            is half outline, and its focus ring reaches 4px out, and the
+            scrolling part cuts off whatever pokes past its top. */}
+        <div className="flex flex-col pt-1 motion-safe:animate-fade-in">
           <RememberTrip from={from} to={to} />
           {several ? (
             // Several routes: pick one, and the map draws it.

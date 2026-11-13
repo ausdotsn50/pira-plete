@@ -29,7 +29,8 @@ export function TripHeadingPlaceholder() {
  */
 export function RouteCardPlaceholder() {
   return (
-    <div aria-busy="true" className="flex flex-col">
+    // 4px above the card, as the real cards have.
+    <div aria-busy="true" className="flex flex-col pt-1">
       <p className="sr-only">Loading the trip</p>
       <div
         aria-hidden="true"
@@ -68,17 +69,5 @@ export function RouteCardPlaceholder() {
         </div>
       </div>
     </div>
-  );
-}
-
-/**
- * The fare source's line while the options load, in MapSheet's footnote, so
- * the map credit sits where it will once the page arrives.
- */
-export function FareSourcePlaceholder() {
-  return (
-    <span aria-hidden="true" className="mt-5 flex h-[15.4px] items-center">
-      <span className={`${BAR} h-2.5 w-64`} />
-    </span>
   );
 }

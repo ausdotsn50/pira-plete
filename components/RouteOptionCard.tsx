@@ -36,8 +36,8 @@ type RouteOptionCardProps = {
  * a thumbnail and the short name, with the trip's ride and both fares. The
  * left column reads down as the commuter's questions: which route, how far,
  * and what they pay with a discount; the regular fare stands on the right,
- * where the eye compares cards. The vehicle class isn't repeated on each
- * card: the fare guide under the cards names it.
+ * where the eye compares cards. The vehicle class and the fare guide are on
+ * the route's details for the trip.
  *
  * The same card whether one route serves the trip or several. The chosen
  * card links to the route's details.
