@@ -22,6 +22,11 @@ describe("formatDate", () => {
     expect(formatDate("2026-09-28")).toBe("28 September 2026");
     expect(formatDate("2022-10-03")).toBe("3 October 2022");
   });
+
+  it("shortens the month to three letters for small print", () => {
+    expect(formatDate("2026-09-28", { short: true })).toBe("28 Sep 2026");
+    expect(formatDate("2023-10-08", { short: true })).toBe("8 Oct 2023");
+  });
 });
 
 describe("dayBefore", () => {

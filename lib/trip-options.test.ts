@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";
+import { tripBetween } from "./distance";
 import { fare } from "./fare";
-import { cheapestFirst, farePeriods } from "./trip-options";
+import { cheapestFirst, faresDiffer, farePeriods } from "./trip-options";
 import { km } from "./types";
 
 // Real fares from the current traditional PUJ table: 5 km is ₱16.00, 2 km
-// is ₱14.00. Route 9 isn't in data/ yet, so it stands in by number only.
+// is ₱14.00. The sorting tests below use route numbers only, with made-up
+// ride lengths; the last test rides the real routes 7 and 9.
 const priced = (rideKm: number) => {
   const price = fare(
     routeRepository.farePeriods(),
@@ -37,6 +39,52 @@ describe("cheapestFirst", () => {
   it("puts a route with no fare yet last", () => {
     const order = cheapestFirst([option(7), option(9, 5)]);
     expect(order.map((o) => o.route.lptrp_no)).toEqual([9, 7]);
+  });
+});
+
+describe("faresDiffer", () => {
+  it("is true when one route costs less", () => {
+    expect(faresDiffer([option(7, 5), option(9, 2)])).toBe(true);
+  });
+
+  it("is false when the fares are the same, or only one has a fare", () => {
+    expect(faresDiffer([option(7, 5), option(9, 5)])).toBe(false);
+    expect(faresDiffer([option(7, 5), option(12)])).toBe(false);
+  });
+});
+
+// Route 9 is route 7's loop without the NIA stretch, with route 7's matrix
+// km from Robinsons (local decision 0016), so both serve Robinsons → SaveMore.
+describe("a trip two routes serve", () => {
+  const places = routeRepository.places();
+  // Complete routes only, as production lists them for trips.
+  const complete = routeRepository.listRoutes({ includeIncomplete: false });
+  const rides = complete.flatMap((route) => {
+    if (route.circuit_km === undefined || !route.vehicle_class) return [];
+    const trip = tripBetween(
+      routeRepository.routeStops(route),
+      route.circuit_km,
+      places,
+      "robinsons-south",
+      "savemore",
+    );
+    if (trip?.kind !== "ride") return [];
+    const price = fare(
+      routeRepository.farePeriods(),
+      km(trip.pass.rideKm),
+      route.vehicle_class,
+      "2026-10-26",
+    );
+    return [{ lptrp_no: route.lptrp_no, rideKm: trip.pass.rideKm, price }];
+  });
+
+  it("is ridden by routes 7 and 9, both complete", () => {
+    expect(rides.map((ride) => ride.lptrp_no)).toEqual([7, 9]);
+  });
+
+  it("is 5 km and ₱16.00 on both, since route 9 keeps route 7's km", () => {
+    expect(rides.map((ride) => ride.rideKm)).toEqual([5, 5]);
+    expect(rides.map((ride) => ride.price?.regular)).toEqual([1600, 1600]);
   });
 });
 

@@ -110,5 +110,85 @@
     "printed_direction": "outbound",
     "printed_km": 6,
     "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "robinsons-south",
+    "chainage_km": 0,
+    "printed_direction": "inbound",
+    "printed_km": 2,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "aep-signshop",
+    "chainage_km": 1,
+    "printed_direction": "inbound",
+    "printed_km": 3,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "kalipayan-road",
+    "chainage_km": 2,
+    "printed_direction": "inbound",
+    "printed_km": 4,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "redemptorist-church",
+    "chainage_km": 3,
+    "printed_direction": "inbound",
+    "printed_km": 5,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "sto-nino-church",
+    "chainage_km": 4,
+    "printed_direction": "inbound",
+    "printed_km": 6,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "savemore",
+    "chainage_km": 5,
+    "printed_direction": "outbound",
+    "printed_km": 0,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "corner-sto-nino-st",
+    "chainage_km": 6,
+    "printed_direction": "outbound",
+    "printed_km": 1,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "redemptorist-church",
+    "chainage_km": 7,
+    "printed_direction": "outbound",
+    "printed_km": 2,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "kalipayan-road",
+    "chainage_km": 8,
+    "printed_direction": "outbound",
+    "printed_km": 3,
+    "matrix_plate": "084402"
+  },
+  {
+    "lptrp_no": 9,
+    "place_id": "aep-signshop",
+    "chainage_km": 9,
+    "printed_direction": "outbound",
+    "printed_km": 4,
+    "matrix_plate": "084402"
   }
 ]

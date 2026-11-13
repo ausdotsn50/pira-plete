@@ -3,6 +3,7 @@ import Link from "next/link";
 import { routeTitle } from "@/lib/route-words";
 
 import { Icon } from "./Icon";
+import { RouteThumbnail, type RoutePhoto } from "./RouteThumbnail";
 
 export type RouteCardItem = {
   /** The route page, /routes/7-marasbaras. */
@@ -12,13 +13,7 @@ export type RouteCardItem = {
   /** The vehicle, "Traditional PUJ". */
   details: string;
   /** The jeepney's photo, once there is one (decision 0010). */
-  photo?: {
-    src: string;
-    width: number;
-    height: number;
-    /** Where the crop centres, so the vehicle stays in the thumbnail. */
-    focus?: string;
-  };
+  photo?: RoutePhoto;
 };
 
 /**
@@ -51,25 +46,7 @@ export function RouteCards({ routes }: { routes: RouteCardItem[] }) {
             key={route.href}
             className="relative flex items-center gap-3 py-3"
           >
-            <span className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-field border border-line-card bg-ground">
-              {route.photo ? (
-                // Decorative: the link is the route's name, so the photo adds
-                // nothing to read out (alt=""). Its description is on the page.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={route.photo.src}
-                  width={route.photo.width}
-                  height={route.photo.height}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="size-full object-cover"
-                  style={{ objectPosition: route.photo.focus ?? "50% 35%" }}
-                />
-              ) : (
-                <Icon name="bus-outline" size={22} tone="muted" />
-              )}
-            </span>
+            <RouteThumbnail photo={route.photo} />
             <div className="flex min-w-0 flex-1 flex-col">
               <h2 className="body font-bold">
                 {/* The whole row is the link: its ::after covers the row,

@@ -6,16 +6,16 @@ type RoutePhotoCardProps = {
   photo: RoutePhoto | undefined;
   /** The short name ("Marasbaras"), large on the photo. */
   title: string;
-  /** The line under it ("Traditional PUJ, Tacloban City – Marasbaras"). */
+  /** The line under it, the full LPTRP name ("Tacloban City – Marasbaras"). */
   caption: string;
   /** For the photo's description: "The side of a vehicle on the …". */
   routeName: string;
   /** The heading level the title takes on its page. */
   as?: "h1" | "h2";
   /**
-   * The route page's size: the card's own 20px bold name, over the full name
-   * a step up at 14px, so it reads at a glance over the photo. Otherwise
-   * 20px over 13px, as on the trip details.
+   * The size the route page and the trip details use: the card's own 20px
+   * bold name, over the full name a step up at 14px, so it reads at a glance
+   * over the photo. Otherwise 20px over 13px.
    */
   large?: boolean;
 };
@@ -41,6 +41,9 @@ export function RoutePhotoCard({
           width={photo.width}
           height={photo.height}
           alt={`The ${photo.view} of a vehicle on the ${routeName} route, with its signboard`}
+          // It's where the sheet is dragged from: a mouse drag mustn't pull
+          // the photo out as a file instead.
+          draggable={false}
           className="absolute inset-0 -z-10 size-full object-cover"
         />
       ) : (

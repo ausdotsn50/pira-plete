@@ -86,7 +86,6 @@ export default async function RoutePage({
       <BackButton href="/routes" label="Back to routes" />
       <RouteSheet
         label={route.name}
-        closeHref="/routes"
         footnote={<RoutePlanSource />}
         header={
           photo ? (
