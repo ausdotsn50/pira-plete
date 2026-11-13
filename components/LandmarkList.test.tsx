@@ -31,6 +31,12 @@ describe("LandmarkList", () => {
     );
   });
 
+  it("lights it as a rounded tile behind the row, 8px past it each side", () => {
+    expect(list("savemore")).toMatch(
+      /class="[^"]*before:-inset-x-2 before:inset-y-0\.75 before:-z-10 before:rounded-control before:bg-action-tint[^"]*"/,
+    );
+  });
+
   it("lights nothing while no trip is opening", () => {
     expect(list()).not.toContain("bg-action-tint");
   });

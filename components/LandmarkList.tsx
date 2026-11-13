@@ -28,6 +28,16 @@ type LandmarkListProps = {
 };
 
 /**
+ * The row whose trip is opening (board 5B): a tint as a rounded tile behind
+ * it, 8px past the icon and the text on each side and 3px in from the row's
+ * top and bottom, so it reads as a press, not a band across the list. The
+ * row's own content doesn't move. The top bar says the trip is loading;
+ * this only says which place was tapped.
+ */
+const OPENING =
+  "relative isolate before:absolute before:-inset-x-2 before:inset-y-0.75 before:-z-10 before:rounded-control before:bg-action-tint";
+
+/**
  * Search results, one row each: a pin, the name, and the routes it's on
  * underneath, or for a saved place a bookmark, its saved name, and the
  * landmark underneath. A keyboard-accessible listbox: Tab or Down
@@ -92,7 +102,7 @@ export function LandmarkList({
             className={cx(
               ROW,
               "group min-h-control text-ink",
-              landmark.id === pendingId && "bg-action-tint",
+              landmark.id === pendingId && OPENING,
             )}
           >
             <span aria-hidden="true" className={ROW_ICON}>
