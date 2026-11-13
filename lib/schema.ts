@@ -19,31 +19,55 @@ const distance = z.number().nonnegative().transform(km);
 const length = z.number().positive().transform(km);
 const money = z.int().nonnegative().transform(centavos);
 
+// A record on OpenStreetMap, the map data behind the street map.
+const osmId = z
+  .string()
+  .regex(/^(node|way|relation)\/\d+$/, "use node/123, way/123 or relation/123");
+
 export const VehicleClassSchema = z.enum(["traditional_puj", "modern_puj"]);
 export type VehicleClass = z.infer<typeof VehicleClassSchema>;
 
-// From the LPTRP (LTFRB MC 2024-035), except circuit_km, which comes from the
-// fare-landmark matrix and is missing until the matrix is entered.
-export const RouteSchema = z.strictObject({
-  lptrp_no: lptrpNo,
-  name: text,
-  slug,
-  vehicle_class: VehicleClassSchema,
-  lptrp_mode: text,
-  authorized_units: z.int().positive(),
-  official_length_km: length,
-  street_sequence: z
-    .array(text)
-    .min(2)
-    .refine(
-      (names) => names[0] === names.at(-1),
-      "must start and end at the same place: each LPTRP route is a closed loop",
-    ),
-  circuit_km: length.optional(),
-  franchise_cases: z.array(text).default([]),
-  livery_colour: text.optional(),
-  flags: z.array(text).default([]),
-});
+// From the LPTRP (LTFRB MC 2024-035), except circuit_km and vehicle_class,
+// which come from the fare-landmark matrix and are missing until it's
+// entered. The LPTRP's "PUJ Class 1" or "Class 2" is a vehicle size, not a
+// fare class, so the fare class is never guessed: it's set when a matrix
+// ("LTFRB Traditional PUJ") proves it.
+export const RouteSchema = z
+  .strictObject({
+    lptrp_no: lptrpNo,
+    name: text,
+    slug,
+    vehicle_class: VehicleClassSchema.optional(),
+    lptrp_mode: text,
+    authorized_units: z.int().positive(),
+    official_length_km: length,
+    street_sequence: z.array(text).min(2),
+    circuit_km: length.optional(),
+    franchise_cases: z.array(text).default([]),
+    livery_colour: text.optional(),
+    flags: z.array(text).default([]),
+  })
+  .superRefine((route, ctx) => {
+    // Each LPTRP route is a closed loop, so its street sequence starts and
+    // ends at the same place. Where the LPTRP itself doesn't (route 1 starts
+    // at "Kassel City Mindanao Drive" and ends at "Mindanao Drive"), it's
+    // kept as written, never closed silently, and a flag must quote both
+    // ends. Quoted, because one end can sit inside the other's name.
+    const first = route.street_sequence[0]!;
+    const last = route.street_sequence.at(-1)!;
+    if (first === last) return;
+    const explained = route.flags.some(
+      (flag) => flag.includes(`"${first}"`) && flag.includes(`"${last}"`),
+    );
+    if (!explained) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["street_sequence"],
+        message:
+          "must start and end at the same place (each LPTRP route is a closed loop), or a flag must quote both ends",
+      });
+    }
+  });
 export type Route = z.infer<typeof RouteSchema>;
 
 export const PlaceSchema = z.strictObject({
@@ -58,13 +82,8 @@ export const PlaceSchema = z.strictObject({
       source: z.enum(["manual", "survey"]),
     })
     .optional(),
-  osm_id: z
-    .string()
-    .regex(
-      /^(node|way|relation)\/\d+$/,
-      "use node/123, way/123 or relation/123",
-    )
-    .optional(),
+  // Its record on the map, a link only: the pin stays the reference.
+  osm_id: osmId.optional(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 
@@ -178,3 +197,54 @@ export const RoutePhotoSchema = z.strictObject({
   height: z.int().positive(),
 });
 export type RoutePhoto = z.infer<typeof RoutePhotoSchema>;
+
+// A named place on the map, from OpenStreetMap through our street map
+// (decision 0014), written by scripts/osm-places.mts. Not a fare landmark: it
+// has no matrix km of its own, so its ride comes from its point on the route.
+// Where a place is, as far as the map can tell: a transit app's second line,
+// such as "Real Street, Barangay 66-A, Tacloban City". A part it can't tell is
+// missing, never guessed.
+const addressParts = {
+  street: text.optional(),
+  barangay: text.optional(),
+  city: text.optional(),
+};
+
+export const OsmPlaceSchema = z.strictObject({
+  /** Its record on the map, which also names it across rebuilds. */
+  osm_id: osmId,
+  name: text,
+  /** What it is, as the map says: "pharmacy", "fast_food". */
+  kind: text,
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** The routes that pass within 400 m; none means no route serves it. */
+  lptrp_nos: z.array(lptrpNo),
+  ...addressParts,
+});
+export type OsmPlace = z.infer<typeof OsmPlaceSchema>;
+
+export const OsmPlacesSchema = z.strictObject({
+  attribution: text,
+  licence: text,
+  /** The date of the OpenStreetMap data in the street map. */
+  osm_date: z.iso.date(),
+  /**
+   * OpenStreetMap's names for our own landmarks, confirmed by eye. `name` is
+   * the one a linked landmark shows under, so a place reads the same on the map
+   * and in the app; all of them are search names, not rows.
+   */
+  landmark_names: z.array(
+    z.strictObject({
+      place_id: slug,
+      name: text.optional(),
+      osm_names: z.array(text).min(1),
+    }),
+  ),
+  /** Our own landmarks' addresses, from where their pins fall. */
+  landmark_addresses: z
+    .array(z.strictObject({ place_id: slug, ...addressParts }))
+    .default([]),
+  places: z.array(OsmPlaceSchema),
+});
+export type OsmPlaces = z.infer<typeof OsmPlacesSchema>;

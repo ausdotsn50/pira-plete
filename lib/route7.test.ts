@@ -66,9 +66,11 @@ const startKm = (direction: "inbound" | "outbound") =>
     (stop) => stop.printed_direction === direction && stop.printed_km === 0,
   )?.chainage_km;
 
-const nameAtKm = (chainage: number) => {
+// A stop's names: a landmark linked to the map keeps its matrix name for search.
+const namesAtKm = (chainage: number) => {
   const stop = stops.find((s) => s.chainage_km === chainage);
-  return stop && placesById.get(stop.place_id)?.name;
+  const place = stop && placesById.get(stop.place_id);
+  return place ? [place.name, ...place.names_seen] : [];
 };
 
 describe("route 7 against matrix 084402", () => {
@@ -77,10 +79,11 @@ describe("route 7 against matrix 084402", () => {
     (direction) => {
       const start = startKm(direction);
       expect(start).toBeDefined();
-      const rebuilt = PRINTED[direction].map((_, printedKm) =>
-        nameAtKm(((start ?? 0) + printedKm) % circuitKm),
-      );
-      expect(rebuilt).toEqual(PRINTED[direction]);
+      PRINTED[direction].forEach((printed, printedKm) => {
+        expect(namesAtKm(((start ?? 0) + printedKm) % circuitKm)).toContain(
+          printed,
+        );
+      });
     },
   );
 

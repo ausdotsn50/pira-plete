@@ -41,5 +41,9 @@ export const routeRepository: RouteRepository = createRouteRepository(
     photos: existsSync(path.join(DATA_DIR, DATA_FILES.photos))
       ? readJson(DATA_FILES.photos)
       : [],
+    // Written by scripts/osm-places.mts; the search works without it.
+    osmPlaces: existsSync(path.join(DATA_DIR, DATA_FILES.osmPlaces))
+      ? readJson(DATA_FILES.osmPlaces)
+      : undefined,
   }),
 );

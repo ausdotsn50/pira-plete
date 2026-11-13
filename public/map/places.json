@@ -1,0 +1,254 @@
+{
+  "place-airplane": {
+    "x": 0,
+    "y": 0,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-bag-handle": {
+    "x": 22,
+    "y": 0,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-barbell": {
+    "x": 44,
+    "y": 0,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-bed": {
+    "x": 66,
+    "y": 0,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-beer": {
+    "x": 88,
+    "y": 0,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-boat": {
+    "x": 110,
+    "y": 0,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-bus": {
+    "x": 0,
+    "y": 22,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-business": {
+    "x": 22,
+    "y": 22,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-cafe": {
+    "x": 44,
+    "y": 22,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-car": {
+    "x": 66,
+    "y": 22,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-card": {
+    "x": 88,
+    "y": 22,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-cart": {
+    "x": 110,
+    "y": 22,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-cash": {
+    "x": 0,
+    "y": 44,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-cut": {
+    "x": 22,
+    "y": 44,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-desktop": {
+    "x": 44,
+    "y": 44,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-fast-food": {
+    "x": 66,
+    "y": 44,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-film": {
+    "x": 88,
+    "y": 44,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-flame": {
+    "x": 110,
+    "y": 44,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-football": {
+    "x": 0,
+    "y": 66,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-game-controller": {
+    "x": 22,
+    "y": 66,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-hammer": {
+    "x": 44,
+    "y": 66,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-home": {
+    "x": 66,
+    "y": 66,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-leaf": {
+    "x": 88,
+    "y": 66,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-library": {
+    "x": 110,
+    "y": 66,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-location": {
+    "x": 0,
+    "y": 88,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-mail": {
+    "x": 22,
+    "y": 88,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-medical": {
+    "x": 44,
+    "y": 88,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-medkit": {
+    "x": 66,
+    "y": 88,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-paw": {
+    "x": 88,
+    "y": 88,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-phone-portrait": {
+    "x": 110,
+    "y": 88,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-print": {
+    "x": 0,
+    "y": 110,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-restaurant": {
+    "x": 22,
+    "y": 110,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-school": {
+    "x": 44,
+    "y": 110,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-shield": {
+    "x": 66,
+    "y": 110,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-star": {
+    "x": 88,
+    "y": 110,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  },
+  "place-water": {
+    "x": 110,
+    "y": 110,
+    "width": 22,
+    "height": 22,
+    "pixelRatio": 1
+  }
+}

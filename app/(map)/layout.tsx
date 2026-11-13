@@ -19,7 +19,7 @@ export default function MapLayout({ children }: { children: ReactNode }) {
     includeIncomplete: showIncomplete,
   });
   return (
-    <div className="relative mx-auto h-dvh w-full max-w-screen overflow-hidden bg-concrete">
+    <div className="relative mx-auto h-dvh w-full max-w-screen overflow-hidden bg-concrete wide:outline wide:outline-line">
       <MapLoader
         data={routeMapData(routeRepository, routes)}
         failed={

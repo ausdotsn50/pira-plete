@@ -57,8 +57,6 @@
     0.8
   ); /* Ink at 80%, behind white text on a photo (route cards, decision 0010). Over the lightest photo, white text still reads about 8:1. Never the scrim. */
   --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #0b6e73;
-  --focus-ring-on-action:
-    0 0 0 2px #0b6e73, 0 0 0 4px #ffffff; /* On an action fill: coral on teal is only 1.8:1, so the outer ring is white (6.0:1). */
 }
 
 :root {
@@ -86,7 +84,6 @@
   --control-lg: 52px;
   --icon-sm: 18px;
   --icon-md: 20px;
-  --logo-mark: 30px;
   --screen-width: 390px;
   --border-hair: 1px;
   --border-mid: 1.5px;
@@ -158,7 +155,6 @@
   --spacing-control-lg: var(--control-lg);
   --spacing-icon-sm: var(--icon-sm);
   --spacing-icon-md: var(--icon-md);
-  --spacing-logo-mark: var(--logo-mark);
   --container-screen: var(--screen-width);
 
   /* No elevation shadows anywhere; box-shadow is only for focus rings. */
@@ -166,7 +162,68 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --shadow-focus: var(--focus-ring);
-  --shadow-focus-action: var(--focus-ring-on-action);
+}
+
+/* A computer's window (board 8B): sand around the app's column, and a 1px
+   line on each side of it. Phones and narrow windows don't change. */
+@theme {
+  --breakpoint-wide: 56.25rem;
+}
+
+/* Loading motion (the trip loading flow): the top bar, the shine on a
+   placeholder, the map's breathing ground and its pulsing words, and the fade
+   as content arrives. Each one is used behind motion-safe:, so with reduced
+   motion nothing moves. The ground breathes in colour, not opacity, so the
+   map drawing underneath never shows through. */
+@theme {
+  --animate-progress: progress 1.4s linear infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-fade-pulse: fade-pulse 2.4s ease-in-out infinite;
+  --animate-fade-in: fade-in 300ms ease-out both;
+
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      background-color: var(--concrete);
+    }
+    50% {
+      background-color: color-mix(in srgb, var(--concrete) 55%, var(--surface));
+    }
+  }
+  @keyframes fade-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 @layer base {
@@ -180,9 +237,6 @@
   :where(button, a, input, [tabindex]):focus-visible {
     outline: 2px solid transparent;
     box-shadow: var(--focus-ring);
-  }
-  .on-action :where(button, a, input, [tabindex]):focus-visible {
-    box-shadow: var(--focus-ring-on-action);
   }
 }
 
@@ -227,13 +281,6 @@
     line-height: 1.4;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-  }
-  .wordmark {
-    font-family: var(--font-sans);
-    font-size: 22px;
-    line-height: 1.4;
-    font-weight: 800;
-    letter-spacing: -0.01em;
   }
   .sheet-title {
     font-family: var(--font-sans);

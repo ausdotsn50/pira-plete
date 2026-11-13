@@ -5,12 +5,14 @@ import * as z from "zod";
 
 import {
   FarePeriodSchema,
+  OsmPlacesSchema,
   PlaceSchema,
   RouteLineSchema,
   RoutePhotoSchema,
   RouteSchema,
   RouteStopSchema,
   type FarePeriod,
+  type OsmPlaces,
   type Place,
   type Route,
   type RouteLine,
@@ -26,7 +28,18 @@ export const DATA_FILES = {
   fares: "fares.json",
   lines: "lines",
   photos: "route-photos.json",
+  osmPlaces: "osm-places.json",
 } as const;
+
+/** No OpenStreetMap places yet: the search has its landmarks only. */
+const NO_OSM_PLACES: OsmPlaces = {
+  attribution: "© OpenStreetMap contributors",
+  licence: "ODbL-1.0",
+  osm_date: "1970-01-01",
+  landmark_names: [],
+  landmark_addresses: [],
+  places: [],
+};
 
 /** The data files' contents before checking. Lines are keyed by file name, for example "7.geojson". */
 export type RawDataset = {
@@ -37,6 +50,8 @@ export type RawDataset = {
   lines: Record<string, unknown>;
   /** Missing until the first photo is added: no photos. */
   photos?: unknown;
+  /** Missing until scripts/osm-places.mts has run: no places. */
+  osmPlaces?: unknown;
 };
 
 export type Dataset = {
@@ -46,6 +61,7 @@ export type Dataset = {
   fares: readonly FarePeriod[];
   lines: readonly RouteLine[];
   photos: readonly RoutePhoto[];
+  osmPlaces: OsmPlaces;
 };
 
 export class DataError extends Error {
@@ -90,6 +106,11 @@ export function parseDataset(raw: RawDataset): Dataset {
     DATA_FILES.photos,
     raw.photos ?? [],
   );
+  const osmPlaces = parse(
+    OsmPlacesSchema,
+    DATA_FILES.osmPlaces,
+    raw.osmPlaces ?? NO_OSM_PLACES,
+  );
 
   const lines: RouteLine[] = [];
   for (const [name, value] of Object.entries(raw.lines)) {
@@ -117,6 +138,7 @@ export function parseDataset(raw: RawDataset): Dataset {
     !routeStops ||
     !fares ||
     !photos ||
+    !osmPlaces ||
     problems.length > 0
   ) {
     throw new DataError(problems);
@@ -213,8 +235,56 @@ export function parseDataset(raw: RawDataset): Dataset {
     }
   }
 
+  osmPlaces.places.forEach((place, i) => {
+    const at = `${DATA_FILES.osmPlaces}.places[${i}]`;
+    for (const no of place.lptrp_nos) {
+      if (!routesByNo.has(no)) {
+        problems.push(
+          `${at}.lptrp_nos: no route ${no} in ${DATA_FILES.routes}`,
+        );
+      }
+    }
+  });
+  for (const [place, i] of duplicates(osmPlaces.places, (p) => p.osm_id)) {
+    problems.push(
+      `${DATA_FILES.osmPlaces}.places[${i}].osm_id: "${place.osm_id}" is listed twice`,
+    );
+  }
+  // One row per real place: a landmark's record on the map is the landmark.
+  const linked = places.flatMap((place) =>
+    place.osm_id ? [{ id: place.id, osmId: place.osm_id }] : [],
+  );
+  for (const [link] of duplicates(linked, (l) => l.osmId)) {
+    problems.push(
+      `${DATA_FILES.places}: "${link.id}" links to ${link.osmId}, which another landmark already links to`,
+    );
+  }
+  const linkedIds = new Map(linked.map((link) => [link.osmId, link.id]));
+  osmPlaces.places.forEach((place, i) => {
+    const landmark = linkedIds.get(place.osm_id);
+    if (landmark) {
+      problems.push(
+        `${DATA_FILES.osmPlaces}.places[${i}].osm_id: ${place.osm_id} is the landmark "${landmark}", so it can't also be its own row`,
+      );
+    }
+  });
+  osmPlaces.landmark_addresses.forEach((address, i) => {
+    if (!placeIds.has(address.place_id)) {
+      problems.push(
+        `${DATA_FILES.osmPlaces}.landmark_addresses[${i}].place_id: no place "${address.place_id}" in ${DATA_FILES.places}`,
+      );
+    }
+  });
+  osmPlaces.landmark_names.forEach((names, i) => {
+    if (!placeIds.has(names.place_id)) {
+      problems.push(
+        `${DATA_FILES.osmPlaces}.landmark_names[${i}].place_id: no place "${names.place_id}" in ${DATA_FILES.places}`,
+      );
+    }
+  });
+
   if (problems.length > 0) throw new DataError(problems);
-  return { routes, places, routeStops, fares, lines, photos };
+  return { routes, places, routeStops, fares, lines, photos, osmPlaces };
 }
 
 /** Every record whose key an earlier record already used, with its index. */

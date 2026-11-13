@@ -39,6 +39,14 @@ describe("chosenRoute", () => {
   });
 });
 
+describe("which route a page draws", () => {
+  it("draws none on Pick on map, the home or the routes list", () => {
+    expect(chosenRoute("/pick-on-map")).toBeUndefined();
+    expect(chosenRoute("/")).toBeUndefined();
+    expect(chosenRoute("/routes")).toBeUndefined();
+  });
+});
+
 describe("readMapColours", () => {
   // The values app/globals.css sets.
   const tokens: Record<string, string> = {
@@ -46,6 +54,7 @@ describe("readMapColours", () => {
     "--ink": " #22303a",
     "--action": " #0b6e73",
     "--accent": " #e8664a",
+    "--muted": " #5b6670",
     "--concrete": " #f3eee4",
     "--bay": " #a9d8dc",
     "--park": " #cfe3c4",
@@ -57,6 +66,7 @@ describe("readMapColours", () => {
       ink: "#22303a",
       action: "#0b6e73",
       accent: "#e8664a",
+      muted: "#5b6670",
       land: "#f3eee4",
       water: "#a9d8dc",
       park: "#cfe3c4",

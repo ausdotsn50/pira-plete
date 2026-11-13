@@ -1,0 +1,254 @@
+{
+  "place-airplane": {
+    "x": 0,
+    "y": 0,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-bag-handle": {
+    "x": 44,
+    "y": 0,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-barbell": {
+    "x": 88,
+    "y": 0,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-bed": {
+    "x": 132,
+    "y": 0,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-beer": {
+    "x": 176,
+    "y": 0,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-boat": {
+    "x": 220,
+    "y": 0,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-bus": {
+    "x": 0,
+    "y": 44,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-business": {
+    "x": 44,
+    "y": 44,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-cafe": {
+    "x": 88,
+    "y": 44,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-car": {
+    "x": 132,
+    "y": 44,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-card": {
+    "x": 176,
+    "y": 44,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-cart": {
+    "x": 220,
+    "y": 44,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-cash": {
+    "x": 0,
+    "y": 88,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-cut": {
+    "x": 44,
+    "y": 88,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-desktop": {
+    "x": 88,
+    "y": 88,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-fast-food": {
+    "x": 132,
+    "y": 88,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-film": {
+    "x": 176,
+    "y": 88,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-flame": {
+    "x": 220,
+    "y": 88,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-football": {
+    "x": 0,
+    "y": 132,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-game-controller": {
+    "x": 44,
+    "y": 132,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-hammer": {
+    "x": 88,
+    "y": 132,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-home": {
+    "x": 132,
+    "y": 132,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-leaf": {
+    "x": 176,
+    "y": 132,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-library": {
+    "x": 220,
+    "y": 132,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-location": {
+    "x": 0,
+    "y": 176,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-mail": {
+    "x": 44,
+    "y": 176,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-medical": {
+    "x": 88,
+    "y": 176,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-medkit": {
+    "x": 132,
+    "y": 176,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-paw": {
+    "x": 176,
+    "y": 176,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-phone-portrait": {
+    "x": 220,
+    "y": 176,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-print": {
+    "x": 0,
+    "y": 220,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-restaurant": {
+    "x": 44,
+    "y": 220,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-school": {
+    "x": 88,
+    "y": 220,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-shield": {
+    "x": 132,
+    "y": 220,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-star": {
+    "x": 176,
+    "y": 220,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  },
+  "place-water": {
+    "x": 220,
+    "y": 220,
+    "width": 44,
+    "height": 44,
+    "pixelRatio": 2
+  }
+}

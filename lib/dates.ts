@@ -46,8 +46,24 @@ const MONTHS = [
   "December",
 ];
 
-/** A YYYY-MM-DD date in words: "2026-09-28" is "28 September 2026". */
-export function formatDate(isoDate: string): string {
+/**
+ * A YYYY-MM-DD date in words: "2026-09-28" is "28 September 2026". Short,
+ * for small print that should fit one line: "28 Sep 2026".
+ */
+export function formatDate(
+  isoDate: string,
+  { short = false }: { short?: boolean } = {},
+): string {
   const [year, month, day] = isoDate.split("-").map(Number);
-  return `${day} ${MONTHS[(month ?? 1) - 1]} ${year}`;
+  const name = MONTHS[(month ?? 1) - 1] ?? "";
+  return `${day} ${short ? name.slice(0, 3) : name} ${year}`;
+}
+
+/** The day before a YYYY-MM-DD date: "2026-09-28" gives "2026-09-27". */
+export function dayBefore(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  // Noon UTC, so no time zone can move the date.
+  const date = new Date(Date.UTC(year!, month! - 1, day!, 12));
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
 }

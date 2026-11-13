@@ -53,3 +53,42 @@ export function fare(
 
   return { regular: row.regular, discounted: row.discounted, period: current };
 }
+
+/**
+ * The period of the same vehicle class that started just before this one
+ * (UC08's earlier rate), or undefined for the first one on record. Earlier
+ * periods are kept, never overwritten, so past fares can be explained.
+ */
+export function earlierPeriod(
+  periods: readonly FarePeriod[],
+  period: FarePeriod,
+): FarePeriod | undefined {
+  let earlier: FarePeriod | undefined;
+  for (const candidate of periods) {
+    if (candidate.vehicle_class !== period.vehicle_class) continue;
+    if (candidate.effective_from >= period.effective_from) continue;
+    if (!earlier || candidate.effective_from > earlier.effective_from) {
+      earlier = candidate;
+    }
+  }
+  return earlier;
+}
+
+/**
+ * The first period of a vehicle class that starts after the trip date, so
+ * the screen can say "New rate takes effect on …" (UC08). Undefined when
+ * none is scheduled.
+ */
+export function scheduledPeriod(
+  periods: readonly FarePeriod[],
+  vehicleClass: VehicleClass,
+  tripDate: string,
+): FarePeriod | undefined {
+  let next: FarePeriod | undefined;
+  for (const period of periods) {
+    if (period.vehicle_class !== vehicleClass) continue;
+    if (period.effective_from <= tripDate) continue;
+    if (!next || period.effective_from < next.effective_from) next = period;
+  }
+  return next;
+}

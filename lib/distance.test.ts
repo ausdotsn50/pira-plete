@@ -14,8 +14,11 @@ import { km } from "./types";
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
   .find((r) => r.lptrp_no === 7);
-if (!route?.circuit_km) throw new Error("data/routes.json has no route 7");
+if (!route?.circuit_km || !route.vehicle_class) {
+  throw new Error("data/routes.json has no route 7 with its matrix");
+}
 const circuitKm = route.circuit_km;
+const vehicleClass = route.vehicle_class;
 const stops = routeRepository.routeStops(route);
 
 const pass = (from: string, to: string) => {
@@ -150,7 +153,7 @@ describe("tripBetween on route 7", () => {
         fare(
           routeRepository.farePeriods(),
           km(found.pass.rideKm),
-          route.vehicle_class,
+          vehicleClass,
           "2026-10-24",
         );
       return f && [f.regular, f.discounted];

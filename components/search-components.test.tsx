@@ -2,33 +2,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { AppHeader } from "./AppHeader";
 import { Button, ButtonLink } from "./Button";
 import { ErrorPanel } from "./ErrorPanel";
 import { FromToMarker } from "./FromToMarker";
 import { Icon } from "./Icon";
-import { Logo } from "./Logo";
 
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);
-
-describe("Logo", () => {
-  it("is the placeholder P in the coral circle, then the name", () => {
-    const markup = html(<Logo />);
-    expect(markup).toContain(
-      'aria-hidden="true" class="grid size-logo-mark shrink-0 place-items-center rounded-full bg-accent',
-    );
-    expect(markup).toMatch(/text-ink">P<\/span>/);
-    expect(markup).toContain('<span class="wordmark">Pira Plete</span>');
-  });
-});
-
-describe("AppHeader", () => {
-  it("is a slim action band with the logo", () => {
-    const markup = html(<AppHeader />);
-    expect(markup).toMatch(/^<header class="on-action [^"]*bg-action[^"]*py-3/);
-    expect(markup).toContain("Pira Plete");
-  });
-});
 
 describe("FromToMarker", () => {
   it("is decorative and sized to the dotted line", () => {

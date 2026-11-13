@@ -12,6 +12,7 @@ export type MapHandle = {
 
 let handle: MapHandle | undefined;
 let bearing = 0;
+let failed = false;
 const listeners = new Set<() => void>();
 const tell = () => {
   for (const listener of listeners) listener();
@@ -24,6 +25,13 @@ export function setMapHandle(next: MapHandle | undefined) {
 }
 export const mapHandle = () => handle;
 
+/** The map couldn't start or load, so it won't show on this page load. */
+export function setMapFailed() {
+  failed = true;
+  tell();
+}
+export const mapFailed = () => failed;
+
 /** Which way the map faces, in whole degrees clockwise from north. */
 export function setBearing(next: number) {
   if (next === bearing) return;
@@ -32,7 +40,7 @@ export function setBearing(next: number) {
 }
 export const mapBearing = () => bearing;
 
-/** Hear when the handle or the bearing changes; returns the way to stop. */
+/** Hear when the handle, the bearing or a failure changes; returns the way to stop. */
 export function onMapViewChange(listener: () => void) {
   listeners.add(listener);
   return () => {

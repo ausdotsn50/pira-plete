@@ -53,6 +53,12 @@ describe("EndpointCard", () => {
     expect(card({})).toContain("border-ground bg-ground");
   });
 
+  it("keeps a filled To open while where you board is empty", () => {
+    const markup = card({ to: "SaveMore" });
+    expect(markup).not.toContain("border-ground bg-ground");
+    expect(markup).not.toContain('disabled=""');
+  });
+
   it("has no × on an empty field", () => {
     const markup = card({});
     expect(markup).not.toContain(CLEAR_FROM);
@@ -69,7 +75,7 @@ describe("EndpointCard", () => {
   it("shows where you board in bold once picked, with a × to clear it", () => {
     const markup = card({ active: "to", from: "Robinsons" });
     expect(markup).toContain(
-      '<span class="sr-only">From: </span><span class="font-bold">Robinsons</span>',
+      '<span class="sr-only">From: </span><span class="w-full truncate font-bold">Robinsons</span>',
     );
     expect(markup).toContain(CLEAR_FROM);
     expect(markup).not.toContain(CLEAR_TO);
@@ -89,8 +95,14 @@ describe("EndpointCard", () => {
       fromNear: true,
     });
     expect(markup).toContain(
-      '<span class="font-bold">Your location</span><span class="text-[13px] text-muted">near Redemptorist Church</span>',
+      '<span class="font-bold">Your location</span><span class="truncate text-[13px] text-muted">near Redemptorist Church</span>',
     );
+  });
+
+  it("cuts off a long name on one line instead of wrapping in the field", () => {
+    const name = "National Irrigation Administration Regional Office VIII";
+    const markup = card({ active: "from", from: "Robinsons", to: name });
+    expect(markup).toContain(`<span class="w-full truncate font-bold">${name}`);
   });
 
   it("puts the caret in a field that appears after the commuter acts", () => {

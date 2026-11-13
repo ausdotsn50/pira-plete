@@ -8,6 +8,7 @@ import {
   tripFeatures,
   type MapColours,
 } from "./map-style";
+import placeKinds from "./place-kinds.json";
 import type { RouteMapData } from "./route-map";
 
 // The token values from app/globals.css.
@@ -16,6 +17,7 @@ const colours: MapColours = {
   ink: "#22303a",
   action: "#0b6e73",
   accent: "#e8664a",
+  muted: "#5b6670",
   land: "#f3eee4",
   water: "#a9d8dc",
   park: "#cfe3c4",
@@ -73,13 +75,56 @@ describe("mapStyle", () => {
     expect([...used].sort()).toEqual([colours.ink, colours.surface].sort());
   });
 
-  it("leaves out one-way arrows, road shields and shops, and draws no icons", () => {
+  it("leaves out icons it has no sprite for, and draws only our place icons", () => {
     expect(ids).not.toContain("roads_oneway");
     expect(ids).not.toContain("roads_shields");
     expect(ids).not.toContain("pois");
-    for (const layer of style.layers) {
-      expect(layer.layout ?? {}).not.toHaveProperty("icon-image");
-    }
+    const withIcons = style.layers.filter(
+      (layer) => layer.layout && "icon-image" in layer.layout,
+    );
+    expect(withIcons.map((layer) => layer.id)).toEqual(["places"]);
+  });
+
+  describe("the places on the map", () => {
+    const places = style.layers.find((layer) => layer.id === "places");
+    if (places?.type !== "symbol") throw new Error("no places layer");
+    const icon = places.layout?.["icon-image"] as unknown as unknown[];
+
+    it("sits over road names, under area names and the route's stops", () => {
+      expect(ids.indexOf("roads_labels_major")).toBeLessThan(
+        ids.indexOf("places"),
+      );
+      expect(ids.indexOf("places")).toBeLessThan(
+        ids.indexOf("places_subplace"),
+      );
+      expect(ids.indexOf("places")).toBeLessThan(ids.indexOf("stops"));
+    });
+
+    it("loads our sprite from this site", () => {
+      expect(style.sprite).toBe("https://pira-plete.vercel.app/map/places");
+    });
+
+    it("gives every kind one icon", () => {
+      const allKinds = Object.values(placeKinds.icons).flat();
+      expect(new Set(allKinds).size).toBe(allKinds.length);
+      const names = icon.filter(
+        (part) => typeof part === "string" && part.startsWith("place-"),
+      );
+      expect(names.length).toBe(Object.keys(placeKinds.icons).length + 1);
+    });
+
+    it("never shows a kind nobody rides to", () => {
+      expect(JSON.stringify(places.filter)).toContain("bus_stop");
+    });
+
+    it("falls back to the plain pin for a kind it doesn't know", () => {
+      expect(icon.at(-1)).toBe("place-location");
+    });
+
+    it("uses the fonts in the file and our muted token", () => {
+      expect(places.layout?.["text-font"]).toEqual(["Noto Sans Regular"]);
+      expect(places.paint?.["text-color"]).toBe(colours.muted);
+    });
   });
 
   it("loads the street map and its fonts from the site itself", () => {
@@ -104,15 +149,26 @@ describe("mapStyle", () => {
     const routeLines = ids.indexOf("route-lines");
     const types = style.layers.map((layer) => layer.type);
     expect(types.slice(0, routeLines)).not.toContain("symbol");
-    // Then the trip's lines, then the first street name.
-    expect(ids.slice(routeLines + 1, routeLines + 4)).toEqual([
+    // Then its direction arrows, the trip's lines, then the first street name.
+    expect(ids.slice(routeLines + 1, routeLines + 5)).toEqual([
+      "route-arrows",
       "trip-line",
       "trip-dash",
       "trip-walk",
     ]);
-    expect(types[routeLines + 4]).toBe("symbol");
+    expect(types[routeLines + 5]).toBe("symbol");
     // The trip's ends sit on top of the stops.
     expect(ids.slice(-3)).toEqual(["stops", "stop-names", "trip-ends"]);
+  });
+
+  it("marks which way the route runs with chevrons along the line", () => {
+    const arrows = style.layers.find((layer) => layer.id === "route-arrows");
+    expect(arrows?.type).toBe("symbol");
+    expect(arrows?.layout).toMatchObject({
+      "symbol-placement": "line",
+      "text-field": "\u203A",
+      "text-keep-upright": false,
+    });
   });
 
   it("draws the chosen route 5 px wide in ink", () => {
@@ -180,6 +236,27 @@ describe("the trip on the map", () => {
     expect(features.slice(1).map((feature) => feature.properties)).toEqual([
       { end: "board" },
       { end: "getOff" },
+    ]);
+  });
+
+  it("marks both ends big only when the trip picks them out", () => {
+    const highlight = {
+      start: { role: "Board", name: "Robinsons" },
+      finish: { role: "Get off", name: "Savemore" },
+      stopIds: ["sto-nino-church"],
+    };
+    const { features } = tripFeatures({ ...ride, highlight });
+    expect(features.slice(1).map((feature) => feature.properties)).toEqual([
+      { end: "board", big: true },
+      { end: "getOff", big: true },
+    ]);
+  });
+
+  it("can keep only the named stops of a route", () => {
+    expect(routeFilters(7, ["sto-nino-church"]).stops).toEqual([
+      "all",
+      ["in", ",7,", ["get", "routes"]],
+      ["in", ["get", "placeId"], ["literal", ["sto-nino-church"]]],
     ]);
   });
 
