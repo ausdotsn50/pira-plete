@@ -25,9 +25,10 @@ LTFRB VIII staff or the project team manage routes and fare guides at `/admin`. 
 pnpm db:migrate                                   # create the tables
 pnpm db:seed                                      # load data/ into the database
 ADMIN_PASSWORD='…' pnpm db:admin you@example.com  # add an admin (no self sign-up)
+pnpm db:export                                    # write the published data back to data/
 ```
 
-The commuter app is built from `data/`, not from the database. The database tests run when `TEST_DATABASE_URL` names a database they may empty.
+The commuter app is built from `data/`, not from the database. To update it, run `pnpm db:export`, check `git diff data/`, and commit: published routes go out with their stops and checked line, drafts with their route plan only, and every fare guide. The export checks everything before it writes, so a bad record stops it with `data/` untouched. The database tests run when `TEST_DATABASE_URL` names a database they may empty.
 
 ## Data sources
 

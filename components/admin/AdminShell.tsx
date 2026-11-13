@@ -5,10 +5,10 @@ import { signOut } from "@/app/admin/actions";
 
 import { cx } from "../cx";
 
-// The change log joins the menu when it's built.
 const MENU = [
   { href: "/admin/routes", label: "Routes" },
   { href: "/admin/fare-guides", label: "Fare guides" },
+  { href: "/admin/change-log", label: "Change log" },
 ] as const;
 
 type AdminShellProps = {

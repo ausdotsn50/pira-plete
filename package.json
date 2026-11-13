@@ -26,7 +26,8 @@
     "icons:map": "node scripts/build-map-icons.mts",
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:seed": "tsx scripts/db.ts seed",
-    "db:admin": "tsx scripts/db.ts admin"
+    "db:admin": "tsx scripts/db.ts admin",
+    "db:export": "tsx scripts/db.ts export"
   },
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",

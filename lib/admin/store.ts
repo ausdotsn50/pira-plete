@@ -434,3 +434,42 @@ export function needsText(needs: readonly MissingPart[]): string {
 }
 
 export const zLptrpNo = z.coerce.number().int().min(1).max(20);
+
+// --- The export back to data/ ---
+
+/**
+ * What the commuter app gets from the database, in the shapes of data/:
+ * every route's record, so all 20 stay listed (decision 0015); the stops and
+ * the checked line of published routes only, so a draft shows its route plan
+ * and no trips; every place and every fare guide. Photos and OpenStreetMap
+ * places aren't the admin's: they stay as data/ has them.
+ */
+export async function publishedData(sql: Sql) {
+  const routes = await listRoutes(sql);
+  const published = new Set(
+    routes
+      .filter((stored) => stored.status === "published")
+      .map((stored) => stored.route.lptrp_no),
+  );
+  const routeStops = (
+    await sql<
+      { record: unknown }[]
+    >`select record from route_stops order by lptrp_no, position`
+  )
+    .map((row) => RouteStopSchema.parse(row.record))
+    .filter((stop) => published.has(stop.lptrp_no));
+  const lines = (
+    await sql<
+      { record: unknown }[]
+    >`select record from route_lines where checked_at is not null order by lptrp_no`
+  )
+    .map((row) => RouteLineSchema.parse(row.record))
+    .filter((line) => published.has(line.properties.lptrp_no));
+  return {
+    routes: routes.map((stored) => stored.route),
+    places: await listPlaces(sql),
+    routeStops,
+    fares: await listGuides(sql),
+    lines,
+  };
+}

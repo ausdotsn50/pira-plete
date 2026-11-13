@@ -220,9 +220,19 @@ export default async function AdminRoutePage({
         aria-labelledby="recent-changes"
         className="flex flex-col gap-2 pt-2"
       >
-        <h2 id="recent-changes" className="section-title">
-          Recent changes
-        </h2>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="recent-changes" className="section-title">
+            Recent changes
+          </h2>
+          {changes.length > 0 && (
+            <Link
+              href={`/admin/change-log?of=route:${n}`}
+              className="secondary text-action underline underline-offset-[3px]"
+            >
+              See all
+            </Link>
+          )}
+        </div>
         {changes.length === 0 ? (
           <p className="secondary text-muted">
             None since the routes were loaded.
