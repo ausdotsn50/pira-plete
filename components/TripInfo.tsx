@@ -33,7 +33,7 @@ export function TripInfo({ rideKm, estimated, period, stops }: TripInfoProps) {
       term: "Distance",
       value: estimated
         ? `About ${rideKm} km, estimated between landmarks`
-        : `${rideKm} km, from the landmark matrix`,
+        : `${rideKm} km, Tacloban City fare-landmark matrix`,
     },
     ...(period
       ? [

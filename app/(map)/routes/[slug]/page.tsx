@@ -137,7 +137,8 @@ export default async function RoutePage({
               Approved landmarks in order
             </h2>
             <p className="caption text-muted">
-              From {names[0]} and back, in the landmark matrix’s order
+              From {names[0]} and back, in the order of the LTFRB fare-landmark
+              matrix
             </p>
             <div className="mt-3">
               <RideStops names={names} details={details} kind="loop" />
