@@ -164,8 +164,6 @@ export type RouteStatus = "draft" | "published";
 export type StoredRoute = {
   route: Route;
   status: RouteStatus;
-  /** Added in the admin, not from the seed's LPTRP routes: only such a draft can be deleted. */
-  addedInAdmin: boolean;
   version: number;
   updatedAt: Date;
 };
@@ -173,7 +171,6 @@ export type StoredRoute = {
 type RouteRow = {
   record: unknown;
   status: RouteStatus;
-  added_in_admin: boolean;
   version: number;
   updated_at: Date;
 };
@@ -181,14 +178,13 @@ type RouteRow = {
 const toRoute = (row: RouteRow): StoredRoute => ({
   route: RouteSchema.parse(row.record),
   status: row.status,
-  addedInAdmin: row.added_in_admin,
   version: row.version,
   updatedAt: row.updated_at,
 });
 
 export async function listRoutes(sql: Sql): Promise<StoredRoute[]> {
   const rows = await sql<RouteRow[]>`
-    select record, status, added_in_admin, version, updated_at from routes order by lptrp_no`;
+    select record, status, version, updated_at from routes order by lptrp_no`;
   return rows.map(toRoute);
 }
 
@@ -197,22 +193,21 @@ export async function getRoute(
   lptrpNo: number,
 ): Promise<StoredRoute | undefined> {
   const [row] = await sql<RouteRow[]>`
-    select record, status, added_in_admin, version, updated_at from routes where lptrp_no = ${lptrpNo}`;
+    select record, status, version, updated_at from routes where lptrp_no = ${lptrpNo}`;
   return row && toRoute(row);
 }
 
-/** False when the LPTRP number is already used (UC14). The seed adds the LPTRP routes. */
+/**
+ * Adds an LPTRP route, as the seed does; false when its number is already
+ * in. The admin itself never adds or deletes routes (decision 0015).
+ */
 export async function insertRoute(
   sql: Sql,
   route: Route,
-  {
-    status = "draft",
-    addedInAdmin = true,
-  }: { status?: RouteStatus; addedInAdmin?: boolean } = {},
+  status: RouteStatus = "draft",
 ) {
-  const rows =
-    await sql`insert into routes (lptrp_no, record, status, added_in_admin)
-    values (${route.lptrp_no}, ${sql.json(RouteSchema.parse(route) as never)}, ${status}, ${addedInAdmin})
+  const rows = await sql`insert into routes (lptrp_no, record, status)
+    values (${route.lptrp_no}, ${sql.json(RouteSchema.parse(route) as never)}, ${status})
     on conflict (lptrp_no) do nothing returning lptrp_no`;
   return rows.length === 1;
 }
@@ -233,17 +228,6 @@ export async function setRouteStatus(
 ) {
   await sql`update routes set status = ${status}, version = version + 1, updated_at = now()
     where lptrp_no = ${lptrpNo}`;
-}
-
-/**
- * Deletes a draft added in the admin (UC17). An LPTRP route from the seed is
- * never deleted, as every one stays listed (decision 0015), and nor is a
- * published route. False otherwise.
- */
-export async function deleteDraft(sql: Sql, lptrpNo: number) {
-  const rows =
-    await sql`delete from routes where lptrp_no = ${lptrpNo} and status = 'draft' and added_in_admin returning lptrp_no`;
-  return rows.length === 1;
 }
 
 // --- Places and stops (UC18) ---

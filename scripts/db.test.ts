@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { routeRepository } from "../lib/data";
 import {
   connect,
-  deleteDraft,
   getLine,
+  getStops,
   getRoute,
   insertGuide,
   insertRoute,
@@ -65,7 +65,7 @@ describe.skipIf(!url)("admin store (PostgreSQL)", () => {
   });
 
   it("keeps LPTRP numbers unique (UC14)", async () => {
-    expect(await insertRoute(sql, route7, { addedInAdmin: false })).toBe(true);
+    expect(await insertRoute(sql, route7)).toBe(true);
     expect(await insertRoute(sql, route7)).toBe(false);
   });
 
@@ -80,7 +80,7 @@ describe.skipIf(!url)("admin store (PostgreSQL)", () => {
     expect(
       await updateRoute(
         sql,
-        { ...route7, livery_colour: "yellow" },
+        { ...route7, authorized_units: 60 },
         stored.version,
       ),
     ).toBe(true);
@@ -114,28 +114,16 @@ describe.skipIf(!url)("admin store (PostgreSQL)", () => {
     await saveLine(sql, routeRepository.routeLine(route7)!, true);
   });
 
-  it("never deletes an LPTRP route, draft or published (UC17, decision 0015)", async () => {
-    await setRouteStatus(sql, 7, "draft");
-    expect(await deleteDraft(sql, 7)).toBe(false);
+  it("keeps a route's stops and line when it's unpublished (UC17)", async () => {
     await setRouteStatus(sql, 7, "published");
-    expect(await deleteDraft(sql, 7)).toBe(false);
-    expect(await getRoute(sql, 7)).toBeDefined();
-  });
-
-  it("deletes a draft added in the admin, not once it's published (UC17)", async () => {
-    const added = { ...route7, lptrp_no: 8, slug: "added" };
-    expect(await insertRoute(sql, added)).toBe(true);
-    expect((await getRoute(sql, 8))?.addedInAdmin).toBe(true);
-    await setRouteStatus(sql, 8, "published");
-    expect(await deleteDraft(sql, 8)).toBe(false);
-    await setRouteStatus(sql, 8, "draft");
-    expect(await deleteDraft(sql, 8)).toBe(true);
-    expect(await getRoute(sql, 8)).toBeUndefined();
+    await setRouteStatus(sql, 7, "draft");
+    expect(await getStops(sql, 7)).toEqual(routeRepository.routeStops(route7));
+    expect((await getLine(sql, 7))?.checkedAt).not.toBeNull();
   });
 
   it("reads back the same records as data/", async () => {
     const dataset = await loadDataset(sql);
-    expect(dataset.routes).toEqual([{ ...route7, livery_colour: "yellow" }]);
+    expect(dataset.routes).toEqual([{ ...route7, authorized_units: 60 }]);
     expect(dataset.routeStops).toEqual(routeRepository.routeStops(route7));
     expect(dataset.fares).toEqual(routeRepository.farePeriods());
   });

@@ -43,6 +43,7 @@ const ICONS_IN_USE = [
   "bookmark",
   "home-outline",
   "briefcase-outline",
+  "checkmark",
 ];
 
 const VERSION = "8.1.0";

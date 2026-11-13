@@ -137,9 +137,12 @@ export default async function RoutesPage({
                       {route.lptrp_no}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className="block font-bold">
+                      <Link
+                        href={`/admin/routes/${route.lptrp_no}`}
+                        className="block font-bold text-action underline underline-offset-[3px]"
+                      >
                         {detail ? `${title} ${detail}` : title}
-                      </span>
+                      </Link>
                       <span className="caption block text-muted">
                         {route.name}
                       </span>

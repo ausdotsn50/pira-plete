@@ -2,11 +2,16 @@
 
 // Every admin change (UC12 to UC23). Each action checks the session first,
 // checks its input with the same rules as data/, writes, and logs the change.
-// Signing in and out comes first; the route and fare guide changes follow.
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { hashPassword, verifyPassword } from "@/lib/admin/password";
+import {
+  changedFields,
+  parseRouteForm,
+  type FieldErrors,
+  type RouteFields,
+} from "@/lib/admin/route-form";
 import {
   FAILURE_WINDOW_MS,
   MAX_FAILURES,
@@ -21,11 +26,16 @@ import {
   createSession,
   deleteSession,
   findAdmin,
+  getRoute,
+  log,
   recentFailures,
   recordFailure,
+  routeNeeds,
+  setRouteStatus,
+  updateRoute,
 } from "@/lib/admin/store";
 
-import { db, SESSION_COOKIE } from "./auth";
+import { db, requireAdmin, SESSION_COOKIE } from "./auth";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
@@ -107,4 +117,112 @@ export async function signOut() {
     }
   }
   redirect("/admin/sign-in?signed-out=1");
+}
+
+// --- Routes (UC16, UC17, UC20) ---
+
+export type RouteFormState = {
+  fields?: RouteFields;
+  errors?: FieldErrors<RouteFields>;
+  message?: string;
+};
+
+const routeFieldsFrom = (form: FormData): RouteFields => ({
+  name: text(form, "name"),
+  lptrp_mode: text(form, "lptrp_mode"),
+  authorized_units: text(form, "authorized_units"),
+  official_length_km: text(form, "official_length_km"),
+  street_sequence: text(form, "street_sequence"),
+});
+
+/**
+ * Saves an edit to a route's plan (UC16). The version is the one the form
+ * was opened with, so an edit never writes over someone else's. New streets
+ * on a published route take it back to draft, as its line must be checked
+ * again, but only once the admin has ticked that they agree.
+ */
+export async function editRoute(
+  lptrpNo: number,
+  version: number,
+  _: RouteFormState,
+  form: FormData,
+): Promise<RouteFormState> {
+  const admin = await requireAdmin();
+  const fields = routeFieldsFrom(form);
+  const stored = await getRoute(db(), lptrpNo);
+  if (!stored) redirect("/admin/routes");
+  const parsed = parseRouteForm(fields, stored.route);
+  if (!parsed.ok) return { fields, errors: parsed.errors };
+  const changed = changedFields(stored.route, parsed.value);
+  const backToDraft =
+    stored.status === "published" && changed.includes("streets");
+  if (backToDraft && form.get("confirm_draft") !== "on") {
+    return {
+      fields,
+      message:
+        "New streets take this route back to draft until its line is checked again. Tick the box to agree.",
+    };
+  }
+  try {
+    if (!(await updateRoute(db(), parsed.value, version))) {
+      return {
+        fields,
+        message:
+          "Someone else changed this route. Reload to see their changes.",
+      };
+    }
+    if (backToDraft) await setRouteStatus(db(), lptrpNo, "draft");
+    if (changed.length > 0) {
+      const words = changed.join(", ");
+      await log(db(), admin.email, {
+        action: "edited",
+        entity: "route",
+        entityId: String(lptrpNo),
+        summary: `Changed ${words}${backToDraft ? "; back to draft until its line is checked again" : ""}`,
+      });
+    }
+  } catch (error) {
+    console.error(error);
+    return { fields, message: "Couldn’t save. Try again." };
+  }
+  redirect(`/admin/routes/${lptrpNo}?updated=1`);
+}
+
+/** Publishes a route once it's complete (UC20); otherwise says it can't. */
+export async function publishRoute(lptrpNo: number) {
+  const admin = await requireAdmin();
+  const stored = await getRoute(db(), lptrpNo);
+  if (!stored) redirect("/admin/routes");
+  if ((await routeNeeds(db(), stored.route)).length > 0) {
+    redirect(`/admin/routes/${lptrpNo}?cant-publish=1`);
+  }
+  await setRouteStatus(db(), lptrpNo, "published");
+  await log(db(), admin.email, {
+    action: "published",
+    entity: "route",
+    entityId: String(lptrpNo),
+    summary: "Published",
+  });
+  redirect(`/admin/routes/${lptrpNo}?published=1`);
+}
+
+/**
+ * Takes a route off the app (UC17): back to draft, its stops and line kept,
+ * so it can be fixed and published again. LPTRP routes are never deleted
+ * (decision 0015): a draft still shows commuters its route plan.
+ */
+export async function unpublishRoute(lptrpNo: number) {
+  const admin = await requireAdmin();
+  const stored = await getRoute(db(), lptrpNo);
+  if (!stored) redirect("/admin/routes");
+  if (stored.status === "published") {
+    await setRouteStatus(db(), lptrpNo, "draft");
+    await log(db(), admin.email, {
+      action: "unpublished",
+      entity: "route",
+      entityId: String(lptrpNo),
+      summary: "Unpublished; stops and line kept",
+    });
+  }
+  redirect(`/admin/routes/${lptrpNo}?unpublished=1`);
 }

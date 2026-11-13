@@ -15,6 +15,12 @@ type AdminShellProps = {
   title: string;
   /** One line under the title: what the page holds. */
   intro?: string;
+  /** The page one level up, as a breadcrumb above the title: "Routes / Marasbaras". */
+  parent?: { href: string; label: string };
+  /** Beside the title, like a route's status tag. */
+  badge?: ReactNode;
+  /** On the title's right: the page's main action, like Publish. */
+  actions?: ReactNode;
   children: ReactNode;
 };
 
@@ -28,6 +34,9 @@ export function AdminShell({
   current,
   title,
   intro,
+  parent,
+  badge,
+  actions,
   children,
 }: AdminShellProps) {
   return (
@@ -78,9 +87,28 @@ export function AdminShell({
           wider than a table can be read across. */}
       <main className="min-w-0 flex-1 p-5 md:p-8">
         <div className="flex max-w-[1200px] flex-col gap-6">
-          <header className="flex flex-col gap-1.5">
-            <h1 className="sheet-title">{title}</h1>
-            {intro && <p className="secondary text-muted">{intro}</p>}
+          <header className="flex flex-col gap-3">
+            {parent && (
+              <nav aria-label="Breadcrumb" className="small">
+                <Link
+                  href={parent.href}
+                  className="text-action underline underline-offset-[3px]"
+                >
+                  {parent.label}
+                </Link>
+                <span className="text-muted"> / {title}</span>
+              </nav>
+            )}
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="sheet-title">{title}</h1>
+                  {badge}
+                </div>
+                {intro && <p className="secondary text-muted">{intro}</p>}
+              </div>
+              {actions && <div className="ml-auto">{actions}</div>}
+            </div>
           </header>
           <div className="flex flex-col gap-4">{children}</div>
         </div>

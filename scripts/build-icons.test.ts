@@ -7,7 +7,7 @@ import { IONICONS } from "../components/icons.generated";
 
 const ionicons = path.join(process.cwd(), "node_modules", "ionicons");
 
-// The 31 icons in use (design-system.md §2b).
+// The 32 icons in use (design-system.md §2b, and the admin's checkmark).
 const IN_USE = [
   "add",
   "alert-circle-outline",
@@ -18,6 +18,7 @@ const IN_USE = [
   "briefcase-outline",
   "bus-outline",
   "cash-outline",
+  "checkmark",
   "checkmark-circle",
   "chevron-back",
   "chevron-down",
@@ -50,7 +51,7 @@ describe("components/icons.generated.ts", () => {
     expect(version).toBe("8.1.0");
   });
 
-  it("holds exactly the 31 icons in use", () => {
+  it("holds exactly the 32 icons in use", () => {
     expect(Object.keys(IONICONS).sort()).toEqual(IN_USE);
   });
 

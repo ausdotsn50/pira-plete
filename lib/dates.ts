@@ -67,3 +67,19 @@ export function dayBefore(isoDate: string): string {
   date.setUTCDate(date.getUTCDate() - 1);
   return date.toISOString().slice(0, 10);
 }
+
+const manilaClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Manila",
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h12",
+});
+
+/** A moment in Manila for people, as "13 Nov 2026, 4:05 pm" (the admin's change log). */
+export function formatManilaTime(instant: Date): string {
+  const parts = Object.fromEntries(
+    manilaClock.formatToParts(instant).map((part) => [part.type, part.value]),
+  );
+  const period = (parts.dayPeriod ?? "").toLowerCase();
+  return `${formatDate(manilaDate(instant), { short: true })}, ${parts.hour}:${parts.minute} ${period}`;
+}

@@ -65,10 +65,7 @@ async function main() {
             routeRepository.missingParts(route).length === 0
               ? "published"
               : "draft";
-          const added = await insertRoute(sql, route, {
-            status,
-            addedInAdmin: false,
-          });
+          const added = await insertRoute(sql, route, status);
           if (!added) {
             console.log(
               `Route ${route.lptrp_no} is already in the database; left as it is.`,

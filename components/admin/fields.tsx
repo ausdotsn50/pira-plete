@@ -76,8 +76,14 @@ export function TextField({
 export function TextArea({
   defaultValue,
   rows = 6,
+  mono = false,
   ...common
-}: Common & { defaultValue?: string; rows?: number }) {
+}: Common & {
+  defaultValue?: string;
+  rows?: number;
+  /** Monospaced, for tables typed as text (fare guides), so columns line up. */
+  mono?: boolean;
+}) {
   const { name, error, hint } = common;
   return (
     <Frame {...common}>
@@ -88,7 +94,7 @@ export function TextArea({
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
         aria-describedby={described(name, error, hint)}
-        className={cx(control(error), "py-2 font-mono text-[14px]")}
+        className={cx(control(error), "py-2", mono && "font-mono text-[14px]")}
       />
     </Frame>
   );

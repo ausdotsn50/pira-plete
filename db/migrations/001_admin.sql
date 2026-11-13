@@ -28,8 +28,8 @@ create index if not exists sign_in_failures_email_at on sign_in_failures (email,
 
 -- Every LPTRP route is here from the seed (decision 0015). Published means
 -- commuters get its trips, fares and line; a draft still shows its route plan
--- facts. Only a route added in the admin, not by the seed, can be deleted
--- (UC17).
+-- facts. (added_in_admin is dropped by 002: the admin adds and deletes no
+-- routes.)
 create table if not exists routes (
   lptrp_no integer primary key check (lptrp_no between 1 and 20),
   record jsonb not null,
