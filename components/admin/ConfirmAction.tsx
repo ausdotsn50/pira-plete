@@ -32,7 +32,12 @@ export function ConfirmAction({
   if (!asking) {
     return (
       <div className="flex flex-col items-end gap-1.5">
-        <Button variant="outline" onClick={() => setAsking(true)}>
+        <Button
+          variant="outline"
+          size="compact"
+          shape="control"
+          onClick={() => setAsking(true)}
+        >
           {label}
         </Button>
         {note && <p className="caption text-muted">{note}</p>}
@@ -54,20 +59,18 @@ export function ConfirmAction({
           {detail}
         </p>
       </div>
-      <div className="flex flex-wrap gap-3">
+      {/* As every admin form ends: Cancel as a link, the action last. */}
+      <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
+        <Button variant="text" onClick={() => setAsking(false)}>
+          Cancel
+        </Button>
         <Button
           size="compact"
+          shape="control"
           disabled={pending}
           onClick={() => start(async () => void (await action()))}
         >
           {pending ? "Working…" : confirmLabel}
-        </Button>
-        <Button
-          size="compact"
-          variant="outline"
-          onClick={() => setAsking(false)}
-        >
-          Cancel
         </Button>
       </div>
     </div>

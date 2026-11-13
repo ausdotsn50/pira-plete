@@ -26,7 +26,7 @@ import {
   saveStops,
   upsertPlace,
 } from "../lib/admin/store";
-import { routeRepository } from "../lib/data";
+import { dataset, routeRepository } from "../lib/data";
 import { lineProblems } from "../lib/route-line";
 
 /** The files in db/migrations, in name order. */
@@ -56,7 +56,9 @@ async function main() {
       }
       case "seed": {
         await migrate(sql, migrations());
-        const places = routeRepository.places();
+        // As data/places.json holds them, by their matrix names: the app
+        // shows the map's names, but the stops form types the matrix's.
+        const places = dataset.places;
         for (const place of places) await upsertPlace(sql, place);
         for (const route of routeRepository.listRoutes({
           includeIncomplete: true,

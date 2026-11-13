@@ -52,6 +52,7 @@ export function SignInForm({ notice }: { notice?: ReactNode }) {
           <Button
             type="submit"
             size="compact"
+            shape="control"
             disabled={pending}
             block
             className="mt-2"

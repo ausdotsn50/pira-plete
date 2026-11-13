@@ -89,7 +89,9 @@ export type Place = z.infer<typeof PlaceSchema>;
 
 // A landmark on a route's fare-landmark matrix. chainage_km is km along the
 // whole loop from km 0; printed_direction and printed_km are exactly as on
-// the matrix, kept only to check data entry against the plate.
+// the matrix, kept only to check data entry against the plate. The plate
+// number is kept where the data scripts recorded it; the admin doesn't ask
+// for it.
 export const RouteStopSchema = z.strictObject({
   lptrp_no: lptrpNo,
   place_id: slug,
@@ -98,7 +100,8 @@ export const RouteStopSchema = z.strictObject({
   printed_km: z.int().nonnegative(),
   matrix_plate: z
     .string()
-    .regex(/^\d+$/, "use the plate number, for example 084402"),
+    .regex(/^\d+$/, "use the plate number, for example 084402")
+    .optional(),
 });
 export type RouteStop = z.infer<typeof RouteStopSchema>;
 

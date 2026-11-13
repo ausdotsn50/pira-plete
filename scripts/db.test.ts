@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { routeRepository } from "../lib/data";
+import { dataset, routeRepository } from "../lib/data";
 import {
   connect,
   getLine,
@@ -52,7 +52,7 @@ describe.skipIf(!url)("admin store (PostgreSQL)", () => {
     await sql`drop schema public cascade`;
     await sql`create schema public`;
     await migrate(sql, migrations());
-    for (const place of routeRepository.places()) await upsertPlace(sql, place);
+    for (const place of dataset.places) await upsertPlace(sql, place);
     for (const guide of routeRepository.farePeriods())
       await insertGuide(sql, guide);
   });

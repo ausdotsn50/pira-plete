@@ -7,6 +7,13 @@ import { redirect } from "next/navigation";
 
 import { hashPassword, verifyPassword } from "@/lib/admin/password";
 import {
+  placeForName,
+  placeIdForName,
+  stopsFromMatrix,
+  typedFromOwnMatrix,
+  type MatrixProblem,
+} from "@/lib/admin/matrix-stops";
+import {
   changedFields,
   parseRouteForm,
   type FieldErrors,
@@ -25,15 +32,23 @@ import {
   clearFailures,
   createSession,
   deleteSession,
+  checkLine,
   findAdmin,
   getRoute,
+  getStops,
+  listPlaces,
   log,
   recentFailures,
   recordFailure,
   routeNeeds,
+  saveLine,
+  saveStops,
   setRouteStatus,
   updateRoute,
+  upsertPlace,
 } from "@/lib/admin/store";
+import { vehicleText } from "@/lib/route-words";
+import { RouteLineSchema, VehicleClassSchema } from "@/lib/schema";
 
 import { db, requireAdmin, SESSION_COOKIE } from "./auth";
 
@@ -225,4 +240,198 @@ export async function unpublishRoute(lptrpNo: number) {
     });
   }
   redirect(`/admin/routes/${lptrpNo}?unpublished=1`);
+}
+
+// --- Stops from the fare matrix (UC18) ---
+
+export type StopsState = {
+  inbound?: string;
+  outbound?: string;
+  vehicle_class?: string;
+  problems?: MatrixProblem[];
+  /** Matrix names that aren't places yet. */
+  unknown?: string[];
+  message?: string;
+};
+
+/**
+ * Sets a route's stops from its fare matrix, typed as printed, and its
+ * vehicle type from the fare guide the matrix names: only a matrix proves
+ * the class (CLAUDE.md). New stops mean the line must be checked again, so a
+ * published route goes back to draft, once the admin has agreed.
+ */
+export async function saveRouteStops(
+  lptrpNo: number,
+  version: number,
+  _: StopsState,
+  form: FormData,
+): Promise<StopsState> {
+  const admin = await requireAdmin();
+  const state = {
+    inbound: text(form, "inbound"),
+    outbound: text(form, "outbound"),
+    vehicle_class: text(form, "vehicle_class"),
+  };
+  const stored = await getRoute(db(), lptrpNo);
+  if (!stored) redirect("/admin/routes");
+  const before = await getStops(db(), lptrpNo);
+  if (!typedFromOwnMatrix(before)) {
+    return {
+      ...state,
+      message:
+        "This route’s stops come from another route’s fare matrix, so the data scripts set them.",
+    };
+  }
+  const vehicle = VehicleClassSchema.safeParse(state.vehicle_class);
+  if (!vehicle.success) {
+    return {
+      ...state,
+      message: "Choose the vehicle type the fare matrix names.",
+    };
+  }
+  const built = stopsFromMatrix({
+    lptrpNo,
+    // Kept where the data scripts recorded it; the admin doesn't ask for it.
+    plate: before[0]?.matrix_plate,
+    inbound: state.inbound,
+    outbound: state.outbound,
+    places: await listPlaces(db()),
+  });
+  if (built.problems.length > 0 || built.unknown.length > 0) {
+    return { ...state, problems: built.problems, unknown: built.unknown };
+  }
+  const route = { ...stored.route, vehicle_class: vehicle.data };
+  const stopsChanged =
+    JSON.stringify(built.stops) !== JSON.stringify(before) ||
+    built.circuitKm !== stored.route.circuit_km;
+  const classChanged = route.vehicle_class !== stored.route.vehicle_class;
+  if (!stopsChanged && !classChanged) {
+    redirect(`/admin/routes/${lptrpNo}`);
+  }
+  const backToDraft = stored.status === "published" && stopsChanged;
+  if (backToDraft && form.get("confirm_draft") !== "on") {
+    return {
+      ...state,
+      message:
+        "New stops take this route back to draft until its line is checked again. Tick the box to agree.",
+    };
+  }
+  const saved = stopsChanged
+    ? await saveStops(db(), route, built.stops, built.circuitKm, version)
+    : await updateRoute(db(), route, version);
+  if (!saved) {
+    return {
+      ...state,
+      message: "Someone else changed this route. Reload to see their changes.",
+    };
+  }
+  if (backToDraft) await setRouteStatus(db(), lptrpNo, "draft");
+  const parts = [
+    stopsChanged &&
+      `Stops set from the fare matrix: ${built.stops.length} landmarks, ${built.circuitKm} km around the loop`,
+    classChanged && `vehicle type ${vehicleText(route)}`,
+    backToDraft && "back to draft until its line is checked again",
+  ].filter(Boolean);
+  const summary = parts.join("; ");
+  await log(db(), admin.email, {
+    action: "edited",
+    entity: "route",
+    entityId: String(lptrpNo),
+    summary: summary.charAt(0).toUpperCase() + summary.slice(1),
+  });
+  redirect(`/admin/routes/${lptrpNo}?stops=1`);
+}
+
+export type PlaceState = { error?: string; added?: string };
+
+/**
+ * A matrix landmark that isn't a place yet, with its pin (UC18): the name as
+ * the matrix prints it, and where it is, from OpenStreetMap or geojson.io.
+ */
+export async function addPlace(
+  _: PlaceState,
+  form: FormData,
+): Promise<PlaceState> {
+  await requireAdmin();
+  const name = text(form, "name").trim();
+  const lat = Number(text(form, "lat"));
+  const lng = Number(text(form, "lng"));
+  if (!name) return { error: "Name the place as the matrix prints it." };
+  // Tacloban City and around: the same box the map's tile file covers.
+  if (!(lat > 11.0 && lat < 11.4 && lng > 124.8 && lng < 125.2)) {
+    return {
+      error:
+        "Put the pin in Tacloban: latitude about 11.2, longitude about 125.0.",
+    };
+  }
+  const places = await listPlaces(db());
+  if (placeForName(places, name))
+    return { error: `${name} is already a place.` };
+  const id = placeIdForName(name);
+  if (!id || places.some((place) => place.id === id)) {
+    return { error: `${name} is already a place.` };
+  }
+  await upsertPlace(db(), {
+    id,
+    name,
+    names_seen: [],
+    coords: { lat, lng, source: "manual" },
+  });
+  return { added: name };
+}
+
+// --- The line (UC19) ---
+
+export type LineState = { problems?: string[]; error?: string; text?: string };
+
+/**
+ * Checks a traced line (UC19) against the LPTRP streets, the one-way loop,
+ * the official length and the stops, and saves it. A line that fails is kept
+ * as a draft's progress, but never replaces a published route's checked line.
+ */
+export async function checkRouteLine(
+  lptrpNo: number,
+  _: LineState,
+  form: FormData,
+): Promise<LineState> {
+  const admin = await requireAdmin();
+  const raw = text(form, "line");
+  const stored = await getRoute(db(), lptrpNo);
+  if (!stored) redirect("/admin/routes");
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return {
+      text: raw,
+      error: `That isn’t GeoJSON. Open the file pnpm data:trace ${lptrpNo} writes.`,
+    };
+  }
+  const parsed = RouteLineSchema.safeParse(value);
+  if (!parsed.success) {
+    return {
+      text: raw,
+      error:
+        "That GeoJSON isn’t a route line: it needs the streets list pnpm data:trace adds.",
+    };
+  }
+  if (parsed.data.properties.lptrp_no !== lptrpNo) {
+    return {
+      text: raw,
+      error: `That line is for route ${parsed.data.properties.lptrp_no}.`,
+    };
+  }
+  const problems = await checkLine(db(), stored.route, parsed.data);
+  if (problems.length > 0) {
+    if (stored.status !== "published") await saveLine(db(), parsed.data, false);
+    return { text: raw, problems };
+  }
+  await saveLine(db(), parsed.data, true);
+  await log(db(), admin.email, {
+    action: "edited",
+    entity: "route",
+    entityId: String(lptrpNo),
+    summary: "Line traced and checked",
+  });
+  redirect(`/admin/routes/${lptrpNo}?line=1`);
 }

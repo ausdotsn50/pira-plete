@@ -19,14 +19,20 @@ type AdminShellProps = {
   parent?: { href: string; label: string };
   /** Beside the title, like a route's status tag. */
   badge?: ReactNode;
-  /** On the title's right: the page's main action, like Publish. */
+  /** On the title's right: the page's main action. */
   actions?: ReactNode;
+  /**
+   * One 768px column, header and content alike, for a page about one thing
+   * (a route and its setup); a list keeps the full width.
+   */
+  narrow?: boolean;
   children: ReactNode;
 };
 
 /**
- * The admin console's frame (design-system 3-admin-and-v2.md): a left menu,
- * the selected item in action, and Sign out at the bottom. On a narrow
+ * The admin console's frame (design-system 3-admin-and-v2.md): a left menu
+ * that stays put as the page scrolls, the selected item in action, and Sign
+ * out at the bottom. On a narrow
  * screen the menu sits on top.
  */
 export function AdminShell({
@@ -37,13 +43,14 @@ export function AdminShell({
   parent,
   badge,
   actions,
+  narrow = false,
   children,
 }: AdminShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-ground md:flex-row">
       <nav
         aria-label="Admin"
-        className="flex shrink-0 flex-col gap-1 border-b border-line bg-surface p-4 md:w-60 md:border-r md:border-b-0 md:py-8"
+        className="flex shrink-0 flex-col gap-1 border-b border-line bg-surface p-4 md:sticky md:top-0 md:h-dvh md:w-60 md:border-r md:border-b-0 md:py-12"
       >
         {/* The product's name leads the menu, larger than its items, on the
             same top line as the page's title. */}
@@ -83,10 +90,16 @@ export function AdminShell({
           </form>
         </div>
       </nav>
-      {/* 24px under the page's title, 16px between what follows, and no
-          wider than a table can be read across. */}
-      <main className="min-w-0 flex-1 p-5 md:p-8">
-        <div className="flex max-w-[1200px] flex-col gap-6">
+      {/* Centred in the space beside the menu, and no wider than a table can
+          be read across; 24px under the page's title, 16px between what
+          follows. */}
+      <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-12">
+        <div
+          className={cx(
+            "mx-auto flex flex-col gap-6",
+            narrow ? "max-w-3xl" : "max-w-[1200px]",
+          )}
+        >
           <header className="flex flex-col gap-3">
             {parent && (
               <nav aria-label="Breadcrumb" className="small">

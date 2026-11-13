@@ -13,6 +13,11 @@ type Look = {
   size?: Size;
   /** Stretches to the container. */
   block?: boolean;
+  /**
+   * pill: the app's buttons. control: 12px corners, like the fields and cards
+   * around it (the admin's forms).
+   */
+  shape?: "pill" | "control";
   /** A rendered <Icon size={18} />, passed in so Icon stays on the server. */
   icon?: ReactNode;
   className?: string;
@@ -24,11 +29,13 @@ function buttonClass({
   variant = "primary",
   size = "md",
   block,
+  shape = "pill",
   className,
 }: Omit<Look, "icon" | "children">) {
   const text = variant === "text";
   return cx(
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill leading-[1.4]",
+    "inline-flex cursor-pointer items-center justify-center gap-2 leading-[1.4]",
+    shape === "pill" ? "rounded-pill" : "rounded-control",
     text
       ? "min-h-tap"
       : size === "lg"
@@ -65,6 +72,7 @@ export function Button({
   variant,
   size,
   block,
+  shape,
   icon,
   className,
   children,
@@ -74,7 +82,7 @@ export function Button({
     <button
       type="button"
       {...rest}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, shape, className })}
     >
       {icon}
       {children}
@@ -88,6 +96,7 @@ export function ButtonLink({
   variant,
   size,
   block,
+  shape,
   icon,
   className,
   children,
@@ -101,7 +110,7 @@ export function ButtonLink({
     <Link
       href={href}
       onClick={onClick}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, shape, className })}
     >
       {icon}
       {children}

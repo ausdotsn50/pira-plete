@@ -9,6 +9,7 @@ import type { RouteFields } from "@/lib/admin/route-form";
 
 import { Button, ButtonLink } from "../Button";
 import { Banner } from "./Banner";
+import { FormFooter } from "./FormFooter";
 import { TextArea, TextField } from "./fields";
 
 type RouteFormProps = {
@@ -40,7 +41,7 @@ export function RouteForm({
       // (React resets a form after its action).
       key={JSON.stringify(state)}
       action={formAction}
-      className="flex max-w-2xl flex-col gap-4 rounded-card border border-line-card bg-surface p-6"
+      className="flex flex-col gap-4 rounded-card border border-line-card bg-surface p-6"
     >
       {state.message && (
         <Banner kind="error" title="Not saved">
@@ -50,14 +51,14 @@ export function RouteForm({
       <TextField
         name="name"
         label="Route name"
-        hint="As the LPTRP lists it, like “Tacloban City – Marasbaras”."
+        hint="Like “Tacloban City – Marasbaras”."
         defaultValue={f.name}
         error={e.name}
       />
       <TextField
         name="lptrp_mode"
         label="LPTRP class"
-        hint="As the LPTRP lists it, like “PUJ Class 2”."
+        hint="Like “PUJ Class 2”."
         defaultValue={f.lptrp_mode}
         error={e.lptrp_mode}
       />
@@ -78,7 +79,7 @@ export function RouteForm({
       <TextArea
         name="street_sequence"
         label="Streets in order"
-        hint="One street per line, from the terminal and back to it, as the LPTRP lists them."
+        hint="One per line, from the terminal and back to it."
         rows={10}
         defaultValue={f.street_sequence}
         error={e.street_sequence}
@@ -94,14 +95,14 @@ export function RouteForm({
           is checked again.
         </label>
       )}
-      <div className="flex flex-wrap gap-3 pt-2">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save"}
-        </Button>
-        <ButtonLink href={cancelHref} variant="outline">
+      <FormFooter>
+        <ButtonLink href={cancelHref} variant="text">
           Cancel
         </ButtonLink>
-      </div>
+        <Button type="submit" size="compact" shape="control" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+      </FormFooter>
     </form>
   );
 }

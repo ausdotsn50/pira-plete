@@ -21,12 +21,13 @@ export default async function EditRoutePage({
     <AdminShell
       email={admin.email}
       current="/admin/routes"
+      narrow
       parent={{
         href: `/admin/routes/${n}`,
         label: routeTitle(route.name).title,
       }}
-      title="Edit route plan"
-      intro={`LPTRP route ${n}. Its number, its address on the app and its vehicle type stay as they are.`}
+      title="Route plan"
+      intro="As the LTFRB route plan (LPTRP) lists it."
     >
       <RouteForm
         action={editRoute.bind(null, n, version)}
