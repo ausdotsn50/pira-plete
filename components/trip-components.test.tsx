@@ -13,6 +13,7 @@ import { RouteOptionCard } from "./RouteOptionCard";
 import {
   FareSourcePlaceholder,
   RouteCardPlaceholder,
+  TripHeadingPlaceholder,
 } from "./RouteCardPlaceholder";
 import { RoutePicker } from "./RoutePicker";
 import { TopProgress } from "./TopProgress";
@@ -225,12 +226,18 @@ describe("TopProgress", () => {
 });
 
 describe("RouteCardPlaceholder", () => {
-  it("holds the heading's and a card's place, and is read out once as loading", () => {
+  it("holds a card's place, and is read out once as loading", () => {
     const html = renderToStaticMarkup(<RouteCardPlaceholder />);
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain(">Loading the trip<");
-    // Heading 2, thumbnail 1, the card's left 3 and right 2, its foot 2.
-    expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(10);
+    // Thumbnail 1, the card's left 3 and right 2, its foot 2.
+    expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(8);
+  });
+
+  it("holds the heading's two lines in the sheet's header, hidden from screen readers", () => {
+    const html = renderToStaticMarkup(<TripHeadingPlaceholder />);
+    expect(html).toMatch(/^<div aria-hidden="true"/);
+    expect(html.match(/motion-safe:animate-shimmer/g)?.length).toBe(2);
   });
 
   it("holds the fare source's line too, hidden from screen readers", () => {
@@ -241,10 +248,32 @@ describe("RouteCardPlaceholder", () => {
 });
 
 describe("FareSource", () => {
+  const html = renderToStaticMarkup(<FareSource periods={[fiveKm.period]} />);
+  // Strip tags, so a check reads the text as a screen reader would.
+  const text = html.replace(/<[^>]+>/g, "");
+
   it("names the fare guide and its date, on one line with a short month", () => {
-    const html = renderToStaticMarkup(<FareSource periods={[fiveKm.period]} />);
+    expect(text).toBe(
+      "Fares: LTFRB traditional PUJ fare guide (PDF), opens in a new tab, effective 28 Sep 2026",
+    );
+  });
+
+  it("links the guide to the LTFRB's PDF, in a new tab, and says so", () => {
     expect(html).toContain(
-      "<p>Fares: LTFRB traditional PUJ fare guide, effective 28 Sep 2026</p>",
+      '<a href="https://drive.google.com/file/d/15IcGdAKFdlSAqaCy8SHh759e6OP8mIZF/view" target="_blank" rel="noopener noreferrer" class="underline">LTFRB traditional PUJ fare guide (PDF)<span class="sr-only">, opens in a new tab</span></a>',
+    );
+  });
+
+  it("names a guide without a link as plain text", () => {
+    const modern = {
+      ...fiveKm.period,
+      id: "modern",
+      vehicle_class: "modern_puj" as const,
+    };
+    const plain = renderToStaticMarkup(<FareSource periods={[modern]} />);
+    expect(plain).not.toContain("<a ");
+    expect(plain.replace(/<[^>]+>/g, "")).toBe(
+      "Fares: LTFRB modern PUJ fare guide, effective 28 Sep 2026",
     );
   });
 

@@ -1,18 +1,11 @@
 // The route page (boards 2B and 2C), rendered to HTML from the real data:
 // a route with only its LPTRP row, and route 7 with its matrix.
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import RoutePage, {
   generateStaticParams,
 } from "@/app/(map)/routes/[slug]/page";
-
-// The sheet closes back to the list through the router, which needs the app
-// mounted; notFound stays real, so an unknown route still throws.
-vi.mock("next/navigation", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/navigation")>()),
-  useRouter: () => ({ push: vi.fn() }),
-}));
 
 const render = async (slug: string) =>
   renderToStaticMarkup(
@@ -34,12 +27,11 @@ describe("the route pages", () => {
 
   it("open their sheet at half, with the grip as a button to the next height", async () => {
     const html = await render("15-sta-elena");
+    // Until it's measured, half is a cap on the sheet's own height.
     expect(html).toMatch(
-      /<section aria-label="Tacloban City – Sta\. Elena" data-map-sheet="half" style="top:50dvh/,
+      /<section aria-label="Tacloban City – Sta\. Elena" data-map-sheet="half" style="max-height:50dvh"/,
     );
-    expect(html).toContain(
-      '<button type="button" aria-label="Show more of the route"',
-    );
+    expect(html).toContain('<button type="button" aria-label="Show more"');
   });
 });
 

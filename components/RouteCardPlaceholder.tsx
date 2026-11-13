@@ -5,24 +5,32 @@ const SHINE =
 const BAR = `block rounded-[6px] ${SHINE}`;
 
 /**
- * The trip options while they load: the heading and trip line, and one card
- * in the shape of RouteOptionCard, each bar in a box of its text's line
- * height, so nothing jumps when the fare arrives. Screen readers hear
- * "Loading the trip" once.
+ * The trip options' heading and trip line while they load, in the sheet's
+ * header as the real ones are, each bar in a box of its text's line height.
+ */
+export function TripHeadingPlaceholder() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-1 pb-4">
+      {/* 22px at 1.2, then 14px at 1.4. */}
+      <span className="flex h-[26.4px] items-center">
+        <span className={`${BAR} h-5 w-56`} />
+      </span>
+      <span className="flex h-[19.6px] items-center">
+        <span className={`${BAR} h-3.5 w-48`} />
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The trip options while they load: one card in the shape of
+ * RouteOptionCard, each bar in a box of its text's line height, so nothing
+ * jumps when the fare arrives. Screen readers hear "Loading the trip" once.
  */
 export function RouteCardPlaceholder() {
   return (
     <div aria-busy="true" className="flex flex-col">
       <p className="sr-only">Loading the trip</p>
-      <div aria-hidden="true" className="flex flex-col gap-1 pt-4 pb-4">
-        {/* 22px at 1.2, then 14px at 1.4. */}
-        <span className="flex h-[26.4px] items-center">
-          <span className={`${BAR} h-5 w-56`} />
-        </span>
-        <span className="flex h-[19.6px] items-center">
-          <span className={`${BAR} h-3.5 w-48`} />
-        </span>
-      </div>
       <div
         aria-hidden="true"
         className="flex flex-col rounded-card border-2 border-divider"

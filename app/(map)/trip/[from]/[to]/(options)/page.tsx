@@ -8,6 +8,7 @@ import { InfoNote } from "@/components/InfoNote";
 import { RememberTrip } from "@/components/RememberTrip";
 import { RouteOptionCard } from "@/components/RouteOptionCard";
 import { RoutePicker } from "@/components/RoutePicker";
+import { RouteSheet } from "@/components/RouteSheet";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
 import { isPlaceId, isTripServed } from "@/lib/search";
@@ -80,99 +81,115 @@ export default async function TripPage({
       : [],
   );
 
-  return (
-    <>
-      <BackButton href={searchHref(from, to)} label="Back to search" />
-      <MapSheet
-        label="Trip options"
-        footnote={<FareSource periods={farePeriods(rides)} />}
-      >
-        {/* Fades in over the loading placeholder (loading.tsx). */}
-        <div className="flex flex-col motion-safe:animate-fade-in">
-          {first ? (
-            // 22px extra bold over a 14px line, 4px apart, then 16px to the
-            // cards: one group, then the cards.
-            <div className="flex flex-col gap-1 pt-4 pb-4">
-              <h1 className="sheet-title tracking-[-0.01em]">
-                {several
-                  ? `${rides.length} routes serve this trip`
-                  : "1 route serves this trip"}
-              </h1>
-              <p className="small text-muted">
-                {nameOf(from)} to {nameOf(to)}
-                {faresDiffer(rides) && ", cheapest first"}
-              </p>
-            </div>
-          ) : (
+  // The routes that serve the trip, or why none does. A few lines, so the
+  // sheet just fits them.
+  if (!first) {
+    return (
+      <>
+        <BackButton href={searchHref(from, to)} label="Back to search" />
+        <MapSheet label="Trip options">
+          {/* Fades in over the loading placeholder (loading.tsx). */}
+          <div className="flex flex-col motion-safe:animate-fade-in">
             <h1 className="sr-only">
               Trip options, {nameOf(from)} to {nameOf(to)}
             </h1>
-          )}
+            <RememberTrip from={from} to={to} />
+            {!wrongWay && (
+              <div className="mt-6">
+                <InfoNote>
+                  No route passes near both {nameOf(from)} and {nameOf(to)}.
+                </InfoNote>
+              </div>
+            )}
+            {wrongWay && (
+              <div className="mt-6">
+                {walkFrom && walkTo && (
+                  <MapTrip
+                    trip={{
+                      kind: "walk",
+                      from: walkFrom,
+                      to: walkTo,
+                      highlight: {
+                        start: { role: "From", name: nameOf(from) },
+                        finish: { role: "To", name: nameOf(to) },
+                        stopIds: [],
+                      },
+                    }}
+                  />
+                )}
+                <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
+              </div>
+            )}
+          </div>
+        </MapSheet>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <BackButton href={searchHref(from, to)} label="Back to search" />
+      {/* A sheet that drags (RouteSheet), so a long list of routes can't
+          cover the ride: it opens no taller than half the screen, the cards
+          scroll inside it, and it drags up to show them all or down to its
+          heading to show the whole ride. */}
+      <RouteSheet
+        label="Trip options"
+        footnote={<FareSource periods={farePeriods(rides)} />}
+        header={
+          // 22px extra bold over a 14px line, 4px apart, then 16px to the
+          // cards: one group, then the cards. All that shows at the lowest
+          // height, so the sheet still says what it is.
+          <div className="flex flex-col gap-1 pb-4 motion-safe:animate-fade-in">
+            <h1 className="sheet-title tracking-[-0.01em]">
+              {several
+                ? `${rides.length} routes serve this trip`
+                : "1 route serves this trip"}
+            </h1>
+            <p className="small text-muted">
+              {nameOf(from)} to {nameOf(to)}
+              {faresDiffer(rides) && ", cheapest first"}
+            </p>
+          </div>
+        }
+      >
+        {/* Fades in over the loading placeholder (loading.tsx). */}
+        <div className="flex flex-col motion-safe:animate-fade-in">
           <RememberTrip from={from} to={to} />
-          {!first && !wrongWay && (
-            <div className="mt-6">
-              <InfoNote>
-                No route passes near both {nameOf(from)} and {nameOf(to)}.
-              </InfoNote>
-            </div>
-          )}
-          {!first && wrongWay && (
-            <div className="mt-6">
-              {walkFrom && walkTo && (
+          {several ? (
+            // Several routes: pick one, and the map draws it.
+            <RoutePicker trips={trips}>
+              {rides.map((ride) => (
+                <Option
+                  key={ride.route.lptrp_no}
+                  ride={ride}
+                  pick={{ name: "route", checked: ride === first }}
+                  detailsHref={detailsHref(from, to, ride.route.lptrp_no)}
+                />
+              ))}
+            </RoutePicker>
+          ) : (
+            // One route: the same card, chosen, and its trip on the map.
+            <>
+              {first.stretch && (
                 <MapTrip
                   trip={{
-                    kind: "walk",
-                    from: walkFrom,
-                    to: walkTo,
-                    highlight: {
-                      start: { role: "From", name: nameOf(from) },
-                      finish: { role: "To", name: nameOf(to) },
-                      stopIds: [],
-                    },
+                    kind: "ride",
+                    lptrpNo: first.route.lptrp_no,
+                    stretch: first.stretch,
+                    highlight: first.highlight,
                   }}
                 />
               )}
-              <WrongWayNote walkMinutes={wrongWay.walkMinutes} />
-            </div>
-          )}
-          {first && (
-            <>
-              {several ? (
-                // Several routes: pick one, and the map draws it.
-                <RoutePicker trips={trips}>
-                  {rides.map((ride) => (
-                    <Option
-                      key={ride.route.lptrp_no}
-                      ride={ride}
-                      pick={{ name: "route", checked: ride === first }}
-                      detailsHref={detailsHref(from, to, ride.route.lptrp_no)}
-                    />
-                  ))}
-                </RoutePicker>
-              ) : (
-                // One route: the same card, chosen, and its trip on the map.
-                <>
-                  {first.stretch && (
-                    <MapTrip
-                      trip={{
-                        kind: "ride",
-                        lptrpNo: first.route.lptrp_no,
-                        stretch: first.stretch,
-                        highlight: first.highlight,
-                      }}
-                    />
-                  )}
-                  <Option
-                    ride={first}
-                    chosen
-                    detailsHref={detailsHref(from, to, first.route.lptrp_no)}
-                  />
-                </>
-              )}
+              <Option
+                ride={first}
+                chosen
+                detailsHref={detailsHref(from, to, first.route.lptrp_no)}
+              />
             </>
           )}
         </div>
-      </MapSheet>
+      </RouteSheet>
     </>
   );
 }

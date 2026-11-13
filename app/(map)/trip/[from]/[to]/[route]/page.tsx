@@ -11,7 +11,7 @@ import { Tabs } from "@/components/Tabs";
 import { TripFare } from "@/components/TripFare";
 import { TripInfo } from "@/components/TripInfo";
 import { routeRepository } from "@/lib/data";
-import { routeTitle, vehicleText } from "@/lib/route-words";
+import { routeTitle } from "@/lib/route-words";
 import { isPlaceId } from "@/lib/search";
 
 import { optionsHref, tripOptions } from "../../../trip-data";
@@ -42,8 +42,8 @@ export function generateStaticParams() {
  * km comes from, the landmarks on the way and who pays the discount.
  *
  * The sheet opens tall, since the fares are what the commuter came for, and
- * drags down to show the ride on the map. Back, or a pull down from its
- * lowest height, returns to the options with this route still picked.
+ * drags down as far as its photo card to show the ride on the map. Back
+ * returns to the options with this route still picked.
  */
 export default async function TripDetailsPage({
   params,
@@ -86,16 +86,16 @@ export default async function TripDetailsPage({
       )}
       <RouteSheet
         label={route.name}
-        closeHref={back}
         opensAt="tall"
         footnote={price && <FareSource periods={[price.period]} />}
         header={
           // The route page's photo card: the name over the vehicle, or dark
-          // with a faint bus without a photo.
+          // with a faint bus without a photo. The full LPTRP name under it,
+          // as on the route page; the vehicle class is in the fare source.
           <RoutePhotoCard
             photo={routeRepository.routePhoto(route)}
             title={title}
-            caption={`${vehicleText(route)}, ${route.name}`}
+            caption={route.name}
             routeName={title}
             large
           />
