@@ -128,7 +128,7 @@ describe("TripInfo", () => {
 
   it("says where the km comes from and which fare guide prices it", () => {
     expect(text(html)).toContain(
-      "Distance5 km, from the LTFRB fare-landmark matrix",
+      "Distance5 km, Tacloban City fare-landmark matrix",
     );
     expect(text(html)).toContain("Fare guideLTFRB, effective 28 Sep 2026");
   });
