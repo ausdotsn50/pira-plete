@@ -17,6 +17,18 @@ pnpm dev
 
 Then open http://localhost:3000.
 
+## Admin
+
+LTFRB VIII staff or the project team manage routes and fare guides at `/admin`. It needs a PostgreSQL database (Neon in production) named in `DATABASE_URL`, in `.env.local` for development.
+
+```bash
+pnpm db:migrate                                   # create the tables
+pnpm db:seed                                      # load data/ into the database
+ADMIN_PASSWORD='…' pnpm db:admin you@example.com  # add an admin (no self sign-up)
+```
+
+The commuter app is built from `data/`, not from the database. The database tests run when `TEST_DATABASE_URL` names a database they may empty.
+
 ## Data sources
 
 Fares follow the rates published by LTFRB Region VIII and the fare guides posted in vehicles. Rates are recorded with their effective dates. Map data citation to follow.

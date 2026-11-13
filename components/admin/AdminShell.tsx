@@ -1,0 +1,90 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { signOut } from "@/app/admin/actions";
+
+import { cx } from "../cx";
+
+// Fare guides and the change log join the menu as they're built.
+const MENU = [{ href: "/admin/routes", label: "Routes" }] as const;
+
+type AdminShellProps = {
+  email: string;
+  /** Which menu item this page belongs to. */
+  current: (typeof MENU)[number]["href"];
+  title: string;
+  /** One line under the title: what the page holds. */
+  intro?: string;
+  children: ReactNode;
+};
+
+/**
+ * The admin console's frame (design-system 3-admin-and-v2.md): a left menu,
+ * the selected item in action, and Sign out at the bottom. On a narrow
+ * screen the menu sits on top.
+ */
+export function AdminShell({
+  email,
+  current,
+  title,
+  intro,
+  children,
+}: AdminShellProps) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-ground md:flex-row">
+      <nav
+        aria-label="Admin"
+        className="flex shrink-0 flex-col gap-1 border-b border-line bg-surface p-4 md:w-60 md:border-r md:border-b-0 md:py-8"
+      >
+        {/* The product's name leads the menu, larger than its items, on the
+            same top line as the page's title. */}
+        <p className="flex flex-col px-3 pb-5">
+          <span className="text-[18px] leading-[1.3] font-extrabold tracking-[-0.01em]">
+            Pira Plete
+          </span>
+          <span className="caption text-muted">Admin</span>
+        </p>
+        <ul className="flex flex-wrap gap-1 md:flex-col">
+          {MENU.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={item.href === current ? "page" : undefined}
+                className={cx(
+                  "secondary flex min-h-tap items-center rounded-control px-3",
+                  item.href === current
+                    ? "bg-action-tint font-bold text-action-dark"
+                    : "text-ink",
+                )}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-auto flex flex-col gap-2 pt-4">
+          <p className="caption px-3 text-muted">Signed in as {email}</p>
+          <form action={signOut}>
+            <button
+              type="submit"
+              className="secondary min-h-tap cursor-pointer px-3 text-action underline underline-offset-[3px]"
+            >
+              Sign out
+            </button>
+          </form>
+        </div>
+      </nav>
+      {/* 24px under the page's title, 16px between what follows, and no
+          wider than a table can be read across. */}
+      <main className="min-w-0 flex-1 p-5 md:p-8">
+        <div className="flex max-w-[1200px] flex-col gap-6">
+          <header className="flex flex-col gap-1.5">
+            <h1 className="sheet-title">{title}</h1>
+            {intro && <p className="secondary text-muted">{intro}</p>}
+          </header>
+          <div className="flex flex-col gap-4">{children}</div>
+        </div>
+      </main>
+    </div>
+  );
+}
