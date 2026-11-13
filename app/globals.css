@@ -57,8 +57,6 @@
     0.8
   ); /* Ink at 80%, behind white text on a photo (route cards, decision 0010). Over the lightest photo, white text still reads about 8:1. Never the scrim. */
   --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #0b6e73;
-  --focus-ring-on-action:
-    0 0 0 2px #0b6e73, 0 0 0 4px #ffffff; /* On an action fill: coral on teal is only 1.8:1, so the outer ring is white (6.0:1). */
 }
 
 :root {
@@ -86,7 +84,6 @@
   --control-lg: 52px;
   --icon-sm: 18px;
   --icon-md: 20px;
-  --logo-mark: 30px;
   --screen-width: 390px;
   --border-hair: 1px;
   --border-mid: 1.5px;
@@ -158,7 +155,6 @@
   --spacing-control-lg: var(--control-lg);
   --spacing-icon-sm: var(--icon-sm);
   --spacing-icon-md: var(--icon-md);
-  --spacing-logo-mark: var(--logo-mark);
   --container-screen: var(--screen-width);
 
   /* No elevation shadows anywhere; box-shadow is only for focus rings. */
@@ -166,7 +162,6 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --shadow-focus: var(--focus-ring);
-  --shadow-focus-action: var(--focus-ring-on-action);
 }
 
 /* Loading motion (the trip loading flow): the top bar, the shine on a
@@ -237,9 +232,6 @@
     outline: 2px solid transparent;
     box-shadow: var(--focus-ring);
   }
-  .on-action :where(button, a, input, [tabindex]):focus-visible {
-    box-shadow: var(--focus-ring-on-action);
-  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -283,13 +275,6 @@
     line-height: 1.4;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-  }
-  .wordmark {
-    font-family: var(--font-sans);
-    font-size: 22px;
-    line-height: 1.4;
-    font-weight: 800;
-    letter-spacing: -0.01em;
   }
   .sheet-title {
     font-family: var(--font-sans);
