@@ -5,6 +5,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import {
+  guideStatus,
+  parseFareGuideForm,
+  type FareGuideFields,
+} from "@/lib/admin/fare-guide-form";
 import { hashPassword, verifyPassword } from "@/lib/admin/password";
 import {
   placeForName,
@@ -34,12 +39,16 @@ import {
   deleteSession,
   checkLine,
   findAdmin,
+  getGuide,
   getRoute,
   getStops,
+  insertGuide,
+  listGuides,
   listPlaces,
   log,
   recentFailures,
   recordFailure,
+  replaceGuide,
   routeNeeds,
   saveLine,
   saveStops,
@@ -47,6 +56,7 @@ import {
   updateRoute,
   upsertPlace,
 } from "@/lib/admin/store";
+import { formatDate, manilaDate } from "@/lib/dates";
 import { vehicleText } from "@/lib/route-words";
 import { RouteLineSchema, VehicleClassSchema } from "@/lib/schema";
 
@@ -434,4 +444,93 @@ export async function checkRouteLine(
     summary: "Line traced and checked",
   });
   redirect(`/admin/routes/${lptrpNo}?line=1`);
+}
+
+// --- Fare guides (UC21, UC23) ---
+
+export type GuideState = {
+  fields?: FareGuideFields;
+  errors?: FieldErrors<FareGuideFields>;
+  message?: string;
+};
+
+const guideFieldsFrom = (form: FormData): FareGuideFields => ({
+  vehicle_class: text(form, "vehicle_class"),
+  effective_from: text(form, "effective_from"),
+  source: text(form, "source"),
+  base_km: text(form, "base_km"),
+  regular_base: text(form, "regular_base"),
+  regular_per_km: text(form, "regular_per_km"),
+});
+
+/**
+ * Adds a fare guide (UC21), or corrects one that hasn't taken effect yet
+ * (UC23), its table worked out from its rates. Never backdated, and a guide
+ * in force is never changed: a new guide replaces it from its own date.
+ */
+export async function saveFareGuide(
+  editingId: string | undefined,
+  _: GuideState,
+  form: FormData,
+): Promise<GuideState> {
+  const admin = await requireAdmin();
+  const fields = guideFieldsFrom(form);
+  const today = manilaDate(new Date());
+  const parsed = parseFareGuideForm(fields, today);
+  if (!parsed.ok) return { fields, errors: parsed.errors };
+  const guide = parsed.value;
+  try {
+    if (editingId) {
+      const old = await getGuide(db(), editingId);
+      if (
+        !old ||
+        guideStatus(old, await listGuides(db()), today) !== "scheduled"
+      ) {
+        return {
+          fields,
+          message: "This guide is already in force. Add a new guide instead.",
+        };
+      }
+      if (old.vehicle_class !== guide.vehicle_class) {
+        return {
+          fields,
+          errors: {
+            vehicle_class:
+              "A guide’s vehicle type can’t change. Add a new guide instead.",
+          },
+        };
+      }
+      await replaceGuide(db(), editingId, guide);
+      await log(db(), admin.email, {
+        action: "edited",
+        entity: "fare_guide",
+        entityId: guide.id,
+        summary: `Scheduled guide corrected${editingId !== guide.id ? `; it now starts ${formatDate(guide.effective_from, { short: true })}` : ""}`,
+      });
+    } else {
+      if (!(await insertGuide(db(), guide))) {
+        return {
+          fields,
+          errors: {
+            effective_from:
+              "A guide for this vehicle type already starts that day.",
+          },
+        };
+      }
+      await log(db(), admin.email, {
+        action: "created",
+        entity: "fare_guide",
+        entityId: guide.id,
+        summary: `Added, in force from ${formatDate(guide.effective_from, { short: true })}`,
+      });
+    }
+  } catch (error) {
+    console.error(error);
+    return {
+      fields,
+      message:
+        error instanceof Error ? error.message : "Couldn’t save. Try again.",
+    };
+  }
+  redirect(`/admin/fare-guides/${guide.id}?saved=1`);
 }

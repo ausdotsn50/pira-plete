@@ -129,6 +129,14 @@ export default async function AdminRoutePage({
         : route.vehicle_class
           ? `No ${vehicleText(route)} fare guide in force yet`
           : "Follows from the stops: the fare matrix names the vehicle type",
+      action: guide
+        ? { href: `/admin/fare-guides/${guide.id}`, label: "View" }
+        : route.vehicle_class
+          ? {
+              href: `/admin/fare-guides/new?vehicle=${route.vehicle_class}`,
+              label: "Add guide",
+            }
+          : undefined,
     },
   ];
   const done = rows.filter((row) => row.done).length;

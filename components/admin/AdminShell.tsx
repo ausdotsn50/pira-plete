@@ -5,8 +5,11 @@ import { signOut } from "@/app/admin/actions";
 
 import { cx } from "../cx";
 
-// Fare guides and the change log join the menu as they're built.
-const MENU = [{ href: "/admin/routes", label: "Routes" }] as const;
+// The change log joins the menu when it's built.
+const MENU = [
+  { href: "/admin/routes", label: "Routes" },
+  { href: "/admin/fare-guides", label: "Fare guides" },
+] as const;
 
 type AdminShellProps = {
   email: string;
@@ -112,8 +115,10 @@ export function AdminShell({
                 <span className="text-muted"> / {title}</span>
               </nav>
             )}
+            {/* The page's action stays in the top-right corner, level with
+                the title; the title and intro wrap beside it. */}
             <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-              <div className="flex flex-col gap-1.5">
+              <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="sheet-title">{title}</h1>
                   {badge}

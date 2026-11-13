@@ -2,14 +2,15 @@ import type { ReactNode, Ref } from "react";
 
 import { cx } from "../cx";
 import { IconSvg } from "../Icon";
-// Just these three, so the others stay out of the browser bundle.
+// Just these four, so the others stay out of the browser bundle.
 import {
   alertCircleOutline,
   checkmarkCircle,
   informationCircleOutline,
+  warningOutline,
 } from "../icons.generated";
 
-export type BannerKind = "info" | "done" | "error";
+export type BannerKind = "info" | "done" | "caution" | "error";
 
 const LOOK = {
   info: {
@@ -21,6 +22,11 @@ const LOOK = {
     svg: checkmarkCircle,
     tone: "field",
     box: "border-l-4 border-field bg-field-tint text-ink",
+  },
+  caution: {
+    svg: warningOutline,
+    tone: "sail",
+    box: "border-l-4 border-sail bg-sail-tint text-sail-ink",
   },
   error: {
     svg: alertCircleOutline,
@@ -47,7 +53,7 @@ type BannerProps = {
 /**
  * A page's one message, next to what it's about: an icon and a colour for
  * its kind, always with words. Teal for information, green
- * for something done, red for an error. An error is read out at once and
+ * for something done, sail orange for something to check, red for an error. An error is read out at once and
  * can take focus; the others are read out politely.
  */
 export function Banner({ kind, title, children, ref, quiet }: BannerProps) {

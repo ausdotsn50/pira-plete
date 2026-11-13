@@ -55,8 +55,14 @@ const described = (name: string, error?: string, hint?: string) =>
 export function TextField({
   defaultValue,
   type = "text",
+  onChange,
   ...common
-}: Common & { defaultValue?: string; type?: string }) {
+}: Common & {
+  defaultValue?: string;
+  type?: string;
+  /** Called with each new value, for a page that shows what's typed. */
+  onChange?: (value: string) => void;
+}) {
   const { name, error, hint } = common;
   return (
     <Frame {...common}>
@@ -65,6 +71,7 @@ export function TextField({
         name={name}
         type={type}
         defaultValue={defaultValue}
+        onChange={onChange && ((event) => onChange(event.target.value))}
         aria-invalid={error ? true : undefined}
         aria-describedby={described(name, error, hint)}
         className={cx(control(error), "min-h-tap")}
