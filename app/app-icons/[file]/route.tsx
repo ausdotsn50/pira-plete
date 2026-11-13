@@ -1,6 +1,6 @@
 // The manifest's icons, made once at build time: /app-icons/192.png and
-// /app-icons/512.png. Not app/icon.tsx, which would also replace the favicon
-// in the browser tab; that stays as it is.
+// /app-icons/512.png. Not app/icon.tsx: that one is the browser tab's icon,
+// drawn for 16 px.
 import { appIcon, ICON_SIZES } from "../../app-icon";
 
 export function generateStaticParams() {
