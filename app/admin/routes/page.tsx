@@ -139,7 +139,8 @@ export default async function RoutesPage({
                     <td className="px-4 py-2.5">
                       <Link
                         href={`/admin/routes/${route.lptrp_no}`}
-                        className="block font-bold text-action underline underline-offset-[3px]"
+                        // 44px to tap, the row's height unchanged.
+                        className="-my-3 block py-3 font-bold text-action underline underline-offset-[3px]"
                       >
                         {detail ? `${title} ${detail}` : title}
                       </Link>

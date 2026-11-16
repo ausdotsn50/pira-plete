@@ -47,8 +47,11 @@ export default async function LinePage({
         cancelHref={`/admin/routes/${n}`}
         guide={
           <div className="grid gap-5 sm:grid-cols-2">
-            <section aria-labelledby="how" className="flex flex-col gap-1.5">
-              <h2 id="how" className="small font-semibold">
+            <section
+              aria-labelledby={`how-${n}`}
+              className="flex flex-col gap-1.5"
+            >
+              <h2 id={`how-${n}`} className="small font-semibold">
                 How to make it
               </h2>
               <ol className="small flex list-decimal flex-col gap-1 pl-5 text-muted">
@@ -62,8 +65,11 @@ export default async function LinePage({
                 <li>Open the file here and check it</li>
               </ol>
             </section>
-            <section aria-labelledby="passes" className="flex flex-col gap-1.5">
-              <h2 id="passes" className="small font-semibold">
+            <section
+              aria-labelledby={`passes-${n}`}
+              className="flex flex-col gap-1.5"
+            >
+              <h2 id={`passes-${n}`} className="small font-semibold">
                 It passes when it
               </h2>
               <ul className="small flex list-disc flex-col gap-1 pl-5 text-muted">

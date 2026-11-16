@@ -25,6 +25,7 @@ import { cx } from "../cx";
 import { Banner } from "./Banner";
 import { FormFooter } from "./FormFooter";
 import { Select, TextField, VEHICLE_OPTIONS } from "./fields";
+import { useFocusOnRefusal } from "./useFocusOnRefusal";
 
 type StopsFormProps = {
   action: (state: StopsState, form: FormData) => Promise<StopsState>;
@@ -49,6 +50,8 @@ export function StopsForm({
   cancelHref,
 }: StopsFormProps) {
   const [state, formAction, pending] = useActionState(action, initial);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnRefusal(state, form);
   const problems = state.problems ?? [];
   const placesId = useId();
   const unknown = state.unknown ?? [];
@@ -56,6 +59,7 @@ export function StopsForm({
     <>
       <form
         key={JSON.stringify(state)}
+        ref={form}
         action={formAction}
         className="flex flex-col gap-5 rounded-card border border-line-card bg-surface p-6"
       >
@@ -163,8 +167,10 @@ function AddPlaceForm({
   name?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnRefusal(state, form);
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form ref={form} action={formAction} className="flex flex-col gap-4">
       {state.added && (
         <Banner kind="done" title={`${state.added} added`}>
           Save the stops again to use it.

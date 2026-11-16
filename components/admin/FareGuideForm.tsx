@@ -4,7 +4,7 @@
 // regular rates. Its table of 50 rows, regular and 20% discounted, is worked
 // out from them, shown here as they're typed, so it can be checked against
 // the printed guide.
-import { useActionState, useId, useState, type ReactNode } from "react";
+import { useActionState, useId, useRef, useState, type ReactNode } from "react";
 
 import type { GuideState } from "@/app/admin/actions";
 import {
@@ -21,6 +21,7 @@ import { cx } from "../cx";
 import { Banner } from "./Banner";
 import { FormFooter } from "./FormFooter";
 import { Select, TextField, VEHICLE_OPTIONS } from "./fields";
+import { useFocusOnRefusal } from "./useFocusOnRefusal";
 
 type FareGuideFormProps = {
   action: (state: GuideState, form: FormData) => Promise<GuideState>;
@@ -41,11 +42,14 @@ export function FareGuideForm({
   const [state, formAction, pending] = useActionState(action, {
     fields: initial,
   });
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnRefusal(state, form);
   const f = state.fields ?? initial;
   const e = state.errors ?? {};
   return (
     <form
       key={JSON.stringify(state)}
+      ref={form}
       action={formAction}
       className="flex flex-col gap-6 rounded-card border border-line-card bg-surface p-6"
     >

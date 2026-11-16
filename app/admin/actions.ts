@@ -210,7 +210,7 @@ export async function editRoute(
       return {
         fields,
         message:
-          "Someone else changed this route. Reload to see their changes.",
+          "This route changed after you opened this form. Reload to see the latest.",
       };
     }
   } catch (error) {
@@ -363,7 +363,8 @@ export async function saveRouteStops(
   if (!saved) {
     return {
       ...state,
-      message: "Someone else changed this route. Reload to see their changes.",
+      message:
+        "This route changed after you opened this form. Reload to see the latest.",
     };
   }
   redirect(`/admin/routes/${lptrpNo}?stops=1`);
@@ -530,7 +531,7 @@ export async function saveFareGuide(
   const changedElsewhere = {
     fields,
     message:
-      "Someone else changed this guide. Open it again to see their changes.",
+      "This guide changed after you opened this form. Open it again to see the latest.",
   };
   const dateTaken = {
     fields,

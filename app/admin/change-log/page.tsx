@@ -136,7 +136,8 @@ export default async function ChangeLogPage({
                               ? `/admin/routes/${entry.entity_id}`
                               : `/admin/fare-guides/${entry.entity_id}`
                           }
-                          className="font-bold text-action underline underline-offset-[3px]"
+                          // 44px to tap, the row's height unchanged.
+                          className="-my-3 inline-block py-3 font-bold text-action underline underline-offset-[3px]"
                         >
                           {entry.entity === "route"
                             ? routeName(entry.entity_id)

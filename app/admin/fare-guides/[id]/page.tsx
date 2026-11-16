@@ -51,11 +51,11 @@ export default async function FareGuidePage({
       {saved && <Banner kind="done" title="Fare guide saved" />}
 
       <section
-        aria-labelledby="guide-rates"
+        aria-labelledby={`rates-${guide.id}`}
         className="flex flex-col gap-5 rounded-card border border-line-card bg-surface p-6"
       >
         <div className="flex flex-col gap-2">
-          <h2 id="guide-rates" className="secondary font-bold">
+          <h2 id={`rates-${guide.id}`} className="secondary font-bold">
             Rates
           </h2>
           <dl className="secondary">

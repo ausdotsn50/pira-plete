@@ -108,7 +108,8 @@ export function AdminShell({
               <nav aria-label="Breadcrumb" className="small">
                 <Link
                   href={parent.href}
-                  className="text-action underline underline-offset-[3px]"
+                  // 44px to tap, the breadcrumb's line unchanged.
+                  className="-my-3 inline-block py-3 text-action underline underline-offset-[3px]"
                 >
                   {parent.label}
                 </Link>

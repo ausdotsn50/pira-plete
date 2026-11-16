@@ -1,7 +1,7 @@
 // Form pieces for the admin console: a label above each field, its error
 // under it in error red (form errors only, CLAUDE.md), tied together for
 // screen readers.
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { cx } from "../cx";
 
@@ -20,26 +20,35 @@ const control = (error?: string) =>
     error ? "border-error" : "border-line",
   );
 
+/**
+ * A field's id: its name, made unique. Next keeps pages alive, hidden, after
+ * leaving them, so two forms with a "name" field can be in the page at once,
+ * and a label must point at the one on screen.
+ */
+function useFieldId(name: string) {
+  return `${name}-${useId().replace(/\W/g, "")}`;
+}
+
 function Frame({
-  name,
+  id,
   label,
   error,
   hint,
   children,
-}: Common & { children: ReactNode }) {
+}: Common & { id: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="small font-semibold">
+      <label htmlFor={id} className="small font-semibold">
         {label}
       </label>
       {hint && (
-        <p id={`${name}-hint`} className="caption text-muted">
+        <p id={`${id}-hint`} className="caption text-muted">
           {hint}
         </p>
       )}
       {children}
       {error && (
-        <p id={`${name}-error`} className="small text-error">
+        <p id={`${id}-error`} className="small text-error">
           {error}
         </p>
       )}
@@ -47,10 +56,9 @@ function Frame({
   );
 }
 
-const described = (name: string, error?: string, hint?: string) =>
-  [hint && `${name}-hint`, error && `${name}-error`]
-    .filter(Boolean)
-    .join(" ") || undefined;
+const described = (id: string, error?: string, hint?: string) =>
+  [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") ||
+  undefined;
 
 export function TextField({
   defaultValue,
@@ -64,16 +72,17 @@ export function TextField({
   onChange?: (value: string) => void;
 }) {
   const { name, error, hint } = common;
+  const id = useFieldId(name);
   return (
-    <Frame {...common}>
+    <Frame {...common} id={id}>
       <input
-        id={name}
+        id={id}
         name={name}
         type={type}
         defaultValue={defaultValue}
         onChange={onChange && ((event) => onChange(event.target.value))}
         aria-invalid={error ? true : undefined}
-        aria-describedby={described(name, error, hint)}
+        aria-describedby={described(id, error, hint)}
         className={cx(control(error), "min-h-tap")}
       />
     </Frame>
@@ -92,15 +101,16 @@ export function TextArea({
   mono?: boolean;
 }) {
   const { name, error, hint } = common;
+  const id = useFieldId(name);
   return (
-    <Frame {...common}>
+    <Frame {...common} id={id}>
       <textarea
-        id={name}
+        id={id}
         name={name}
         rows={rows}
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
-        aria-describedby={described(name, error, hint)}
+        aria-describedby={described(id, error, hint)}
         className={cx(control(error), "py-2", mono && "font-mono text-[14px]")}
       />
     </Frame>
@@ -116,14 +126,15 @@ export function Select({
   options: { value: string; label: string }[];
 }) {
   const { name, error, hint } = common;
+  const id = useFieldId(name);
   return (
-    <Frame {...common}>
+    <Frame {...common} id={id}>
       <select
-        id={name}
+        id={id}
         name={name}
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
-        aria-describedby={described(name, error, hint)}
+        aria-describedby={described(id, error, hint)}
         className={cx(control(error), "min-h-tap")}
       >
         <option value="">Choose…</option>

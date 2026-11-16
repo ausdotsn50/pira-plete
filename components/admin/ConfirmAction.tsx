@@ -1,11 +1,14 @@
 "use client";
 
 // A button that asks once before doing something that changes what
-// commuters see (UC17): the first press shows the question, what it does,
-// and Confirm; the second press does it.
-import { useState, useTransition } from "react";
+// commuters see (UC17): the first press opens a dialog with the question,
+// what it does, Cancel and the action; the action happens from there. A
+// destructive action's confirm is a dialog, as the admin designs have it, so
+// the page under it doesn't move and its buttons are always on screen.
+import { useId, useLayoutEffect, useRef, useTransition } from "react";
 
 import { Button } from "../Button";
+import { FormFooter } from "./FormFooter";
 
 type ConfirmActionProps = {
   label: string;
@@ -15,7 +18,7 @@ type ConfirmActionProps = {
   confirmLabel: string;
   /** A Server Action bound to its arguments. */
   action: () => Promise<unknown>;
-  /** A line under the button, until it's pressed: the question replaces it. */
+  /** A line under the button. */
   note?: string;
 };
 
@@ -27,52 +30,80 @@ export function ConfirmAction({
   action,
   note,
 }: ConfirmActionProps) {
-  const [asking, setAsking] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const questionId = useId();
+  const detailId = useId();
   const [pending, start] = useTransition();
-  if (!asking) {
-    return (
-      <div className="flex flex-col items-end gap-1.5">
-        <Button
-          variant="outline"
-          size="compact"
-          shape="control"
-          onClick={() => setAsking(true)}
-        >
-          {label}
-        </Button>
-        {note && <p className="caption text-muted">{note}</p>}
-      </div>
-    );
-  }
+
+  // Next keeps a page alive, hidden, after leaving it: close the question
+  // then, so it isn't still open on coming back.
+  useLayoutEffect(() => {
+    const open = dialog.current;
+    return () => open?.close();
+  }, []);
+
   return (
-    <div
-      role="alertdialog"
-      aria-labelledby="confirm-question"
-      aria-describedby="confirm-detail"
-      className="flex max-w-sm flex-col gap-3 rounded-card border border-line-card bg-surface p-4"
-    >
-      <div className="flex flex-col gap-1">
-        <p id="confirm-question" className="secondary font-bold">
-          {question}
-        </p>
-        <p id="confirm-detail" className="small text-muted">
-          {detail}
-        </p>
-      </div>
-      {/* As every admin form ends: Cancel as a link, the action last. */}
-      <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
-        <Button variant="text" onClick={() => setAsking(false)}>
-          Cancel
-        </Button>
-        <Button
-          size="compact"
-          shape="control"
-          disabled={pending}
-          onClick={() => start(async () => void (await action()))}
-        >
-          {pending ? "Working…" : confirmLabel}
-        </Button>
-      </div>
+    <div className="flex flex-col items-end gap-1.5">
+      <Button
+        ref={opener}
+        variant="outline"
+        size="compact"
+        shape="control"
+        aria-haspopup="dialog"
+        // showModal moves focus to the first button in it: Cancel, the
+        // safe choice.
+        onClick={() => dialog.current?.showModal()}
+      >
+        {label}
+      </Button>
+      {note && <p className="caption text-muted">{note}</p>}
+
+      {/* A white card with a sand footer, like every admin form, over the
+          scrim; borders, no shadow. Esc and Cancel close it, and focus goes
+          back to the button that opened it. */}
+      <dialog
+        ref={dialog}
+        role="alertdialog"
+        aria-labelledby={questionId}
+        aria-describedby={detailId}
+        onCancel={(event) => {
+          // Not while the action is on its way.
+          if (pending) event.preventDefault();
+        }}
+        onClose={() => opener.current?.focus()}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line-card bg-surface p-6 text-ink backdrop:bg-scrim"
+      >
+        {/* Layout inside: a display class on <dialog> itself would show it
+            when closed. */}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h2 id={questionId} className="section-title">
+              {question}
+            </h2>
+            <p id={detailId} className="secondary text-muted">
+              {detail}
+            </p>
+          </div>
+          <FormFooter>
+            <Button
+              variant="text"
+              disabled={pending}
+              onClick={() => dialog.current?.close()}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="compact"
+              shape="control"
+              disabled={pending}
+              onClick={() => start(async () => void (await action()))}
+            >
+              {pending ? "Working…" : confirmLabel}
+            </Button>
+          </FormFooter>
+        </div>
+      </dialog>
     </div>
   );
 }

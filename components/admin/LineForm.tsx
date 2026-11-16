@@ -12,6 +12,7 @@ import { cx } from "../cx";
 import { Banner } from "./Banner";
 import { FormFooter } from "./FormFooter";
 import { TextArea } from "./fields";
+import { useFocusOnRefusal } from "./useFocusOnRefusal";
 
 type LineFormProps = {
   action: (state: LineState, form: FormData) => Promise<LineState>;
@@ -34,6 +35,8 @@ export function LineForm({
     text: initial,
   });
   const area = useRef<HTMLDetailsElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnRefusal(state, form);
   const fileLabel = useId();
   const [fileName, setFileName] = useState<string>();
   const [dragging, setDragging] = useState(false);
@@ -46,6 +49,7 @@ export function LineForm({
   };
   return (
     <form
+      ref={form}
       action={formAction}
       className="flex flex-col gap-5 rounded-card border border-line-card bg-surface p-6"
     >
@@ -121,7 +125,7 @@ export function LineForm({
       </div>
       {/* The file fills this in; pasting is the other way. */}
       <details ref={area}>
-        <summary className="small cursor-pointer text-action underline underline-offset-[3px]">
+        <summary className="small -my-3 cursor-pointer py-3 text-action underline underline-offset-[3px]">
           Or paste the GeoJSON
         </summary>
         <div className="pt-3">

@@ -2,7 +2,7 @@
 
 // Editing a route's plan (UC16). The action comes bound from the page, with
 // the route's number and the version the form was opened with.
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 
 import type { RouteFormState } from "@/app/admin/actions";
 import type { RouteFields } from "@/lib/admin/route-form";
@@ -11,6 +11,7 @@ import { Button, ButtonLink } from "../Button";
 import { Banner } from "./Banner";
 import { FormFooter } from "./FormFooter";
 import { TextArea, TextField } from "./fields";
+import { useFocusOnRefusal } from "./useFocusOnRefusal";
 
 type RouteFormProps = {
   action: (state: RouteFormState, form: FormData) => Promise<RouteFormState>;
@@ -33,6 +34,8 @@ export function RouteForm({
   const [state, formAction, pending] = useActionState(action, {
     fields: initial,
   });
+  const form = useRef<HTMLFormElement>(null);
+  useFocusOnRefusal(state, form);
   const f = state.fields ?? initial;
   const e = state.errors ?? {};
   return (
@@ -40,6 +43,7 @@ export function RouteForm({
       // A new form for each answer, so every field shows what was sent
       // (React resets a form after its action).
       key={JSON.stringify(state)}
+      ref={form}
       action={formAction}
       className="flex flex-col gap-4 rounded-card border border-line-card bg-surface p-6"
     >

@@ -4,7 +4,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Banner, type BannerKind } from "@/components/admin/Banner";
 import { ConfirmAction } from "@/components/admin/ConfirmAction";
 import { StatusTag } from "@/components/admin/StatusTag";
-import { Button } from "@/components/Button";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { cx } from "@/components/cx";
 import { IconSvg } from "@/components/Icon";
 import { checkmark } from "@/components/icons.generated";
@@ -118,7 +118,7 @@ export default async function AdminRoutePage({
           : "Not traced yet",
       action: {
         href: `/admin/routes/${n}/line`,
-        label: line ? "Check again" : "Add line",
+        label: line ? "Recheck" : "Add line",
       },
     },
     {
@@ -141,6 +141,13 @@ export default async function AdminRoutePage({
   ];
   const done = rows.filter((row) => row.done).length;
   const left = rows.length - done;
+  // Ids carry the route's number: Next keeps other routes' pages alive,
+  // hidden, and a label must never point at one of those.
+  const ids = {
+    setup: `setup-${n}`,
+    note: `publish-note-${n}`,
+    changes: `recent-changes-${n}`,
+  };
 
   return (
     <AdminShell
@@ -159,18 +166,18 @@ export default async function AdminRoutePage({
       )}
 
       <section
-        aria-labelledby="setup"
+        aria-labelledby={ids.setup}
         className="flex flex-col rounded-card border border-line-card bg-surface"
       >
         <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-2.5">
-          <h2 id="setup" className="section-title">
+          <h2 id={ids.setup} className="section-title">
             Setup
           </h2>
           <p className="small text-muted">
             {done} of {rows.length} done
           </p>
         </div>
-        <ol aria-labelledby="setup">
+        <ol aria-labelledby={ids.setup}>
           {rows.map((row) => (
             <SetupItem key={row.label} row={row} />
           ))}
@@ -179,7 +186,7 @@ export default async function AdminRoutePage({
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-b-card border-t border-line-card bg-ground px-4 py-3.5">
           {status === "published" ? (
             <>
-              <p id="publish-note" className="small text-muted">
+              <p id={ids.note} className="small text-muted">
                 Published: its trips and fares go to the app with each update.
               </p>
               <div className="ml-auto">
@@ -194,22 +201,19 @@ export default async function AdminRoutePage({
             </>
           ) : (
             <>
-              <p id="publish-note" className="small text-muted">
+              <p id={ids.note} className="small text-muted">
                 {left > 0
                   ? `Publish once the setup is done: ${left} ${left === 1 ? "step" : "steps"} left.`
                   : "Setup done: ready to publish."}
               </p>
               <form action={publishRoute.bind(null, n)}>
-                <Button
-                  type="submit"
-                  size="compact"
-                  shape="control"
+                <SubmitButton
+                  label="Publish"
+                  pendingLabel="Publishing…"
                   disabled={left > 0}
-                  aria-describedby="publish-note"
+                  aria-describedby={ids.note}
                   className="disabled:cursor-not-allowed disabled:bg-divider disabled:text-muted"
-                >
-                  Publish
-                </Button>
+                />
               </form>
             </>
           )}
@@ -217,17 +221,18 @@ export default async function AdminRoutePage({
       </section>
 
       <section
-        aria-labelledby="recent-changes"
+        aria-labelledby={ids.changes}
         className="flex flex-col gap-2 pt-2"
       >
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="recent-changes" className="section-title">
+          <h2 id={ids.changes} className="section-title">
             Recent changes
           </h2>
           {changes.length > 0 && (
             <Link
               href={`/admin/change-log?of=route:${n}`}
-              className="secondary text-action underline underline-offset-[3px]"
+              // 44px to tap, the line it sits on unchanged.
+              className="secondary -my-3 inline-block py-3 text-action underline underline-offset-[3px]"
             >
               See all
             </Link>
@@ -264,7 +269,12 @@ type SetupRow = {
   action?: { href: string; label: string };
 };
 
-/** One part of the setup: a tick or an empty ring, what it is, and its link. */
+/**
+ * One part of the setup: a tick or an empty ring, what it is, and its link,
+ * 44px to tap. A screen reader hears what the link is for: "Edit route
+ * plan", "View stops", "Recheck line"; a label that already says it ("Set
+ * stops", "Add line") is left as it is.
+ */
 function SetupItem({ row }: { row: SetupRow }) {
   return (
     <li className="flex items-center gap-3.5 border-t border-divider px-4 py-3">
@@ -287,10 +297,14 @@ function SetupItem({ row }: { row: SetupRow }) {
       {row.action && (
         <Link
           href={row.action.href}
-          className="secondary ml-auto whitespace-nowrap text-action underline underline-offset-[3px]"
+          className="secondary ml-auto inline-flex min-h-tap items-center whitespace-nowrap text-action underline underline-offset-[3px]"
         >
           {row.action.label}
-          <span className="sr-only"> {row.label.toLowerCase()}</span>
+          {!row.action.label
+            .toLowerCase()
+            .includes(row.label.toLowerCase().split(" ").at(-1)!) && (
+            <span className="sr-only"> {row.label.toLowerCase()}</span>
+          )}
         </Link>
       )}
     </li>

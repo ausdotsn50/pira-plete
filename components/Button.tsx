@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cx } from "./cx";
 
@@ -64,8 +64,10 @@ function buttonClass({
   );
 }
 
+// With its ref (React 19 passes it as a prop), so a dialog can give focus
+// back to the button that opened it.
 type ButtonProps = Look &
-  Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
+  Omit<ComponentProps<"button">, "className" | "children">;
 
 /** A pill button in action. Labels are short verbs in sentence case. */
 export function Button({
