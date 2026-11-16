@@ -29,7 +29,11 @@ export default async function EditRoutePage({
       title="Route plan"
       intro="As the LTFRB route plan (LPTRP) lists it."
     >
+      {/* Keyed on the version it was opened with: Next keeps this page alive
+          after leaving it, so without the key a save would come back to the
+          first visit's values. A draft survives until the route changes. */}
       <RouteForm
+        key={version}
         action={editRoute.bind(null, n, version)}
         initial={routeFields(route)}
         published={status === "published"}

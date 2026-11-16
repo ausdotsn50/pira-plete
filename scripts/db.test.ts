@@ -7,8 +7,11 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { dataset, routeRepository } from "../lib/data";
+import { fingerprint } from "../lib/admin/fingerprint";
+import type { Centavos } from "../lib/types";
 import {
   connect,
+  getGuide,
   getLine,
   getStops,
   getRoute,
@@ -18,6 +21,7 @@ import {
   loadDataset,
   log,
   migrate,
+  replaceGuide,
   routeNeeds,
   saveLine,
   saveStops,
@@ -114,6 +118,26 @@ describe.skipIf(!url)("admin store (PostgreSQL)", () => {
     await saveLine(sql, routeRepository.routeLine(route7)!, true);
   });
 
+  it("writes a status only when it changes, so a double click publishes once (UC20)", async () => {
+    const before = (await getRoute(sql, 7))!.version;
+    expect(await setRouteStatus(sql, 7, "published")).toBe(true);
+    expect(await setRouteStatus(sql, 7, "published")).toBe(false);
+    expect((await getRoute(sql, 7))!.version).toBe(before + 1);
+    expect(await setRouteStatus(sql, 7, "draft")).toBe(true);
+  });
+
+  it("rolls the stops back with the action's transaction", async () => {
+    const stored = (await getRoute(sql, 7))!;
+    await expect(
+      sql.begin(async (tx) => {
+        await saveStops(tx, stored.route, [], 14, stored.version);
+        throw new Error("the log entry failed");
+      }),
+    ).rejects.toThrow("the log entry failed");
+    expect(await getStops(sql, 7)).toEqual(routeRepository.routeStops(route7));
+    expect((await getRoute(sql, 7))!.version).toBe(stored.version);
+  });
+
   it("keeps a route's stops and line when it's unpublished (UC17)", async () => {
     await setRouteStatus(sql, 7, "published");
     await setRouteStatus(sql, 7, "draft");
@@ -126,6 +150,55 @@ describe.skipIf(!url)("admin store (PostgreSQL)", () => {
     expect(dataset.routes).toEqual([{ ...route7, authorized_units: 60 }]);
     expect(dataset.routeStops).toEqual(routeRepository.routeStops(route7));
     expect(dataset.fares).toEqual(routeRepository.farePeriods());
+  });
+
+  it("corrects a guide only over the one the form was opened with (UC23)", async () => {
+    const [, guide2026] = routeRepository.farePeriods();
+    const scheduled = {
+      ...guide2026!,
+      id: "trad-2027-01-01",
+      effective_from: "2027-01-01",
+    };
+    await insertGuide(sql, scheduled);
+    const opened = fingerprint((await getGuide(sql, scheduled.id))!);
+    const first = {
+      ...scheduled,
+      regular: { ...scheduled.regular, base: 1450 as Centavos },
+    };
+    const second = {
+      ...scheduled,
+      regular: { ...scheduled.regular, per_km: 225 as Centavos },
+    };
+    expect(await replaceGuide(sql, scheduled.id, first, opened)).toBe("saved");
+    // A second form opened before that save: refused, the ₱14.50 kept.
+    expect(await replaceGuide(sql, scheduled.id, second, opened)).toBe(
+      "changed",
+    );
+    expect((await getGuide(sql, scheduled.id))!.regular.base).toBe(1450);
+    // A new date that another guide already starts on.
+    const moved = {
+      ...first,
+      id: guide2026!.id,
+      effective_from: guide2026!.effective_from,
+    };
+    expect(
+      await replaceGuide(sql, scheduled.id, moved, fingerprint(first)),
+    ).toBe("taken");
+    expect(await getGuide(sql, scheduled.id)).toBeDefined();
+  });
+
+  it("logs places as well as routes and guides (UC18, UC24)", async () => {
+    await log(sql, "admin@ltfrb8.test", {
+      action: "created",
+      entity: "place",
+      entityId: "kalipayan-rd-corner",
+      summary: "Added place Kalipayan Rd Corner, pinned at 11.21, 125.005",
+    });
+    const [entry] = await listLog(sql, {
+      entity: "place",
+      entityId: "kalipayan-rd-corner",
+    });
+    expect(entry?.summary).toMatch(/^Added place/);
   });
 
   it("keeps the change log append-only (UC24)", async () => {

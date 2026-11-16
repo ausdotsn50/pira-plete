@@ -1,5 +1,6 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { LineForm } from "@/components/admin/LineForm";
+import { fingerprint } from "@/lib/admin/fingerprint";
 import { getLine } from "@/lib/admin/store";
 import { LENGTH_TOLERANCE, STOP_TOLERANCE_KM } from "@/lib/route-line";
 import { routeTitle } from "@/lib/route-words";
@@ -36,7 +37,10 @@ export default async function LinePage({
       title="Line"
       intro={now}
     >
+      {/* Keyed on the stored line: a new line, or a check, gives a fresh
+          form (Next keeps this page alive after leaving it). */}
       <LineForm
+        key={fingerprint([stored?.line, stored?.checkedAt])}
         action={checkRouteLine.bind(null, n)}
         initial={stored ? JSON.stringify(stored.line) : ""}
         published={status === "published"}

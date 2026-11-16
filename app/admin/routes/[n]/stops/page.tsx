@@ -90,7 +90,11 @@ export default async function StopsPage({
       title="Stops"
       intro="Copy the route’s fare matrix: the landmark at each km of both lists."
     >
+      {/* Keyed on the route's version, as the route plan form is: a save
+          gives a fresh form; an unsaved draft survives until the route
+          changes. */}
       <StopsForm
+        key={version}
         action={saveRouteStops.bind(null, n, version)}
         addPlace={addPlace}
         initial={{ ...text, vehicle_class: route.vehicle_class ?? "" }}

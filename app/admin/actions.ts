@@ -2,6 +2,7 @@
 
 // Every admin change (UC12 to UC23). Each action checks the session first,
 // checks its input with the same rules as data/, writes, and logs the change.
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -10,6 +11,7 @@ import {
   parseFareGuideForm,
   type FareGuideFields,
 } from "@/lib/admin/fare-guide-form";
+import { fingerprint } from "@/lib/admin/fingerprint";
 import { hashPassword, verifyPassword } from "@/lib/admin/password";
 import {
   placeForName,
@@ -40,6 +42,7 @@ import {
   checkLine,
   findAdmin,
   getGuide,
+  getLine,
   getRoute,
   getStops,
   insertGuide,
@@ -188,23 +191,27 @@ export async function editRoute(
         "New streets take this route back to draft until its line is checked again. Tick the box to agree.",
     };
   }
+  // Nothing to save: no new version, so other open forms stay valid.
+  if (changed.length === 0) redirect(`/admin/routes/${lptrpNo}`);
   try {
-    if (!(await updateRoute(db(), parsed.value, version))) {
+    // The edit, the draft status and the log entry together, or none.
+    const saved = await db().begin(async (tx) => {
+      if (!(await updateRoute(tx, parsed.value, version))) return false;
+      if (backToDraft) await setRouteStatus(tx, lptrpNo, "draft");
+      await log(tx, admin.email, {
+        action: "edited",
+        entity: "route",
+        entityId: String(lptrpNo),
+        summary: `Changed ${changed.join(", ")}${backToDraft ? "; back to draft until its line is checked again" : ""}`,
+      });
+      return true;
+    });
+    if (!saved) {
       return {
         fields,
         message:
           "Someone else changed this route. Reload to see their changes.",
       };
-    }
-    if (backToDraft) await setRouteStatus(db(), lptrpNo, "draft");
-    if (changed.length > 0) {
-      const words = changed.join(", ");
-      await log(db(), admin.email, {
-        action: "edited",
-        entity: "route",
-        entityId: String(lptrpNo),
-        summary: `Changed ${words}${backToDraft ? "; back to draft until its line is checked again" : ""}`,
-      });
     }
   } catch (error) {
     console.error(error);
@@ -213,7 +220,10 @@ export async function editRoute(
   redirect(`/admin/routes/${lptrpNo}?updated=1`);
 }
 
-/** Publishes a route once it's complete (UC20); otherwise says it can't. */
+/**
+ * Publishes a route once it's complete (UC20); otherwise says it can't. A
+ * second press (a double click) finds it published and writes nothing.
+ */
 export async function publishRoute(lptrpNo: number) {
   const admin = await requireAdmin();
   const stored = await getRoute(db(), lptrpNo);
@@ -221,12 +231,14 @@ export async function publishRoute(lptrpNo: number) {
   if ((await routeNeeds(db(), stored.route)).length > 0) {
     redirect(`/admin/routes/${lptrpNo}?cant-publish=1`);
   }
-  await setRouteStatus(db(), lptrpNo, "published");
-  await log(db(), admin.email, {
-    action: "published",
-    entity: "route",
-    entityId: String(lptrpNo),
-    summary: "Published",
+  await db().begin(async (tx) => {
+    if (!(await setRouteStatus(tx, lptrpNo, "published"))) return;
+    await log(tx, admin.email, {
+      action: "published",
+      entity: "route",
+      entityId: String(lptrpNo),
+      summary: "Published",
+    });
   });
   redirect(`/admin/routes/${lptrpNo}?published=1`);
 }
@@ -240,15 +252,15 @@ export async function unpublishRoute(lptrpNo: number) {
   const admin = await requireAdmin();
   const stored = await getRoute(db(), lptrpNo);
   if (!stored) redirect("/admin/routes");
-  if (stored.status === "published") {
-    await setRouteStatus(db(), lptrpNo, "draft");
-    await log(db(), admin.email, {
+  await db().begin(async (tx) => {
+    if (!(await setRouteStatus(tx, lptrpNo, "draft"))) return;
+    await log(tx, admin.email, {
       action: "unpublished",
       entity: "route",
       entityId: String(lptrpNo),
       summary: "Unpublished; stops and line kept",
     });
-  }
+  });
   redirect(`/admin/routes/${lptrpNo}?unpublished=1`);
 }
 
@@ -326,16 +338,6 @@ export async function saveRouteStops(
         "New stops take this route back to draft until its line is checked again. Tick the box to agree.",
     };
   }
-  const saved = stopsChanged
-    ? await saveStops(db(), route, built.stops, built.circuitKm, version)
-    : await updateRoute(db(), route, version);
-  if (!saved) {
-    return {
-      ...state,
-      message: "Someone else changed this route. Reload to see their changes.",
-    };
-  }
-  if (backToDraft) await setRouteStatus(db(), lptrpNo, "draft");
   const parts = [
     stopsChanged &&
       `Stops set from the fare matrix: ${built.stops.length} landmarks, ${built.circuitKm} km around the loop`,
@@ -343,12 +345,27 @@ export async function saveRouteStops(
     backToDraft && "back to draft until its line is checked again",
   ].filter(Boolean);
   const summary = parts.join("; ");
-  await log(db(), admin.email, {
-    action: "edited",
-    entity: "route",
-    entityId: String(lptrpNo),
-    summary: summary.charAt(0).toUpperCase() + summary.slice(1),
+  // The stops, the draft status and the log entry together, or none.
+  const saved = await db().begin(async (tx) => {
+    const written = stopsChanged
+      ? await saveStops(tx, route, built.stops, built.circuitKm, version)
+      : await updateRoute(tx, route, version);
+    if (!written) return false;
+    if (backToDraft) await setRouteStatus(tx, lptrpNo, "draft");
+    await log(tx, admin.email, {
+      action: "edited",
+      entity: "route",
+      entityId: String(lptrpNo),
+      summary: summary.charAt(0).toUpperCase() + summary.slice(1),
+    });
+    return true;
   });
+  if (!saved) {
+    return {
+      ...state,
+      message: "Someone else changed this route. Reload to see their changes.",
+    };
+  }
   redirect(`/admin/routes/${lptrpNo}?stops=1`);
 }
 
@@ -362,7 +379,7 @@ export async function addPlace(
   _: PlaceState,
   form: FormData,
 ): Promise<PlaceState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const name = text(form, "name").trim();
   const lat = Number(text(form, "lat"));
   const lng = Number(text(form, "lng"));
@@ -381,12 +398,22 @@ export async function addPlace(
   if (!id || places.some((place) => place.id === id)) {
     return { error: `${name} is already a place.` };
   }
-  await upsertPlace(db(), {
-    id,
-    name,
-    names_seen: [],
-    coords: { lat, lng, source: "manual" },
+  await db().begin(async (tx) => {
+    await upsertPlace(tx, {
+      id,
+      name,
+      names_seen: [],
+      coords: { lat, lng, source: "manual" },
+    });
+    await log(tx, admin.email, {
+      action: "created",
+      entity: "place",
+      entityId: id,
+      summary: `Added place ${name}, pinned at ${lat}, ${lng}`,
+    });
   });
+  // The page lists the places and offers them in the stops lists.
+  refresh();
   return { added: name };
 }
 
@@ -432,17 +459,37 @@ export async function checkRouteLine(
     };
   }
   const problems = await checkLine(db(), stored.route, parsed.data);
+  const before = await getLine(db(), lptrpNo);
+  const sameLine =
+    !!before && fingerprint(before.line) === fingerprint(parsed.data);
+  const entry = (summary: string) => ({
+    action: "edited" as const,
+    entity: "route" as const,
+    entityId: String(lptrpNo),
+    summary,
+  });
   if (problems.length > 0) {
-    if (stored.status !== "published") await saveLine(db(), parsed.data, false);
+    // A draft keeps it as its progress, replacing what it had: logged, as
+    // it can undo a checked line. A published route keeps its line.
+    if (stored.status !== "published" && !(sameLine && !before.checkedAt)) {
+      await db().begin(async (tx) => {
+        await saveLine(tx, parsed.data, false);
+        await log(
+          tx,
+          admin.email,
+          entry("Line saved; it doesn’t pass its checks yet"),
+        );
+      });
+    }
     return { text: raw, problems };
   }
-  await saveLine(db(), parsed.data, true);
-  await log(db(), admin.email, {
-    action: "edited",
-    entity: "route",
-    entityId: String(lptrpNo),
-    summary: "Line traced and checked",
-  });
+  // The same line, already checked: nothing to save.
+  if (!(sameLine && before.checkedAt)) {
+    await db().begin(async (tx) => {
+      await saveLine(tx, parsed.data, true);
+      await log(tx, admin.email, entry("Line traced and checked"));
+    });
+  }
   redirect(`/admin/routes/${lptrpNo}?line=1`);
 }
 
@@ -469,7 +516,8 @@ const guideFieldsFrom = (form: FormData): FareGuideFields => ({
  * in force is never changed: a new guide replaces it from its own date.
  */
 export async function saveFareGuide(
-  editingId: string | undefined,
+  /** The guide being corrected, with the fingerprint it was opened with. */
+  editing: { id: string; opened: string } | undefined,
   _: GuideState,
   form: FormData,
 ): Promise<GuideState> {
@@ -479,13 +527,24 @@ export async function saveFareGuide(
   const parsed = parseFareGuideForm(fields, today);
   if (!parsed.ok) return { fields, errors: parsed.errors };
   const guide = parsed.value;
+  const changedElsewhere = {
+    fields,
+    message:
+      "Someone else changed this guide. Open it again to see their changes.",
+  };
+  const dateTaken = {
+    fields,
+    errors: {
+      effective_from: "A guide for this vehicle type already starts that day.",
+    },
+  };
+  // Set when a correction changes nothing: back to the guide, no write.
+  let unchanged = false;
   try {
-    if (editingId) {
-      const old = await getGuide(db(), editingId);
-      if (
-        !old ||
-        guideStatus(old, await listGuides(db()), today) !== "scheduled"
-      ) {
+    if (editing) {
+      const old = await getGuide(db(), editing.id);
+      if (!old || fingerprint(old) !== editing.opened) return changedElsewhere;
+      if (guideStatus(old, await listGuides(db()), today) !== "scheduled") {
         return {
           fields,
           message: "This guide is already in force. Add a new guide instead.",
@@ -500,37 +559,52 @@ export async function saveFareGuide(
           },
         };
       }
-      await replaceGuide(db(), editingId, guide);
-      await log(db(), admin.email, {
-        action: "edited",
-        entity: "fare_guide",
-        entityId: guide.id,
-        summary: `Scheduled guide corrected${editingId !== guide.id ? `; it now starts ${formatDate(guide.effective_from, { short: true })}` : ""}`,
-      });
+      // Nothing to correct: no write and no log entry.
+      unchanged = fingerprint(old) === fingerprint(guide);
+      // The correction and its log entry together, and only over the guide
+      // this form was opened with.
+      const outcome = unchanged
+        ? "saved"
+        : await db().begin(async (tx) => {
+            const replaced = await replaceGuide(
+              tx,
+              editing.id,
+              guide,
+              editing.opened,
+            );
+            if (replaced === "saved") {
+              await log(tx, admin.email, {
+                action: "edited",
+                entity: "fare_guide",
+                entityId: guide.id,
+                summary: `Scheduled guide corrected${editing.id !== guide.id ? `; it now starts ${formatDate(guide.effective_from, { short: true })}` : ""}`,
+              });
+            }
+            return replaced;
+          });
+      if (outcome === "changed") return changedElsewhere;
+      if (outcome === "taken") return dateTaken;
     } else {
-      if (!(await insertGuide(db(), guide))) {
-        return {
-          fields,
-          errors: {
-            effective_from:
-              "A guide for this vehicle type already starts that day.",
-          },
-        };
-      }
-      await log(db(), admin.email, {
-        action: "created",
-        entity: "fare_guide",
-        entityId: guide.id,
-        summary: `Added, in force from ${formatDate(guide.effective_from, { short: true })}`,
+      const added = await db().begin(async (tx) => {
+        if (!(await insertGuide(tx, guide))) return false;
+        await log(tx, admin.email, {
+          action: "created",
+          entity: "fare_guide",
+          entityId: guide.id,
+          summary: `Added, in force from ${formatDate(guide.effective_from, { short: true })}`,
+        });
+        return true;
       });
+      if (!added) return dateTaken;
     }
   } catch (error) {
+    // The database's own words aren't for the admin: they're in the logs.
     console.error(error);
-    return {
-      fields,
-      message:
-        error instanceof Error ? error.message : "Couldn’t save. Try again.",
-    };
+    return { fields, message: "Couldn’t save. Try again." };
   }
-  redirect(`/admin/fare-guides/${guide.id}?saved=1`);
+  redirect(
+    unchanged
+      ? `/admin/fare-guides/${guide.id}`
+      : `/admin/fare-guides/${guide.id}?saved=1`,
+  );
 }

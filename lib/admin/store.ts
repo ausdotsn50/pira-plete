@@ -6,6 +6,7 @@
 import postgres from "postgres";
 import * as z from "zod";
 
+import { fingerprint } from "./fingerprint";
 import { missingParts, type MissingPart } from "../completeness";
 import { parseDataset, type Dataset } from "../dataset";
 import { lineProblems } from "../route-line";
@@ -23,6 +24,22 @@ import {
 } from "../schema";
 
 export type Sql = postgres.Sql;
+
+/**
+ * Runs `work` as one transaction, or as a savepoint inside the caller's, so
+ * an admin action can put its write and its change-log entry in one
+ * transaction while the store's own multi-step writes stay atomic alone.
+ */
+export function atomically<T>(
+  sql: Sql,
+  work: (tx: postgres.TransactionSql) => Promise<T>,
+): Promise<T> {
+  return (
+    "savepoint" in sql
+      ? (sql as postgres.TransactionSql).savepoint(work)
+      : sql.begin(work)
+  ) as Promise<T>;
+}
 
 /** A connection from DATABASE_URL (Neon in production, local Postgres in development). */
 export function connect(url = process.env.DATABASE_URL): Sql {
@@ -124,7 +141,7 @@ export async function deleteSession(sql: Sql, tokenHash: string) {
 
 export type LogEntry = {
   action: "created" | "edited" | "published" | "unpublished" | "deleted";
-  entity: "route" | "fare_guide";
+  entity: "route" | "fare_guide" | "place";
   entityId: string;
   summary: string;
 };
@@ -221,13 +238,16 @@ export async function updateRoute(sql: Sql, route: Route, version: number) {
   return rows.length === 1;
 }
 
+/** False when the route already had that status: nothing was written. */
 export async function setRouteStatus(
   sql: Sql,
   lptrpNo: number,
   status: RouteStatus,
 ) {
-  await sql`update routes set status = ${status}, version = version + 1, updated_at = now()
-    where lptrp_no = ${lptrpNo}`;
+  const rows =
+    await sql`update routes set status = ${status}, version = version + 1, updated_at = now()
+    where lptrp_no = ${lptrpNo} and status <> ${status} returning lptrp_no`;
+  return rows.length === 1;
 }
 
 // --- Places and stops (UC18) ---
@@ -261,7 +281,7 @@ export async function saveStops(
   circuitKm: number,
   version: number,
 ) {
-  return sql.begin(async (tx) => {
+  return atomically(sql, async (tx) => {
     const updated =
       await tx`update routes set record = ${tx.json(RouteSchema.parse({ ...route, circuit_km: circuitKm }) as never)},
         version = version + 1, updated_at = now()
@@ -353,16 +373,32 @@ export async function insertGuide(sql: Sql, guide: FarePeriod) {
   return rows.length === 1;
 }
 
-/** Replaces a guide; its id follows its date, so a new date is a new id. */
-export async function replaceGuide(sql: Sql, oldId: string, guide: FarePeriod) {
-  return sql.begin(async (tx) => {
+/**
+ * Replaces a guide; its id follows its date, so a new date is a new id.
+ * `opened` is the fingerprint of the guide the form was opened with:
+ * "changed" when someone else has changed or moved it since, "taken" when
+ * another guide already starts on the new date.
+ */
+export async function replaceGuide(
+  sql: Sql,
+  oldId: string,
+  guide: FarePeriod,
+  opened: string,
+): Promise<"saved" | "changed" | "taken"> {
+  return atomically(sql, async (tx) => {
+    const [row] = await tx<{ record: unknown }[]>`
+      select record from fare_guides where id = ${oldId} for update`;
+    if (!row || fingerprint(FarePeriodSchema.parse(row.record)) !== opened) {
+      return "changed";
+    }
+    if (guide.id !== oldId) {
+      const [taken] =
+        await tx`select 1 from fare_guides where id = ${guide.id}`;
+      if (taken) return "taken";
+    }
     await tx`delete from fare_guides where id = ${oldId}`;
-    const rows =
-      await tx`insert into fare_guides (id, record) values (${guide.id}, ${tx.json(FarePeriodSchema.parse(guide) as never)})
-      on conflict (id) do nothing returning id`;
-    if (rows.length !== 1)
-      throw new Error("A guide for that vehicle type already starts that day.");
-    return true;
+    await tx`insert into fare_guides (id, record) values (${guide.id}, ${tx.json(FarePeriodSchema.parse(guide) as never)})`;
+    return "saved";
   });
 }
 

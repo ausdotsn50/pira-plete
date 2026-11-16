@@ -1,11 +1,12 @@
 import { AdminShell } from "@/components/admin/AdminShell";
 import { FareGuideForm } from "@/components/admin/FareGuideForm";
 import { VEHICLE_OPTIONS } from "@/components/admin/fields";
+import { listGuides } from "@/lib/admin/store";
 
 import { saveFareGuide } from "../../actions";
-import { requireAdmin } from "../../auth";
+import { db, requireAdmin } from "../../auth";
 
-// Reads the session cookie on every request.
+// Reads the session cookie and the database on every request.
 export const instant = false;
 
 /** A new LTFRB fare guide, in force from its own date (UC21). */
@@ -15,6 +16,9 @@ export default async function NewFareGuidePage({
   const admin = await requireAdmin();
   const { vehicle } = await searchParams;
   const known = VEHICLE_OPTIONS.find((option) => option.value === vehicle);
+  // A fresh form once a guide is added (Next keeps this page alive after
+  // leaving it); an unsaved draft survives until then.
+  const guides = (await listGuides(db())).map((guide) => guide.id).join();
   return (
     <AdminShell
       email={admin.email}
@@ -25,6 +29,7 @@ export default async function NewFareGuidePage({
       intro="Copy it from the LTFRB fare guide. It can’t start before today."
     >
       <FareGuideForm
+        key={`${known?.value}:${guides}`}
         action={saveFareGuide.bind(null, undefined)}
         initial={{
           vehicle_class: known?.value ?? "",

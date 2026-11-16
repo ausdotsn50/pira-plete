@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { VEHICLE_OPTIONS } from "@/components/admin/fields";
 import { Button } from "@/components/Button";
-import { listGuides, listLog, listRoutes } from "@/lib/admin/store";
+import { listGuides, listLog, listPlaces, listRoutes } from "@/lib/admin/store";
 import { formatDate, formatManilaTime } from "@/lib/dates";
 import { routeTitle } from "@/lib/route-words";
 
@@ -32,10 +32,11 @@ export default async function ChangeLogPage({
       }
     : undefined;
   const selected = filter ? `${filter.entity}:${filter.entityId}` : "";
-  const [entries, routes, guides] = await Promise.all([
+  const [entries, routes, guides, places] = await Promise.all([
     listLog(db(), filter),
     listRoutes(db()),
     listGuides(db()),
+    listPlaces(db()),
   ]);
   const vehicle = (value: string) =>
     VEHICLE_OPTIONS.find((option) => option.value === value)?.label ?? value;
@@ -122,18 +123,26 @@ export default async function ChangeLogPage({
                     </td>
                     <td className="px-4 py-3">{entry.summary}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <Link
-                        href={
-                          entry.entity === "route"
-                            ? `/admin/routes/${entry.entity_id}`
-                            : `/admin/fare-guides/${entry.entity_id}`
-                        }
-                        className="font-bold text-action underline underline-offset-[3px]"
-                      >
-                        {entry.entity === "route"
-                          ? routeName(entry.entity_id)
-                          : guideName(entry.entity_id)}
-                      </Link>
+                      {entry.entity === "place" ? (
+                        // A place has no page of its own: its name only.
+                        <span className="font-bold">
+                          {places.find((place) => place.id === entry.entity_id)
+                            ?.name ?? entry.entity_id}
+                        </span>
+                      ) : (
+                        <Link
+                          href={
+                            entry.entity === "route"
+                              ? `/admin/routes/${entry.entity_id}`
+                              : `/admin/fare-guides/${entry.entity_id}`
+                          }
+                          className="font-bold text-action underline underline-offset-[3px]"
+                        >
+                          {entry.entity === "route"
+                            ? routeName(entry.entity_id)
+                            : guideName(entry.entity_id)}
+                        </Link>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-muted">
                       {entry.admin_email}

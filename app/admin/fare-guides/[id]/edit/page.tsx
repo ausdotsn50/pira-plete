@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { FareGuideForm } from "@/components/admin/FareGuideForm";
 import { VEHICLE_OPTIONS } from "@/components/admin/fields";
 import { fareGuideFields, guideStatus } from "@/lib/admin/fare-guide-form";
+import { fingerprint } from "@/lib/admin/fingerprint";
 import { listGuides } from "@/lib/admin/store";
 import { formatDate, manilaDate } from "@/lib/dates";
 
@@ -26,6 +27,9 @@ export default async function EditFareGuidePage({
     manilaDate(new Date()),
   );
   if (status !== "scheduled") redirect(`/admin/fare-guides/${guide.id}`);
+  // What the form was opened with: the save refuses to write over a newer
+  // correction, and a save gives a fresh form (Next keeps this page alive).
+  const opened = fingerprint(guide);
   const vehicle =
     VEHICLE_OPTIONS.find((option) => option.value === guide.vehicle_class)
       ?.label ?? guide.vehicle_class;
@@ -42,7 +46,8 @@ export default async function EditFareGuidePage({
       intro="It isn’t in force yet. Its vehicle type stays; its date can’t move before today."
     >
       <FareGuideForm
-        action={saveFareGuide.bind(null, guide.id)}
+        key={opened}
+        action={saveFareGuide.bind(null, { id: guide.id, opened })}
         initial={fareGuideFields(guide)}
         editing
         cancelHref={`/admin/fare-guides/${guide.id}`}
