@@ -78,10 +78,10 @@ type Drag = {
 };
 
 /**
- * The sheet over the map on a route's page (boards 3B to 3E), a trip's
- * options (boards F1 and F2) and its details (boards F3 and F4). It drags
- * between three heights, low, half and tall, and its content scrolls inside
- * at every height, so a long list of routes never covers the whole map.
+ * The sheet over the map on a route's page, a trip's options and its
+ * details. It drags between three heights, low, half and tall, and its
+ * content scrolls inside at every height, so a long list of routes never
+ * covers the whole map.
  *
  * Low is a floor: dragging down stops there, with the grip and the header
  * still showing to drag back up. The sheet never leaves the page by a drag;

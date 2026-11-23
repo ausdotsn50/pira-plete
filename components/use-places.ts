@@ -1,8 +1,8 @@
 "use client";
 
-// The named places, once, for the search and Pick on map (decision 0014). They
-// load the first time they're wanted, not on the first page load, and the
-// screens keep working with their landmarks alone if the file can't be fetched.
+// The named places, once, for the search and Pick on map. They load the first
+// time they're wanted, not on the first page load, and the screens keep
+// working with their landmarks alone if the file can't be fetched.
 import { useEffect, useState } from "react";
 
 import { placeFromRow, type Landmark, type PlaceRow } from "@/lib/search";

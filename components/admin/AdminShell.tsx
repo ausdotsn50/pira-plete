@@ -33,9 +33,8 @@ type AdminShellProps = {
 };
 
 /**
- * The admin console's frame (design-system 3-admin-and-v2.md): a left menu
- * that stays put as the page scrolls, the selected item in action, and Sign
- * out at the bottom. On a narrow
+ * The admin console's frame: a left menu that stays put as the page scrolls,
+ * the selected item in action, and Sign out at the bottom. On a narrow
  * screen the menu sits on top.
  */
 export function AdminShell({

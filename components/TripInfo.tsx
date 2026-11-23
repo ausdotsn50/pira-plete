@@ -7,7 +7,7 @@ import { RideStops } from "./RideStops";
 type TripInfoProps = {
   /** The whole km the fare is charged on. */
   rideKm: number;
-  /** The km comes from a place's point on the route (decision 0006). */
+  /** The km comes from a place's point on the route. */
   estimated: boolean;
   /** The LTFRB fare guide the fare comes from, when there is a fare. */
   period?: FarePeriod;
@@ -20,9 +20,9 @@ type TripInfoProps = {
 };
 
 /**
- * A trip's Info tab (board F4), by the questions behind the fare: where the
- * km comes from and which guide prices it, the landmarks on the way, so a
- * commuter can follow the ride, and who pays the discounted fare.
+ * A trip's Info tab, by the questions behind the fare: where the km comes
+ * from and which guide prices it, the landmarks on the way, so a commuter
+ * can follow the ride, and who pays the discounted fare.
  *
  * The two facts are a list of terms, label left and value right, so they
  * read as a reference and not as fares.

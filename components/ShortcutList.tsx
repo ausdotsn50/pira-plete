@@ -166,7 +166,7 @@ export function SavedList({
   });
 
   // Home and Work keep their place: the saved place once it's set, and the
-  // action until then. Set but left out for now (it's where you board): no row.
+  // action until then. Set but excluded here (it's where you board): no row.
   const slot = (preset: string, rowIcon: ReactNode): Row[] => {
     const item = saved.find((other) => sameName(other.label, preset));
     const landmark = item && byId.get(item.placeId);
