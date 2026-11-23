@@ -11,18 +11,18 @@ import { vehicleText } from "@/lib/route-words";
 export const metadata: Metadata = { title: "Routes – Pira Plete" };
 
 /**
- * Browse routes: every route in the LTFRB route plan (decision 0015), in a
- * sheet over the map, opened from the home's Routes shortcut. A route
- * without a fare matrix yet is listed too: its page shows its route plan
- * row. Trips and fares still use complete routes only. The list is in the
- * page's HTML, so it works before and without the map. Back, top left, is
- * the only way out: a close button would go to the same place, and two
- * buttons that do one thing make commuters wonder how they differ.
+ * Browse routes: every route in the LTFRB route plan, in a sheet over the
+ * map, opened from the home's Routes shortcut. A route without a fare matrix
+ * yet is listed too: its page shows its route plan row. Trips and fares
+ * still use complete routes only. The list is in the page's HTML, so it
+ * works before and without the map. Back, top left, is the only way out: a
+ * close button would go to the same place, and two buttons that do one
+ * thing make commuters wonder how they differ.
  *
- * Top to bottom, by the commuter's questions (board 2D): where am I (Routes,
- * the shortcut's own word), can I trust it (one line: official LTFRB
- * routes), which is my ride (the cards, the biggest thing on the screen),
- * and where does this come from (the source, small, with the map credit).
+ * Top to bottom, by the commuter's questions: where am I (Routes, the
+ * shortcut's own word), can I trust it (one line: official LTFRB routes),
+ * which is my ride (the cards, the biggest thing on the screen), and where
+ * does this come from (the source, small, with the map credit).
  */
 export default function RoutesPage() {
   const title = "Routes";
@@ -37,8 +37,8 @@ export default function RoutesPage() {
         height: photo.height,
       },
       name: route.name,
-      // The same vehicle words as the trip options. Loop and stop count
-      // left the card: they don't help a commuter pick their ride.
+      // The same vehicle words as the trip options. No loop or stop count:
+      // they don't help a commuter pick their ride.
       details: vehicleText(route),
     };
   });

@@ -245,8 +245,8 @@ export async function publishRoute(lptrpNo: number) {
 
 /**
  * Takes a route off the app (UC17): back to draft, its stops and line kept,
- * so it can be fixed and published again. LPTRP routes are never deleted
- * (decision 0015): a draft still shows commuters its route plan.
+ * so it can be fixed and published again. LPTRP routes are never deleted: a
+ * draft still shows commuters its route plan.
  */
 export async function unpublishRoute(lptrpNo: number) {
   const admin = await requireAdmin();
@@ -279,8 +279,9 @@ export type StopsState = {
 /**
  * Sets a route's stops from its fare matrix, typed as printed, and its
  * vehicle type from the fare guide the matrix names: only a matrix proves
- * the class (CLAUDE.md). New stops mean the line must be checked again, so a
- * published route goes back to draft, once the admin has agreed.
+ * the class, since the LPTRP's class is a vehicle size. New stops mean the
+ * line must be checked again, so a published route goes back to draft, once
+ * the admin has agreed.
  */
 export async function saveRouteStops(
   lptrpNo: number,
@@ -385,7 +386,9 @@ export async function addPlace(
   const lat = Number(text(form, "lat"));
   const lng = Number(text(form, "lng"));
   if (!name) return { error: "Name the place as the matrix prints it." };
-  // Tacloban City and around: the same box the map's tile file covers.
+  // Tacloban City and around, in round figures. Not quite TILES_BOX: the map
+  // reaches south of latitude 11.0 to Palo and Tanauan, but a pin there is
+  // refused.
   if (!(lat > 11.0 && lat < 11.4 && lng > 124.8 && lng < 125.2)) {
     return {
       error:

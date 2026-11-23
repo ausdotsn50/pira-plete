@@ -1,5 +1,5 @@
-// The app icon (board 7B): the Routes button's bus, white on ink, as a PNG
-// for phones' home screens. The bus is the Ionicons file itself, never drawn.
+// The app icon: the Routes button's bus, white on ink, as a PNG for phones'
+// home screens. The bus is the Ionicons file itself, never drawn.
 import { ImageResponse } from "next/og";
 
 import { busOutline } from "@/components/icons.generated";

@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Design tokens, copied from the design system's tokens.css as they are, so a
-   token update pastes straight in. Two differences: next/font serves the
+   Design tokens, as the design system defines them, so a token update pastes
+   straight in. Two differences: next/font serves the
    fonts (app/fonts.ts) instead of @font-face rules, and --font-sans names the
    families through next/font's variables, in the same order.
    --------------------------------------------------------------------------- */
 
 :root,
 [data-theme="light"] {
-  /* Bay and sand (decision 0013): Cancabato Bay and its shore. Teal is the
+  /* Bay and sand: Cancabato Bay and its shore. Teal is the
      only action colour; coral and sea glass are decoration only. */
   --surface: #ffffff; /* Cards, sheets, the search screen, map roads. The ground every text token is checked on. */
   --ground: #f6f1e8; /* Sand: page ground behind cards, the search field, the inactive From/To field, the error panel. */
@@ -42,7 +42,7 @@
   --sail-line: #f3d3b8; /* The 1px rule under the offline banner. Decorative. */
   --sail-ink: #7a3606; /* Offline banner text on sail-tint (8.0:1). */
   --field: #2e7d32; /* Success only: the check circle in the report-sent toast. Always with words. 5.1:1 on surface. */
-  --field-tint: #e9f4ea; /* Success ground. Defined with the palette; no hi-fi screen uses it yet. */
+  --field-tint: #e9f4ea; /* Success ground, in the admin: the Published and Current tags, success banners, a done setup tick. */
   --error: #b42318; /* Form errors only: the invalid field border and the error line under it (6.6:1 on surface). Never for fares or warnings. */
   --scrim: rgba(
     34,
@@ -55,7 +55,7 @@
     48,
     58,
     0.8
-  ); /* Ink at 80%, behind white text on a photo (route cards, decision 0010). Over the lightest photo, white text still reads about 8:1. Never the scrim. */
+  ); /* Ink at 80%, behind white text on a photo (route cards). Over the lightest photo, white text still reads about 8:1. Never the scrim. */
   --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #0b6e73;
 }
 
@@ -94,9 +94,8 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Tailwind utilities for the tokens (design-system.md §3), for example
-   bg-surface, text-action, border-line-card, rounded-card, min-h-tap and
-   shadow-focus. "inline" makes each utility read the token's variable
+   Tailwind utilities for the tokens, for example bg-surface, text-action,
+   border-line-card, rounded-card, min-h-tap and shadow-focus. "inline" makes each utility read the token's variable
    directly. Tailwind's own colours, radii and shadows are switched off, so a
    screen can only use the system's tokens. font-sans needs no entry: Tailwind
    reads --font-sans, which the tokens above set.
@@ -164,8 +163,8 @@
   --shadow-focus: var(--focus-ring);
 }
 
-/* A computer's window (board 8B): sand around the app's column, and a 1px
-   line on each side of it. Phones and narrow windows don't change. */
+/* A computer's window: sand around the app's column, and a 1px line on each
+   side of it. Phones and narrow windows don't change. */
 @theme {
   --breakpoint-wide: 56.25rem;
 }
@@ -241,9 +240,10 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Type styles, as in tokens.css. The money styles (fare-display, fare-card,
-   distance, fare-discount, receipt-total) use tabular figures; elsewhere,
-   money goes through the Money component, which adds them.
+   Type styles, as the design system defines them. The money styles
+   (fare-display, fare-card, distance, fare-discount, receipt-total) use
+   tabular figures; elsewhere, money goes through the Money component, which
+   adds them.
    --------------------------------------------------------------------------- */
 
 @layer components {

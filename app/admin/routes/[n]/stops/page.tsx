@@ -14,7 +14,7 @@ export const instant = false;
 /**
  * A route's stops from its LTFRB fare-landmark matrix (UC18): typed as the
  * matrix prints them, with the vehicle type it names. Route 9's come from
- * route 7's matrix (decision 0016), so they're shown, not typed.
+ * route 7's matrix, so they're shown, not typed.
  */
 export default async function StopsPage({
   params,
@@ -34,8 +34,7 @@ export default async function StopsPage({
     places.find((place) => place.id === id)?.name ?? id;
 
   if (!typedFromOwnMatrix(stops)) {
-    // The route whose matrix these stops were typed from: route 9's are
-    // route 7's (decision 0016).
+    // The route whose matrix these stops were typed from: route 9's are route 7's.
     const plate = stops[0]?.matrix_plate;
     const others = (await listRoutes(db())).filter(
       (other) => other.route.lptrp_no !== n,
