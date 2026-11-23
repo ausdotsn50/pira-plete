@@ -1,8 +1,8 @@
 // Editing a route's plan (UC16): what an admin types, checked with the same
 // schema as data/routes.json, with an error per field. The admin edits the
-// 20 LPTRP routes only (decision 0015), so a route's number, its address on
-// the app (slug) and its vehicle class are never typed: the class comes with
-// the stops, from the fare matrix that proves it.
+// 20 LPTRP routes only, so a route's number, its address on the app (slug)
+// and its vehicle class are never typed: the class comes with the stops, from
+// the fare matrix that proves it.
 import { RouteSchema, type Route } from "../schema";
 
 export type RouteFields = {
@@ -78,7 +78,6 @@ export function parseRouteForm(
   return { ok: true, value: result.data };
 }
 
-/** The form's fields for a stored route. */
 export function routeFields(route: Route): RouteFields {
   return {
     name: route.name,

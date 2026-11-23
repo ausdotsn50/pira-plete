@@ -2,8 +2,8 @@ import { centavos, type Centavos } from "./types";
 
 /**
  * An official fare as written on screen: "₱15.25", always with two decimals.
- * The one place centavos become pesos (decision 0002). Whole-number
- * arithmetic only, so there is no floating-point drift.
+ * The one place centavos become pesos. Whole-number arithmetic only, so
+ * there is no floating-point drift.
  */
 export function formatPeso(amount: Centavos): string {
   if (amount < 0) {

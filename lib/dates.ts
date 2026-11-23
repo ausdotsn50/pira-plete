@@ -1,5 +1,5 @@
-// "Today" for a fare is today in Manila (decision 0002), whatever time zone
-// the device or server is in. Built on Intl, so no date library.
+// "Today" for a fare is today in Manila, whatever time zone the device or
+// server is in. Built on Intl, so no date library.
 const manila = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Manila",
   year: "numeric",

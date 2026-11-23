@@ -24,7 +24,7 @@ export function fare(
   vehicleClass: VehicleClass,
   tripDate: string,
 ): Fare | undefined {
-  // How a partial km is charged is decided with board-anywhere, not here.
+  // The caller rounds a partial km first (chargedKm in route-point.ts).
   if (!Number.isInteger(distance) || distance < 1) {
     throw new RangeError(
       `A fare needs a whole number of km, at least 1, got ${distance}`,

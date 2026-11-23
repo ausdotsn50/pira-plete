@@ -1,9 +1,9 @@
-// The routes map's style for MapLibre (decision 0009): Protomaps' street map
-// in its colour version ("light", Dina's choice, 2026-10-25), with its land,
-// water and greens in our Bay and sand tokens (decision 0013), and the chosen
-// route drawn on top in our tokens so it stands out. The map component reads
-// those token values from the CSS variables named in MAP_TOKENS, so
-// globals.css stays the only place one of our colours is written.
+// The routes map's style for MapLibre: Protomaps' street map in its colour
+// version ("light"), with its land, water and greens in our Bay and sand
+// tokens, and the chosen route drawn on top in our tokens so it stands out.
+// The map component reads those token values from the CSS variables named in
+// MAP_TOKENS, so globals.css stays the only place one of our colours is
+// written.
 import type {
   ExpressionSpecification,
   GeoJSONSourceSpecification,
@@ -53,8 +53,8 @@ export const TILES_PATH = "/map/tacloban.pmtiles";
 /**
  * What the tile file covers: Tacloban City's box (west, south, east, north),
  * reaching south to Palo and Tanauan so a route can be framed above a tall
- * sheet, and zoom 10 upwards (decision 0009). The map can't pan outside the box or
- * zoom out below 10, so it never shows ground the file has no streets for.
+ * sheet, and zoom 10 upwards. The map can't pan outside the box or zoom out
+ * below 10, so it never shows ground the file has no streets for.
  * scripts/extract-tiles.test.ts checks these against the file itself.
  */
 export const TILES_BOX: [number, number, number, number] = [
@@ -128,9 +128,9 @@ function placesLayer(colours: MapColours): LayerSpecification {
 }
 
 /**
- * The layers that draw a route. They stay hidden until there's a route to show
- * (decisions 0010 and 0012): a route page shows its route alone, and a trip its
- * ride. Everywhere else, Pick on map included, the map has no route on it.
+ * The layers that draw a route. They stay hidden until there's a route to
+ * show: a route page shows its route alone, and a trip its ride. Everywhere
+ * else, Pick on map included, the map has no route on it.
  */
 export const ROUTE_LAYER_IDS = [
   "route-lines",
@@ -167,7 +167,7 @@ type StopSize = {
 };
 
 /**
- * A stop's size: full size from zoom 13 (H07), where a whole route fits a phone
+ * A stop's size: full size from zoom 13, where a whole route fits a phone
  * and its stops are named; smaller when the whole city shows, so they don't
  * pile up on the line.
  */
@@ -206,9 +206,9 @@ export type TripHighlight = {
 };
 
 /**
- * What a trip page asks the map to draw (decision 0012): a ride along a
- * route's line, or, when the route only goes the other way (decision 0008),
- * the walk between the two places, with no route.
+ * What a trip page asks the map to draw: a ride along a route's line, or,
+ * when the route only goes the other way, the walk between the two places,
+ * with no route.
  */
 export type MapTrip = (
   | {
@@ -268,10 +268,10 @@ export function tripFeatures(
 }
 
 /**
- * The trip, as the trip boards draw it (decision 0012): a ride dark and
- * wider than the route with a coral dashed centre line, or a walk as a
- * dotted line; an action ring at the start and a coral dot at the end, bigger
- * when the trip picks them out (32px and 28px across, from 24px and 20px).
+ * The trip: a ride dark and wider than the route with a coral dashed centre
+ * line, or a walk as a dotted line; an action ring at the start and a coral
+ * dot at the end, bigger when the trip picks them out (32px and 28px across,
+ * from 24px and 20px).
  */
 function tripLayers(colours: MapColours) {
   const isWay = (way: MapTrip["kind"]): ExpressionSpecification => [

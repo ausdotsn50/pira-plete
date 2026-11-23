@@ -22,21 +22,22 @@ export interface RouteRepository {
   listRoutes(options: ListRoutesOptions): Route[];
   /** What a route still needs before it can show in production. */
   missingParts(route: Route): MissingPart[];
-  /** Every LTFRB fare period, for fare() to pick from. */
   farePeriods(): readonly FarePeriod[];
   /** A route's stops in loop order, from km 0. */
   routeStops(route: Route): RouteStop[];
-  /** Every place, on any route. */
+  /**
+   * Every place, on any route. A landmark linked to the map goes by the map's
+   * name, not its matrix name (see placesWithMapNames).
+   */
   places(): readonly Place[];
   /** The named OpenStreetMap places near the routes, not fare landmarks. */
   osmPlaces(): OsmPlaces;
-  /** The route's traced line, if it has one. */
   routeLine(route: Route): RouteLine | undefined;
   /**
    * The route's main photo, if it has one: the first front view, or else the
-   * first side view (decision 0010). A wide frame can prefer the side view:
-   * it's wide, and the side board carries the route's words ("Tacloban San
-   * Jose Airport"), where an upright front view loses its top and bottom.
+   * first side view. A wide frame can prefer the side view: it's wide, and
+   * the side board carries the route's words ("Tacloban San Jose Airport"),
+   * where an upright front view loses its top and bottom.
    */
   routePhoto(route: Route, prefer?: RoutePhoto["view"]): RoutePhoto | undefined;
 }

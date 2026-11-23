@@ -1,6 +1,6 @@
-// How a route is named and its vehicle described on a trip card (decision
-// 0012). The full LPTRP name stays in the data, the accessible name and the
-// details screen; these are the short words a commuter scans.
+// How a route is named and its vehicle described on a trip card. The full
+// LPTRP name stays in the data, the accessible name and the details screen;
+// these are the short words a commuter scans.
 import type { Route, VehicleClass } from "./schema";
 
 /** Most LPTRP names start here; it tells a commuter nothing. */
@@ -18,7 +18,7 @@ export type RouteTitle = {
  * with a "via" part or a closing list in brackets split off as its detail.
  * The phases are the only thing that tells routes 12 and 13 apart, so the
  * detail is never dropped. A name with more than one bracket (route 20) is
- * left whole until it has a short name of its own.
+ * left whole.
  */
 export function routeTitle(name: string): RouteTitle {
   const rest = name.replace(FROM_DOWNTOWN, "");
@@ -45,8 +45,8 @@ const CLASS_WORDS: Record<VehicleClass, string> = {
  * Class 1 or 2 is a size, not worth a commuter's attention) or "Premium mini
  * bus" (route 20). The LPTRP class can't say whether a jeepney, a multicab or
  * a mini bus runs it (routes 7, 10 and 11 are all "PUJ Class 2" and run one
- * of each, Dina's photos, 2026-10-26), so the kind of vehicle waits until
- * it's recorded per route.
+ * of each), and the data doesn't record the kind of vehicle per route, so
+ * it's never named.
  */
 export function vehicleText(
   route: Pick<Route, "vehicle_class" | "lptrp_mode">,

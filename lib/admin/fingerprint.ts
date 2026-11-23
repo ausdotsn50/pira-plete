@@ -4,7 +4,10 @@
 // version number, as routes do).
 import { createHash } from "node:crypto";
 
-/** 16 hex characters; the same record always gives the same fingerprint. */
+/**
+ * 16 hex characters; the same record always gives the same fingerprint. Key
+ * order counts, so pass records parsed by their schema, which fixes it.
+ */
 export function fingerprint(record: unknown): string {
   return createHash("sha256")
     .update(JSON.stringify(record) ?? "")

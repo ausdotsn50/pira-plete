@@ -8,6 +8,7 @@ export const SESSION_MAX_MS = 8 * 60 * 60 * 1000;
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
 /** Five failed sign-ins within 15 minutes pause the account for 15 minutes. */
 export const MAX_FAILURES = 5;
+/** recentFailures in store.ts writes the same 15 minutes in its SQL. */
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 
 export type SessionTimes = { createdAt: Date; lastSeenAt: Date };
@@ -47,7 +48,7 @@ export function pausedUntil(
 /** Why a session ended: idle, too old, or gone from the database. */
 export type SessionEnd = "idle" | "expired" | "gone";
 
-/** What the sign-in page says when a session has ended (board 10B). */
+/** What the sign-in page says when a session has ended. */
 export function sessionEndedText(reason: string | undefined): string {
   if (reason === "idle") {
     return `You were signed out after ${SESSION_IDLE_MS / 60_000} minutes without activity`;

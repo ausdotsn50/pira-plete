@@ -1,9 +1,9 @@
 // The fare guide form (UC21, UC23): the guide's regular rates, from which
 // its table of 50 rows is worked out, regular and 20% discounted, to the
 // nearest ₱0.25, and stored as "computed".
-// The app still reads every fare from the stored table. The formula
-// reproduces both printed traditional PUJ guides (2023 and 2026) row for
-// row (lib/fare.test.ts, T1).
+// The app reads every fare from the stored table, never from the formula.
+// The formula reproduces both printed traditional PUJ guides (2023 and 2026)
+// row for row (lib/fare.test.ts, T1).
 import {
   FarePeriodSchema,
   VehicleClassSchema,
@@ -71,7 +71,11 @@ export function tableFromRates(guide: {
   });
 }
 
-/** The discounted rates the regular ones give, to the centavo, for the record. */
+/**
+ * The discounted rates the regular ones give, to the centavo, stored and
+ * shown with the guide. The table doesn't use them: its discounted fares
+ * are 80% of each regular fare before rounding.
+ */
 export const discountedRates = (regular: Rates): Rates => ({
   base: Math.round(regular.base * DISCOUNTED_SHARE),
   per_km: Math.round(regular.per_km * DISCOUNTED_SHARE),
@@ -151,7 +155,6 @@ export function guideStatus(
 const pesos = (amount: number) =>
   `${Math.floor(amount / 100)}.${String(amount % 100).padStart(2, "0")}`;
 
-/** A stored guide's fields, for correcting it. */
 export function fareGuideFields(guide: FarePeriod): FareGuideFields {
   return {
     vehicle_class: guide.vehicle_class,

@@ -1,8 +1,8 @@
-// Route stops from a fare-landmark matrix (UC18), as scripts/build-route-7.mts
-// builds route 7's: each direction is typed as the matrix prints it, one row
-// per line ("0, NIA"); inbound starts at km 0 of the loop and outbound
-// starts where inbound ends. Each direction's last row is the other's first
-// (a terminal is printed twice), so it's kept once, where it's km 0.
+// Route stops from a fare-landmark matrix (UC18): each direction is typed as
+// the matrix prints it, one row per line ("0, NIA"); inbound starts at km 0
+// of the loop and outbound starts where inbound ends. Each direction's last
+// row is the other's first (a terminal is printed twice), so it's kept once,
+// where it's km 0.
 import { foldForSearch } from "../search";
 import type { Place, RouteStop } from "../schema";
 
@@ -182,8 +182,8 @@ export function matrixText(
 /**
  * Whether a route's stops were typed from its own matrix, so they can be
  * typed again here: its km 0 is printed km 0. Route 9's aren't: they come
- * from route 7's matrix, starting at Robinsons, printed km 2 (decision 0016),
- * and only the data scripts make them.
+ * from route 7's matrix, starting at Robinsons, printed km 2, and only the
+ * data scripts make them.
  */
 export function typedFromOwnMatrix(stops: readonly RouteStop[]): boolean {
   const start = stops.find((stop) => stop.chainage_km === 0);
