@@ -1,14 +1,14 @@
-// Builds the route photos (decision 0010) from the originals.
+// Builds the route photos from the originals.
 //
 //   pnpm data:photos
 //
-// Reads exclude/photos/routes/<route id>-<front|side>[-n].jpg (local only,
-// see the README there), and for each route in data/routes.json writes a
-// clean copy to public/photos/routes/: turned upright, at most 1200px on its
-// long side, with every bit of camera data (GPS location, date, phone model)
-// left out. Records them in data/route-photos.json, which lib/dataset.ts
-// checks on every build and test run. Photos of routes not in the data yet
-// are listed and left for later.
+// Reads exclude/photos/routes/<route id>-<front|side>[-n].jpg (kept out of
+// git, since the originals carry camera data), and for each route in
+// data/routes.json writes a clean copy to public/photos/routes/: turned
+// upright, at most 1200px on its long side, with every bit of camera data
+// (GPS location, date, phone model) left out. Records them in
+// data/route-photos.json, which lib/dataset.ts checks on every build and
+// test run. Photos of routes not in the data are listed and skipped.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
