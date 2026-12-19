@@ -1,4 +1,5 @@
-// Board anywhere (decision 0006) on route 7's real data, T13 to T16.
+// Boarding at any place, not only a matrix landmark, on route 7's real data,
+// T13 to T16.
 import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";

@@ -54,7 +54,7 @@ describe("faresDiffer", () => {
 });
 
 // Route 9 is route 7's loop without the NIA stretch, with route 7's matrix
-// km from Robinsons (local decision 0016), so both serve Robinsons → SaveMore.
+// km from Robinsons, so both serve Robinsons → SaveMore.
 describe("a trip two routes serve", () => {
   const places = routeRepository.places();
   // Complete routes only, as production lists them for trips.

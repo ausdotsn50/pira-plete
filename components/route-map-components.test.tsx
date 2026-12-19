@@ -210,8 +210,8 @@ describe("the routes list", () => {
     expect(html).not.toContain("Close routes");
   });
 
-  // Decision 0015: every route in the LTFRB route plan, with or without a
-  // fare matrix, and without the preview flag (the tests don't set it).
+  // Every route in the LTFRB route plan is listed, with or without a fare
+  // matrix, and without the preview flag (the tests don't set it).
   it("lists all 20 LPTRP routes, each linking to its page", () => {
     expect(html.match(/<li /g)).toHaveLength(20);
     expect(html).toContain('href="/routes/15-sta-elena"');
