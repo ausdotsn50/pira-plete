@@ -3,8 +3,3 @@ pnpm-lock.yaml
 
 # Route and fare data is authoritative: only the data scripts write it.
 data/
-
-# Agent skills, copied as published: skills-lock.json pins their content.
-.agents/
-.claude/skills/
-skills-lock.json
