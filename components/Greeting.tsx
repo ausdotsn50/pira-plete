@@ -1,10 +1,10 @@
 "use client";
 
-// The home sheet's greeting by the hour in Manila (decision 0013). The page
-// is prerendered, so its HTML says "Maupay!". On a first open, the script
-// right after the heading puts in the hour's greeting before anything is
-// drawn, so the line never changes in front of the commuter. On in-app
-// navigation, React works out the greeting itself.
+// The home sheet's greeting by the hour in Manila. The page is prerendered,
+// so its HTML says "Maupay!". On a first open, the script right after the
+// heading puts in the hour's greeting before anything is drawn, so the line
+// never changes in front of the commuter. On in-app navigation, React works
+// out the greeting itself.
 import { useSyncExternalStore } from "react";
 
 import { manilaHour } from "@/lib/dates";

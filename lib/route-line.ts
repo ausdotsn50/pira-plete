@@ -198,11 +198,11 @@ type LngLat = [lng: number, lat: number];
 
 /**
  * The stretch of the line a trip rides, from where you board to where you
- * get off, for the map to draw (decision 0012). `pass` is the trip's pair of
- * stops (`shortestForwardPass`) and `stopsOnLine` places the pinned stops on
- * the line (`stopsAlongLine`); a stop without a pin is placed by its
- * chainage, scaled to the line's length. A pass that wraps past km 0
- * (Robinsons at km 12 to NIA) runs on from the line's end to its start.
+ * get off, for the map to draw. `pass` is the trip's pair of stops
+ * (`shortestForwardPass`) and `stopsOnLine` places the pinned stops on the
+ * line (`stopsAlongLine`); a stop without a pin is placed by its chainage,
+ * scaled to the line's length. A pass that wraps past km 0 (Robinsons at
+ * km 12 to NIA) runs on from the line's end to its start.
  */
 export function lineStretch(
   line: RouteLine,

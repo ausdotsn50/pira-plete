@@ -1,6 +1,6 @@
 // Form pieces for the admin console: a label above each field, its error
-// under it in error red (form errors only, CLAUDE.md), tied together for
-// screen readers.
+// under it in error red (kept for form errors, never fares or warnings), tied
+// together for screen readers.
 import { useId, type ReactNode } from "react";
 
 import { cx } from "../cx";

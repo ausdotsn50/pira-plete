@@ -4,7 +4,8 @@
 //   3. a route line that passes its checks (T8 to T11, lib/route-line.ts)
 //   4. a fare period for its vehicle class
 // Part 1 is guaranteed by RouteSchema: a route record can't exist without its
-// street sequence. The other three live in other files and arrive later.
+// street sequence. The other three live in other files, so any of them can
+// be missing.
 import type { Dataset } from "./dataset";
 import { lineProblems } from "./route-line";
 import type { Route } from "./schema";

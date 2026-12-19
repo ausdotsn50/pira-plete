@@ -12,10 +12,10 @@ import { routeRepository } from "@/lib/data";
 const showIncomplete = process.env.NEXT_PUBLIC_SHOW_INCOMPLETE === "1";
 
 /**
- * The home (board 24, decision 0013): the map of Tacloban with no logo on
- * it; the map's buttons on the right and the way into the routes on the
- * left, just above the sheet; and the sheet with a greeting and the
- * search bar that opens the trip search. Landmarks are the search's job.
+ * The home: the map of Tacloban with no logo on it; the map's buttons on the
+ * right and the way into the routes on the left, just above the sheet; and
+ * the sheet with a greeting and the search bar that opens the trip search.
+ * Landmarks are the search's job.
  */
 export default function HomePage() {
   // The Routes circle shows the first shown route's photo, if one has one.

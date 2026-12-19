@@ -15,13 +15,13 @@ type RideStopsProps = {
 
 /**
  * Landmarks in order, as a list with a line down the side (CSS only): the
- * stops a ride passes on the Info tab (board F4), or a route's stops or
- * streets on its page (boards 2B and 2C).
+ * stops a ride passes on the Info tab, or a route's stops or streets on its
+ * page.
  *
- * After the DavaoGo stop list: a 1.5px hairline through small dots, 6px for
- * the places in between and 8px teal for the two ends; the ends bold, the
- * rest muted. Every dot sits in one 16px column, so every name starts on the
- * same line whatever its dot's size.
+ * A 1.5px hairline through small dots, 6px for the places in between and
+ * 8px teal for the two ends; the ends bold, the rest muted. Every dot sits
+ * in one 16px column, so every name starts on the same line whatever its
+ * dot's size.
  */
 export function RideStops({ names, details, kind = "ride" }: RideStopsProps) {
   return (

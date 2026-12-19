@@ -1,7 +1,7 @@
 "use client";
 
-// Next's error boundary for the pages (H17). It has to be a client component,
-// which makes it an exception to CLAUDE.md's short list of client pieces.
+// Next's error boundary for the pages. It has to be a client component,
+// though it isn't interactive like the app's other client pieces.
 import { Button } from "@/components/Button";
 import { IconSvg } from "@/components/Icon";
 // Just the one icon, so the others stay out of the browser bundle.
@@ -14,10 +14,9 @@ type ErrorProps = {
 };
 
 /**
- * Shown in place of a page when its route data couldn't load (board 6E): the
- * message in the middle of the map's empty ground, and Try again alone in a
- * short sheet at the bottom, under the thumb. No header, like every screen on
- * the map.
+ * Shown in place of a page when its route data couldn't load: the message in
+ * the middle of the map's empty ground, and Try again alone in a short sheet
+ * at the bottom, under the thumb. No header, like every screen on the map.
  */
 export default function PageError({ retry }: ErrorProps) {
   return (

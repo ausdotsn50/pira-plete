@@ -2,9 +2,9 @@
 //
 //   pnpm db:migrate              create or update the tables (db/migrations)
 //   pnpm db:seed                 load data/ into the database: every LPTRP
-//                                route (decision 0015), published when it's
-//                                complete and a draft otherwise, with its
-//                                stops, its line and the fare guides
+//                                route, published when it's complete and a
+//                                draft otherwise, with its stops, its line
+//                                and the fare guides
 //   pnpm db:admin <email>        add an admin, or reset their password, from
 //                                the ADMIN_PASSWORD environment variable (UC12:
 //                                accounts are made by the project team only)
@@ -81,7 +81,7 @@ async function main() {
             );
             continue;
           }
-          // Route 9's stops come from route 7's matrix (decision 0016); here
+          // Route 9's stops come from route 7's matrix; here
           // they're its own rows, so the admin shows and edits them as any.
           const stops = routeRepository.routeStops(route);
           if (route.circuit_km !== undefined && stops.length > 0) {

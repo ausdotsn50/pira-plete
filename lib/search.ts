@@ -27,9 +27,9 @@ export type RouteLandmarks = {
 };
 
 /**
- * A pin or the phone's location only takes the name of a place this close
- * (decision 0014): near enough to mean that place, so a pin out on the water
- * doesn't snap to a building. Walking to a route is a separate, longer limit
+ * A pin or the phone's location only takes the name of a place this close:
+ * near enough to mean that place, so a pin out on the water doesn't snap to
+ * a building. Walking to a route is a separate, longer limit
  * (WALK_TO_ROUTE_KM in route-point.ts).
  */
 export const LOCATION_RADIUS_KM = km(0.15);
@@ -167,8 +167,8 @@ export const addressLine = (place: {
 }) => [place.street, place.barangay, place.city].filter(Boolean).join(", ");
 
 /**
- * Every place on the map for the search (decision 0014). The address tells
- * repeated names apart; with none, the routes that pass near are all there is.
+ * Every place on the map for the search. The address tells repeated names
+ * apart; with none, the routes that pass near are all there is.
  */
 export function searchPlaceRows(
   repository: RouteRepository,

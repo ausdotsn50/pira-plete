@@ -186,9 +186,9 @@ export const RouteLineSchema = z.strictObject({
 });
 export type RouteLine = z.infer<typeof RouteLineSchema>;
 
-// One photo of a route's vehicle (decision 0010), written by
-// scripts/build-photos.mts from Dina's originals: the cleaned copy in
-// public/, its size and which side of the vehicle it shows.
+// One photo of a route's vehicle, written by scripts/build-photos.mts from
+// the original photos: the cleaned copy in public/, its size and which side
+// of the vehicle it shows.
 export const RoutePhotoSchema = z.strictObject({
   lptrp_no: lptrpNo,
   view: z.enum(["front", "side"]),
@@ -201,9 +201,6 @@ export const RoutePhotoSchema = z.strictObject({
 });
 export type RoutePhoto = z.infer<typeof RoutePhotoSchema>;
 
-// A named place on the map, from OpenStreetMap through our street map
-// (decision 0014), written by scripts/osm-places.mts. Not a fare landmark: it
-// has no matrix km of its own, so its ride comes from its point on the route.
 // Where a place is, as far as the map can tell: a transit app's second line,
 // such as "Real Street, Barangay 66-A, Tacloban City". A part it can't tell is
 // missing, never guessed.
@@ -213,6 +210,9 @@ const addressParts = {
   city: text.optional(),
 };
 
+// A named place on the map, from OpenStreetMap through our street map,
+// written by scripts/osm-places.mts. Not a fare landmark: it has no matrix km
+// of its own, so its ride comes from its point on the route.
 export const OsmPlaceSchema = z.strictObject({
   /** Its record on the map, which also names it across rebuilds. */
   osm_id: osmId,

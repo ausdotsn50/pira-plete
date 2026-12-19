@@ -1,8 +1,8 @@
 "use client";
 
-// The map's buttons (board 24, decision 0013): zoom in, zoom out and the
-// compass, one dark stack. They work the map through map-view.ts, and show
-// only once the map has loaded: without a map they'd do nothing.
+// The map's buttons: zoom in, zoom out and the compass, one dark stack. They
+// work the map through map-view.ts, and show only once the map has loaded:
+// without a map they'd do nothing.
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import { mapBearing, mapHandle, onMapViewChange } from "./map-view";

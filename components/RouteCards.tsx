@@ -12,7 +12,7 @@ export type RouteCardItem = {
   name: string;
   /** The vehicle, "Traditional PUJ". */
   details: string;
-  /** The jeepney's photo, once there is one (decision 0010). */
+  /** The jeepney's photo, once there is one. */
   photo?: RoutePhoto;
 };
 
@@ -21,14 +21,15 @@ export type RouteCardItem = {
  * route's short name with what tells it apart, the vehicle, and a chevron.
  * No route number. Without a photo, the thumbnail holds a bus icon.
  *
- * Rows, not tall photo cards: the LPTRP has 20 routes, and 168px cards made a
- * list four or five screens long, with each name at the bottom of a mostly
- * empty block. A row is about 72px, so the names line up on one edge and the
- * whole list is about two screens. The big photo is the route page's job.
+ * Rows, not tall photo cards: the LPTRP has 20 routes, and 168px cards would
+ * make a list four or five screens long, with each name at the bottom of a
+ * mostly empty block. A row is about 72px, so the names line up on one edge
+ * and the whole list is about two screens. The big photo is the route
+ * page's job.
  *
- * The name is the short one the trip options use (routeTitle, decision
- * 0012): "Marasbaras", with a "via" part on its own line. Screen readers hear
- * the full LPTRP name, which still holds the words on the row.
+ * The name is the short one the trip options use (routeTitle): "Marasbaras",
+ * with a "via" part on its own line. Screen readers hear the full LPTRP name,
+ * which still holds the words on the row.
  *
  * Type steps of about 1.25: the page's 20px heading, the rows' 16px bold
  * names, then 13px for the "via" line and the vehicle.

@@ -10,7 +10,7 @@ type BackButtonProps = {
   /**
    * "float": a 44px white circle with a 1px line border, 16px from the top
    * left of a map. "plain": a bare 44px target on a white page, pulled left
-   * so the chevron lines up with the gutter (BackButton README).
+   * so the chevron lines up with the gutter.
    */
   variant?: "float" | "plain";
 };

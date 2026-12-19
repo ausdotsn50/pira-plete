@@ -8,11 +8,11 @@
 //
 //   pnpm data:routes <folder holding the source files>
 //
-// Every route is listed and has a page with its LPTRP facts (decision 0015).
-// Only route 7 has a matrix so far; route 9 rides part of route 7's loop, so
-// it takes that part's km and line (decision 0016). Those two get stops, a
-// circuit and a fare class. It rewrites those files whole; a general matrix
-// ingest comes later. lib/dataset.ts checks the result on every build and
+// Every route is listed and has a page with its LPTRP facts. Route 7 is the
+// only one with a matrix here; route 9 rides part of route 7's loop, so it
+// takes that part's km and line. Those two get stops, a circuit and a fare
+// class. It rewrites those files whole; other routes' matrices are entered
+// in the admin (UC18). lib/dataset.ts checks the result on every build and
 // test run.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -28,8 +28,9 @@ const PLATE = "084402";
 // Entered by hand: the LPTRP file doesn't have these.
 const FRANCHISE_CASES = ["VIII-2019-0147"]; // from the operator's fare guide (TAMADOTCO)
 
-// Our stable ID for each landmark as the matrix prints it. The display name
-// stays in the sticker's wording until proper names are added.
+// Our stable ID for each landmark as the matrix prints it. Its name stays in
+// the sticker's wording; a landmark linked to the map shows under the map's
+// name instead.
 const PLACE_IDS: Record<string, string> = {
   NIA: "nia",
   "Mikyu Mart": "mikyu-mart",
@@ -220,14 +221,14 @@ pins.features.forEach((feature, i) => {
   }
 });
 
-// --- Route 9, from route 7's matrix and line (local decision 0016) ---
+// --- Route 9, from route 7's matrix and line ---
 //
-// Route 9 (Robinsons South) runs route 7's loop without the NIA stretch:
-// Dina rode it and confirmed that, and that it's a traditional PUJ
-// (2026-10-24). So its landmarks are route 7's from Robinsons round to
-// Robinsons, each 2 km earlier on its own loop with the same matrix km
-// between them, and its line is route 7's traced line between its two
-// passes of Robinsons. A confirmed inference, so no flag.
+// Route 9 (Robinsons South) runs route 7's loop without the NIA stretch, and
+// is a traditional PUJ: both confirmed by riding it. So its landmarks are
+// route 7's from Robinsons round to Robinsons, each 2 km earlier on its own
+// loop with the same matrix km between them, and its line is route 7's
+// traced line between its two passes of Robinsons. A confirmed inference, so
+// no flag.
 
 const SHARED_NO = 9;
 const SHARED_TERMINAL = "robinsons-south";
@@ -394,8 +395,8 @@ const sharedLine: Line = {
 // --- Write the three files ---
 
 // Each landmark's record on the map, confirmed by eye: a link only. Our pin
-// stays the reference, since the matrix km belongs to it (decisions 0002 and
-// 0004). `pnpm data:places` lists the candidates. Some landmarks have no
+// stays the reference, since the matrix km belongs to it. `pnpm data:places`
+// lists the candidates. Some landmarks have no
 // record to link to yet. A linked landmark shows under the map's name.
 const OSM_IDS: Record<string, string> = {
   nia: "way/100451173",
@@ -428,7 +429,7 @@ const routeRecord = (entry: LptrpRoute) => {
     name: entry.name,
     slug: entry.id.replace(/^r\d{2}-/, ""),
     // The matrix's title ("LTFRB Traditional PUJ", checked above) proves it
-    // for route 7; Dina confirmed it for route 9 (2026-10-24).
+    // for route 7; riding route 9 confirmed it there.
     vehicle_class: fromMatrix || shared ? "traditional_puj" : undefined,
     lptrp_mode: entry.mode,
     authorized_units: entry.authorized_units,

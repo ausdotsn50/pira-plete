@@ -3,8 +3,8 @@
 // A button that asks once before doing something that changes what
 // commuters see (UC17): the first press opens a dialog with the question,
 // what it does, Cancel and the action; the action happens from there. A
-// destructive action's confirm is a dialog, as the admin designs have it, so
-// the page under it doesn't move and its buttons are always on screen.
+// destructive action's confirm is a dialog, so the page under it doesn't
+// move and its buttons are always on screen.
 import { useId, useLayoutEffect, useRef, useTransition } from "react";
 
 import { Button } from "../Button";

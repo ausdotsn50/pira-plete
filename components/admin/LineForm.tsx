@@ -150,5 +150,4 @@ export function LineForm({
   );
 }
 
-/** A problem as a sentence: a capital first letter. */
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

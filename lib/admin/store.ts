@@ -89,6 +89,7 @@ export async function findAdmin(sql: Sql, email: string) {
   return row;
 }
 
+/** Adds an admin. An email that's already in gets the new password instead. */
 export async function createAdmin(
   sql: Sql,
   email: string,
@@ -102,6 +103,10 @@ export async function recordFailure(sql: Sql, email: string) {
   await sql`insert into sign_in_failures (email) values (${email})`;
 }
 
+/**
+ * The email's failed sign-ins in the last 15 minutes. The window must match
+ * FAILURE_WINDOW_MS in session.ts, or pausedUntil misses failures.
+ */
 export async function recentFailures(sql: Sql, email: string): Promise<Date[]> {
   const rows = await sql<{ at: Date }[]>`
     select at from sign_in_failures where email = ${email} and at > now() - interval '15 minutes'`;
@@ -129,6 +134,7 @@ export async function findSession(sql: Sql, tokenHash: string) {
   return row;
 }
 
+/** Marks the session active now, which restarts its idle limit. */
 export async function touchSession(sql: Sql, tokenHash: string) {
   await sql`update admin_sessions set last_seen_at = now() where token_hash = ${tokenHash}`;
 }
@@ -161,7 +167,10 @@ export type LogRow = {
   summary: string;
 };
 
-/** Newest first, optionally for one route or fare guide. */
+/**
+ * Newest first, optionally for one route or fare guide. Without a filter,
+ * only the newest 500.
+ */
 export async function listLog(
   sql: Sql,
   filter?: { entity: LogEntry["entity"]; entityId: string },
@@ -216,7 +225,7 @@ export async function getRoute(
 
 /**
  * Adds an LPTRP route, as the seed does; false when its number is already
- * in. The admin itself never adds or deletes routes (decision 0015).
+ * in. The admin itself never adds or deletes routes: the LPTRP fixes the 20.
  */
 export async function insertRoute(
   sql: Sql,
@@ -310,6 +319,10 @@ export async function getLine(sql: Sql, lptrpNo: number) {
   );
 }
 
+/**
+ * Saves a route's line, checked or not. An unchecked line is kept so it can
+ * be fixed, but loadDataset and publishedData skip it.
+ */
 export async function saveLine(sql: Sql, line: RouteLine, checked: boolean) {
   await sql`insert into route_lines (lptrp_no, record, checked_at)
     values (${line.properties.lptrp_no}, ${sql.json(RouteLineSchema.parse(line) as never)}, ${checked ? new Date() : null})
@@ -475,10 +488,10 @@ export const zLptrpNo = z.coerce.number().int().min(1).max(20);
 
 /**
  * What the commuter app gets from the database, in the shapes of data/:
- * every route's record, so all 20 stay listed (decision 0015); the stops and
- * the checked line of published routes only, so a draft shows its route plan
- * and no trips; every place and every fare guide. Photos and OpenStreetMap
- * places aren't the admin's: they stay as data/ has them.
+ * every route's record, so all 20 stay listed, each with its route plan; the
+ * stops and the checked line of published routes only, so a draft shows its
+ * route plan and no trips; every place and every fare guide. Photos and
+ * OpenStreetMap places aren't the admin's: they stay as data/ has them.
  */
 export async function publishedData(sql: Sql) {
   const routes = await listRoutes(sql);

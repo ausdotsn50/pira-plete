@@ -18,8 +18,8 @@ import { waitForMap, type Connection } from "./map-loading";
 import { setMapFailed } from "./map-view";
 
 // MapLibre is about 300 KB of code, so it comes in its own chunk, only in the
-// browser, once the page is showing (CLAUDE.md). Until it has drawn, the
-// curtain covers it.
+// browser, once the page is showing. Until it has drawn, the curtain covers
+// it.
 const MapCanvas = dynamic(() => import("./MapCanvas"), {
   ssr: false,
   loading: () => <MapCurtain />,

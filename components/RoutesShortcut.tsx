@@ -3,10 +3,10 @@ import Link from "next/link";
 import { Icon } from "./Icon";
 
 /**
- * The home's way into the routes (board 24, decision 0013): a dark circle
- * with a coral ring above the word "Routes", bottom left of the map. Tacloban
- * has 20 routes, so one list serves; each card names its vehicle. The circle
- * shows a route's vehicle photo when there is one; until then, a bus icon.
+ * The home's way into the routes: a dark circle with a coral ring above the
+ * word "Routes", bottom left of the map. Tacloban has 20 routes, so one list
+ * serves; each card names its vehicle. The circle shows a route's vehicle
+ * photo when there is one; otherwise, a bus icon.
  */
 export function RoutesShortcut({ photo }: { photo?: string }) {
   return (

@@ -1,6 +1,6 @@
 // Cuts the street map of Tacloban City out of a Protomaps build of the whole
 // world (OpenStreetMap data) into public/map/tacloban.pmtiles, and saves the
-// label fonts the map needs into public/map/fonts/ (decision 0009).
+// label fonts the map needs into public/map/fonts/.
 //
 //   pnpm data:tiles [--build 20261024]
 //
@@ -33,8 +33,7 @@ const BUILD = "20261024";
 // The south edge goes 0.2° further, to 10.975 N (Palo and Tanauan). A sheet
 // covers the lower part of the screen, so to show a route in the map above
 // it the view has to reach well south of the route; the map can't leave this
-// box, so without the extra room it pushed the routes under the sheet
-// (decision 0009, 2026-10-25).
+// box, so without the extra room the routes would sit under the sheet.
 const BBOX = { west: 124.891, south: 10.975, east: 125.088, north: 11.361 };
 
 // The whole city fits a 390 × 360 phone map at about zoom 10.4, so the map

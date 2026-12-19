@@ -35,10 +35,10 @@ const listHref = (query: string, status?: RouteStatus) => {
 };
 
 /**
- * The route list (UC15, board 9A): every route with its status and what it
- * still needs, searchable by name or number and filtered by status. Every
- * LPTRP route is here (decision 0015): published routes give commuters trips
- * and fares, drafts only their route plan facts. The short name leads, as
+ * The route list (UC15): every route with its status and what it still
+ * needs, searchable by name or number and filtered by status. Every LPTRP
+ * route is here: published routes give commuters trips and fares, drafts
+ * only their route plan facts. The short name leads, as
  * all 20 full names start "Tacloban City –".
  */
 export default async function RoutesPage({

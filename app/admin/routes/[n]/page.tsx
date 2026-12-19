@@ -60,7 +60,7 @@ const NOTICES: Record<
  * One route: its setup in one card, a row for each of the four things a
  * published route needs, in the order they're done, each with its link, and
  * Publish, or Unpublish, where the setup ends; then its recent changes. One
- * narrow column. LPTRP routes are never deleted (decision 0015).
+ * narrow column. LPTRP routes are never deleted: the LPTRP fixes the 20.
  */
 export default async function AdminRoutePage({
   params,

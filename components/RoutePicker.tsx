@@ -1,9 +1,9 @@
 "use client";
 
-// Picking between routes that serve a trip (board 8, decision 0012). The
-// cards are rendered on the server as radios of one group; this only hears
-// which is checked, draws that route's trip on the map, and keeps it in the
-// address (?route=9) so a shared link opens on it.
+// Picking between routes that serve a trip. The cards are rendered on the
+// server as radios of one group; this only hears which is checked, draws
+// that route's trip on the map, and keeps it in the address (?route=9) so a
+// shared link opens on it.
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { showTrip, type ShownRide } from "./map-trip";

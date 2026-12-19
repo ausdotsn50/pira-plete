@@ -1,5 +1,5 @@
 /**
- * The street map's credit, at the foot of every map sheet (decision 0013):
+ * The street map's credit, at the foot of every map sheet:
  * the map itself carries no control in its corner.
  */
 export function MapCredit({ className = "mt-4" }: { className?: string }) {

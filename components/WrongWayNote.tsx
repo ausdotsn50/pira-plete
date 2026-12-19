@@ -2,9 +2,9 @@ import { Icon } from "./Icon";
 
 /**
  * Shown instead of a fare when the route only runs the other way between
- * the two stops (H04, decision 0008). Never with a fare: the full-circuit
- * fare for a short backward trip would mislead. The map behind the sheet
- * shows the walk between the two places (board 9).
+ * the two stops. Never with a fare: the full-circuit fare for a short
+ * backward trip would mislead. The map behind the sheet shows the walk
+ * between the two places.
  */
 export function WrongWayNote({ walkMinutes }: { walkMinutes: number }) {
   return (
