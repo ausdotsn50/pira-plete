@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import { formatKm } from "@/lib/distance";
 import type { Fare } from "@/lib/fare";
 import { routeTitle } from "@/lib/route-words";
 import type { Route } from "@/lib/schema";
+import type { Km } from "@/lib/types";
 
 import { cx } from "./cx";
 import { Icon } from "./Icon";
@@ -14,8 +16,8 @@ type RouteOptionCardProps = {
   fare: Fare;
   /** The route's vehicle, as the Routes list shows it. */
   photo?: RoutePhoto;
-  /** Whole km from the fare matrix. */
-  rideKm: number;
+  /** The exact km the fare is charged on. */
+  rideKm: Km;
   /** The km is worked out from a place's point on the route. */
   about?: boolean;
   /** Set when walking is quicker than riding round the loop. */
@@ -36,8 +38,9 @@ type RouteOptionCardProps = {
  * short name, with the trip's ride and both fares. The left column reads
  * down as the commuter's questions: which route, how far, and what they pay
  * with a discount; the regular fare stands on the right, where the eye
- * compares cards. The vehicle class and the fare guide are on
- * the route's details for the trip.
+ * compares cards. A fare for a part km says it is calculated, since no
+ * LTFRB table prints it. The vehicle class and the fare guide are on the
+ * route's details for the trip.
  *
  * The same card whether one route serves the trip or several. The chosen
  * card links to the route's details.
@@ -76,7 +79,7 @@ export function RouteOptionCard({
           name={pick.name}
           value={route.lptrp_no}
           defaultChecked={pick.checked}
-          aria-describedby={`${id}-ride ${id}-fare ${id}-discounted`}
+          aria-describedby={`${id}-ride ${id}-fare ${id}-discounted${fare.calculated ? ` ${id}-calculated` : ""}`}
           className="sr-only"
         />
       )}
@@ -101,7 +104,7 @@ export function RouteOptionCard({
           {detail && <p className="caption text-muted">{detail}</p>}
           <p id={`${id}-ride`} className="caption text-muted">
             {about ? "About " : ""}
-            {rideKm} km ride
+            {formatKm(rideKm)} km ride
           </p>
           <p
             id={`${id}-discounted`}
@@ -109,6 +112,11 @@ export function RouteOptionCard({
           >
             Discounted <Money amount={fare.discounted} />
           </p>
+          {fare.calculated && (
+            <p id={`${id}-calculated`} className="caption text-muted">
+              Calculated fare
+            </p>
+          )}
           {walkMinutes !== undefined && (
             <p className="caption text-muted">
               Walking is quicker: about {walkMinutes} minutes.

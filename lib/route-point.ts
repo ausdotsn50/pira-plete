@@ -113,13 +113,6 @@ export function matrixKmAt(
   return km(Math.round((chainage % circuitKm) * 1000) / 1000);
 }
 
-/**
- * The whole km a ride is charged: the nearest, at least 1, since the fare
- * tables only have whole km.
- */
-export const chargedKm = (rideKm: number): Km =>
-  km(Math.max(1, Math.round(rideKm)));
-
 /** A place off the matrix, as a route sees it. */
 export type PointOnRoute = {
   /** How far it is from the line, for "Walk about N m to the route". */

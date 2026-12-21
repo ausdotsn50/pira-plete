@@ -74,7 +74,9 @@ describe("RideStops, a route's loop", () => {
 
 // Board F3, Robinsons → SaveMore at 5 km.
 describe("TripFare", () => {
-  const html = renderToStaticMarkup(<TripFare fare={fiveKm} />);
+  const html = renderToStaticMarkup(
+    <TripFare fare={fiveKm} rideKm={km(5)} estimated={false} />,
+  );
 
   it("lists both fares with who pays each, regular first", () => {
     expect(text(html)).toMatch(
@@ -93,6 +95,36 @@ describe("TripFare", () => {
     expect(text(html)).toMatch(
       /Have ₱16 ready for regular, ₱13 for discounted$/,
     );
+  });
+});
+
+describe("TripFare for a part km", () => {
+  const partKm = (rideKm: number, estimated: boolean) =>
+    text(
+      renderToStaticMarkup(
+        <TripFare
+          fare={fareFor(rideKm)}
+          rideKm={km(rideKm)}
+          estimated={estimated}
+        />,
+      ),
+    );
+
+  it("says the fare is calculated, under both fares", () => {
+    expect(partKm(8.8, false)).toMatch(
+      /₱23\.50.*₱19\.00Calculated for 8\.8 km\. The LTFRB fare guide lists whole km only\.Have ₱24 ready/,
+    );
+  });
+
+  it("says “about” when the km is estimated from a place on the map", () => {
+    expect(partKm(4.357, true)).toMatch(
+      /₱14\.75.*₱11\.75Calculated for about 4\.4 km\./,
+    );
+  });
+
+  it("says nothing of it for a whole km, whose fare is printed", () => {
+    expect(partKm(5, false)).not.toContain("Calculated");
+    expect(partKm(5, true)).not.toContain("Calculated");
   });
 });
 
@@ -119,7 +151,7 @@ describe("TripInfo", () => {
   ];
   const html = renderToStaticMarkup(
     <TripInfo
-      rideKm={5}
+      rideKm={km(5)}
       estimated={false}
       period={fiveKm.period}
       stops={stops}
@@ -135,12 +167,29 @@ describe("TripInfo", () => {
 
   it("says “About” when the km is estimated from a place on the map", () => {
     const estimated = renderToStaticMarkup(
-      <TripInfo rideKm={5} estimated stops={stops} />,
+      <TripInfo rideKm={km(5)} estimated stops={stops} />,
     );
     expect(text(estimated)).toContain(
       "DistanceAbout 5 km, estimated between landmarks",
     );
     expect(text(estimated)).not.toContain("Fare guide");
+  });
+
+  it("shows a part km with one decimal", () => {
+    const info = (rideKm: number, estimated: boolean) =>
+      text(
+        renderToStaticMarkup(
+          <TripInfo rideKm={km(rideKm)} estimated={estimated} stops={stops} />,
+        ),
+      );
+    expect(info(8.8, false)).toContain(
+      "Distance8.8 km, Tacloban City fare-landmark matrix",
+    );
+    expect(info(4.357, true)).toContain(
+      "DistanceAbout 4.4 km, estimated between landmarks",
+    );
+    // A place a few metres from the next: never "0.0 km".
+    expect(info(0.03, true)).toContain("DistanceAbout 0.1 km");
   });
 
   it("lists the landmarks on the ride with their km, the ends marked", () => {
@@ -156,7 +205,7 @@ describe("TripInfo", () => {
   it("leaves a place on the map without a km", () => {
     const withPlace = renderToStaticMarkup(
       <TripInfo
-        rideKm={5}
+        rideKm={km(5)}
         estimated
         stops={[{ name: "Anita’s Eatery" }, { name: "SaveMore", km: 7 }]}
       />,

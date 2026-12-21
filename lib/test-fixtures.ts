@@ -3,6 +3,7 @@
 import type * as z from "zod";
 
 import type { RawDataset } from "./dataset";
+import { addOnFare } from "./fare";
 import type {
   FarePeriodSchema,
   PlaceSchema,
@@ -10,7 +11,7 @@ import type {
   RouteSchema,
   RouteStopSchema,
 } from "./schema";
-import { centavos, km, type Centavos, type Km } from "./types";
+import { centavos, km, type Centavos } from "./types";
 
 export const route7 = {
   lptrp_no: 7,
@@ -86,38 +87,28 @@ export const route7Stops = [
 export const round25 = (amount: number): Centavos =>
   centavos(Math.round(amount / 25) * 25);
 
-/**
- * The LTFRB add-on formula, for tests only: the base fare covers the first
- * baseKm, then per_km is added for every km after, and the total is rounded.
- * The discounted fare has its own rates, so the discount comes before the
- * rounding. The app never uses this: fares come from the printed tables.
- */
-export const addOnFare = (
-  rates: { base: number; per_km: number },
-  baseKm: number,
-  distance: Km,
-): Centavos =>
-  round25(rates.base + rates.per_km * Math.max(0, distance - baseKm));
-
 type FareRowJson = { km: number; regular: number; discounted: number };
 
 // Add-on rates of 2026-09-28: ₱14.00 for the first 4 km, then ₱2.00 a km;
 // discounted ₱11.20 + ₱1.60 a km.
+const rates2026 = {
+  base_km: 4,
+  rounding_step: 25,
+  regular: { base: 1400, per_km: 200 },
+  discounted: { base: 1120, per_km: 160 },
+};
 export const fares2026 = {
   id: "trad-2026-09-28",
   vehicle_class: "traditional_puj",
   effective_from: "2026-09-28",
   source: "LTFRB PUJ General Fare Guide effective 2026-09-28",
   table_origin: "transcribed",
-  base_km: 4,
-  rounding_step: 25,
-  regular: { base: 1400, per_km: 200 },
-  discounted: { base: 1120, per_km: 160 },
+  ...rates2026,
   // Plain numbers, as in the JSON: the schema brands them when it parses.
   table: Array.from({ length: 50 }, (_, i): FareRowJson => ({
     km: i + 1,
-    regular: addOnFare({ base: 1400, per_km: 200 }, 4, km(i + 1)),
-    discounted: addOnFare({ base: 1120, per_km: 160 }, 4, km(i + 1)),
+    regular: addOnFare(rates2026, rates2026.regular, km(i + 1)),
+    discounted: addOnFare(rates2026, rates2026.discounted, km(i + 1)),
   })),
 } satisfies z.input<typeof FarePeriodSchema>;
 

@@ -32,6 +32,13 @@ describe("forwardKm", () => {
     expect(forwardKm(12, 0, 14)).toBe(2);
     expect(forwardKm(7, 2, 14)).toBe(9);
   });
+
+  // On the 15.6 km loop of route 2's fare guide, plain arithmetic makes km 0
+  // to km 1 a hair over 1 km, which would pass it off as a part km.
+  it("keeps a whole km whole on a loop with a part km", () => {
+    expect(forwardKm(0, 1, 15.6)).toBe(1);
+    expect(forwardKm(5, 10.8, 17.6)).toBe(5.8);
+  });
 });
 
 describe("shortestForwardPass on route 7", () => {

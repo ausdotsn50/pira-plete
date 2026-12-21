@@ -88,6 +88,51 @@ describe("a trip two routes serve", () => {
   });
 });
 
+// The landmarks of these two routes are all on a whole km, so the exact-km
+// rule leaves every fare between them on its printed row.
+describe.each([7, 9])("landmark fares on route %i", (lptrpNo) => {
+  it("are the printed row of a whole km, for every pair", () => {
+    const route = routeRepository
+      .listRoutes({ includeIncomplete: false })
+      .find((r) => r.lptrp_no === lptrpNo);
+    if (!route?.circuit_km || !route.vehicle_class) {
+      throw new Error(`no complete route ${lptrpNo}`);
+    }
+    const stops = routeRepository.routeStops(route);
+    const ids = [...new Set(stops.map((stop) => stop.place_id))];
+    let rides = 0;
+    for (const from of ids) {
+      for (const to of ids) {
+        const trip = tripBetween(
+          stops,
+          route.circuit_km,
+          routeRepository.places(),
+          from,
+          to,
+        );
+        if (trip?.kind !== "ride") continue;
+        rides++;
+        const price = fare(
+          routeRepository.farePeriods(),
+          trip.pass.rideKm,
+          route.vehicle_class,
+          "2026-12-21",
+        );
+        const row = price?.period.table.find(
+          (printed) => printed.km === trip.pass.rideKm,
+        );
+        expect(row, `${from} to ${to}`).toBeDefined();
+        expect(price, `${from} to ${to}`).toMatchObject({
+          regular: row?.regular,
+          discounted: row?.discounted,
+          calculated: false,
+        });
+      }
+    }
+    expect(rides).toBeGreaterThan(0);
+  });
+});
+
 describe("farePeriods", () => {
   it("names a period once, however many fares it priced", () => {
     const periods = farePeriods([option(7, 5), option(9, 2), option(12)]);

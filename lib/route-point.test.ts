@@ -4,11 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { routeRepository } from "./data";
 import { tripBetween } from "./distance";
-import { manilaDate } from "./dates";
 import { fare } from "./fare";
 import { stopsAlongLine } from "./route-line";
 import {
-  chargedKm,
   matrixKmAt,
   passesNear,
   pointOnRoute,
@@ -59,17 +57,6 @@ describe("matrixKmAt", () => {
   });
 });
 
-describe("chargedKm", () => {
-  it("rounds to the nearest whole km", () => {
-    expect(chargedKm(4.52)).toBe(5);
-    expect(chargedKm(4.3)).toBe(4);
-  });
-
-  it("charges at least 1 km", () => {
-    expect(chargedKm(0.2)).toBe(1);
-  });
-});
-
 describe("passesNear", () => {
   it("finds both passes beside the two-way stretch", () => {
     expect(passesNear(line, pinOf("robinsons-south"))).toHaveLength(2);
@@ -107,31 +94,34 @@ describe("pointOnRoute, on route 7", () => {
     expect(trip?.pass.rideKm).toBe(2);
   });
 
-  it("T14: a point between two landmarks gets a rounded fare from the table", () => {
-    // Halfway between Robinsons and AEP Signshop, going to Savemore.
-    const a = pinOf("robinsons-south");
-    const b = pinOf("aep-signshop");
-    const spot = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
-    const at = point("spot", spot);
+  it("T14: a place between two landmarks pays for its exact km", () => {
+    // Anita's Eatery to Robinsons, the rule's worked example.
+    const eatery = routeRepository
+      .osmPlaces()
+      .places.find((place) => place.name === "Anita's Eatery");
+    if (!eatery) throw new Error("no Anita's Eatery on the map");
+    const at = point("spot", eatery);
     const trip = tripBetween(
       [...stops, ...(at?.stops ?? [])],
       circuitKm,
-      [...places, { id: "spot", coords: spot }],
+      [...places, { id: "spot", coords: eatery }],
       "spot",
-      "savemore",
+      "robinsons-south",
     );
     if (trip?.kind !== "ride") throw new Error("expected a ride");
-    expect(trip.pass.rideKm).toBeGreaterThan(4);
-    expect(trip.pass.rideKm).toBeLessThan(5);
-    const charged = chargedKm(trip.pass.rideKm);
+    expect(trip.pass.rideKm).toBeCloseTo(4.36, 2);
     const price = fare(
       routeRepository.farePeriods(),
-      km(charged),
+      trip.pass.rideKm,
       vehicleClass,
-      manilaDate(new Date("2026-11-06T04:00:00Z")),
+      "2026-12-21",
     );
-    expect(Number.isInteger(charged)).toBe(true);
-    expect(price?.regular).toBeGreaterThan(0);
+    // Not the 4 km row, ₱14.00 and ₱11.25.
+    expect(price).toMatchObject({
+      regular: 1475,
+      discounted: 1175,
+      calculated: true,
+    });
   });
 
   it("T15: just past a downtown stop on the one-way loop gets a walk, not a loop fare", () => {

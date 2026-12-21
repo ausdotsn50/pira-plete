@@ -1,22 +1,43 @@
-// The LTFRB fare for a ride, read from the printed tables in data/fares.json.
-// Never computed: the add-on formula only checks those tables, in the tests.
+// The LTFRB fare for a ride, at the exact km (ADR 0023). A whole km is a
+// printed row of the table in data/fares.json. The table has no part km, so
+// those are calculated from the same period's rates.
 import type { FarePeriod, VehicleClass } from "./schema";
-import type { Centavos, Km } from "./types";
+import { centavos, type Centavos, type Km } from "./types";
 
 export type Fare = {
   regular: Centavos;
   discounted: Centavos;
   /** The LTFRB period the fare comes from, so a screen can show its source. */
   period: FarePeriod;
+  /** Worked out for a part km, so no LTFRB table prints this fare. */
+  calculated: boolean;
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * The regular and discounted fare for a ride of whole km on a trip date
- * (YYYY-MM-DD in Manila, see manilaDate), from the latest period of the
- * vehicle class that has started on that date. Undefined when no period has
- * started yet, or when the ride is longer than the table's 50 km.
+ * The LTFRB add-on formula: the base fare covers the first base_km, each km
+ * after that adds per_km, and only the pesos are rounded, to the period's
+ * step. The discounted fare has its own rates, so the discount comes before
+ * the rounding. It gives the printed fare on every row of the tables.
+ */
+export const addOnFare = (
+  period: { base_km: number; rounding_step: number },
+  rates: { base: number; per_km: number },
+  distance: Km,
+): Centavos => {
+  const exact =
+    rates.base + rates.per_km * Math.max(0, distance - period.base_km);
+  return centavos(
+    Math.round(exact / period.rounding_step) * period.rounding_step,
+  );
+};
+
+/**
+ * The regular and discounted fare for a ride on a trip date (YYYY-MM-DD in
+ * Manila, see manilaDate), from the latest period of the vehicle class that
+ * has started on that date. Undefined when no period has started yet, or
+ * when the ride is longer than the table's 50 km.
  */
 export function fare(
   periods: readonly FarePeriod[],
@@ -24,11 +45,8 @@ export function fare(
   vehicleClass: VehicleClass,
   tripDate: string,
 ): Fare | undefined {
-  // The caller rounds a partial km first (chargedKm in route-point.ts).
-  if (!Number.isInteger(distance) || distance < 1) {
-    throw new RangeError(
-      `A fare needs a whole number of km, at least 1, got ${distance}`,
-    );
+  if (!(distance > 0)) {
+    throw new RangeError(`A fare needs a ride above 0 km, got ${distance}`);
   }
   if (!ISO_DATE.test(tripDate)) {
     throw new RangeError(
@@ -48,10 +66,26 @@ export function fare(
   }
   if (!current) return undefined;
 
-  const row = current.table.find((row) => row.km === distance);
-  if (!row) return undefined;
-
-  return { regular: row.regular, discounted: row.discounted, period: current };
+  // One row for each km from 1, so the last row is the longest ride.
+  const { table } = current;
+  if (distance > table.length) return undefined;
+  if (Number.isInteger(distance)) {
+    const row = table.find((row) => row.km === distance);
+    return (
+      row && {
+        regular: row.regular,
+        discounted: row.discounted,
+        period: current,
+        calculated: false,
+      }
+    );
+  }
+  return {
+    regular: addOnFare(current, current.regular, distance),
+    discounted: addOnFare(current, current.discounted, distance),
+    period: current,
+    calculated: true,
+  };
 }
 
 /**

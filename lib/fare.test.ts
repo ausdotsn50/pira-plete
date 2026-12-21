@@ -2,9 +2,9 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { routeRepository } from "./data";
 import { manilaDate } from "./dates";
-import { earlierPeriod, fare, scheduledPeriod } from "./fare";
-import { addOnFare, round25 } from "./test-fixtures";
-import { km, type Centavos } from "./types";
+import { addOnFare, earlierPeriod, fare, scheduledPeriod } from "./fare";
+import { round25 } from "./test-fixtures";
+import { centavos, km, type Centavos } from "./types";
 
 // The committed data/fares.json, checked by parseDataset when data.ts loads.
 const periods = routeRepository.farePeriods();
@@ -23,18 +23,18 @@ describe("data/fares.json", () => {
     ]);
   });
 
-  // The formula only checks the transcription; the app reads the tables.
+  // The formula prices a part km, so it must agree with every printed row.
   it.each(periods)(
     "T1: the add-on formula reproduces all 50 rows of $id, regular and discounted",
     (period) => {
       for (const row of period.table) {
         const distance = km(row.km);
         expect(
-          addOnFare(period.regular, period.base_km, distance),
+          addOnFare(period, period.regular, distance),
           `regular at ${row.km} km`,
         ).toBe(row.regular);
         expect(
-          addOnFare(period.discounted, period.base_km, distance),
+          addOnFare(period, period.discounted, distance),
           `discounted at ${row.km} km`,
         ).toBe(row.discounted);
       }
@@ -100,9 +100,58 @@ describe("fare", () => {
     expect(fare(periods, km(5), "modern_puj", UNDER_14)).toBeUndefined();
   });
 
-  it("refuses a partial km or 0 km: whole km only", () => {
-    expect(() => fareOn(UNDER_14, 4.5)).toThrow(RangeError);
+  // The worked examples of the rule: only the pesos are rounded.
+  it.each([
+    { distance: 8.8, regular: 2350, discounted: 1900 },
+    { distance: 4.36, regular: 1475, discounted: 1175 },
+    { distance: 5.8, regular: 1750, discounted: 1400 },
+  ])(
+    "charges a $distance km ride for the exact km, not the nearest whole km",
+    ({ distance, regular, discounted }) => {
+      const result = fareOn(UNDER_14, distance);
+      expect(result?.regular).toBe(regular);
+      expect(result?.discounted).toBe(discounted);
+    },
+  );
+
+  it("charges the base fare for a part km under 4 km, even under 1 km", () => {
+    for (const distance of [0.2, 3.9]) {
+      const result = fareOn(UNDER_14, distance);
+      expect(result?.regular).toBe(1400);
+      expect(result?.discounted).toBe(1125);
+    }
+  });
+
+  it("says a part-km fare is calculated, and a whole-km fare is the printed row", () => {
+    expect(fareOn(UNDER_14, 8.8)?.calculated).toBe(true);
+    expect(fareOn(UNDER_14, 9)?.calculated).toBe(false);
+  });
+
+  it("keeps the printed row for a whole km, whatever the formula would give", () => {
+    const [, current] = periods;
+    if (!current) throw new Error("expected two periods");
+    // A row that differs from the formula, so the source of the fare shows.
+    const table = current.table.map((row) =>
+      row.km === 9 ? { ...row, regular: centavos(2425) } : row,
+    );
+    const result = fare(
+      [{ ...current, table }],
+      km(9),
+      "traditional_puj",
+      UNDER_14,
+    );
+    expect(result?.regular).toBe(2425);
+  });
+
+  it("gives no fare for a part km above 50 km", () => {
+    expect(fareOn(UNDER_14, 49.9)?.regular).toBe(10575);
+    expect(fareOn(UNDER_14, 50.1)).toBeUndefined();
+  });
+
+  it("refuses a ride of 0 km, or less, or no number", () => {
     expect(() => fareOn(UNDER_14, 0)).toThrow(RangeError);
+    expect(() => fareOn(UNDER_14, -1.5)).toThrow(RangeError);
+    expect(() => fareOn(UNDER_14, NaN)).toThrow(RangeError);
   });
 
   it("refuses a trip date that isn't YYYY-MM-DD", () => {
@@ -114,6 +163,162 @@ describe("fare", () => {
     type Result = NonNullable<ReturnType<typeof fare>>;
     expectTypeOf<Result["regular"]>().toEqualTypeOf<Centavos>();
     expectTypeOf<Result["discounted"]>().toEqualTypeOf<Centavos>();
+  });
+});
+
+// Every part-km row of the 26 traditional LTFRB Region VIII fare guides,
+// effective 3 October 2022, in centavos as printed. They are the evidence for
+// the rule. The 2022 rate is only here: the app has no trips under it.
+describe("the part-km rows of the 2022 fare guides", () => {
+  const [old] = periods;
+  if (!old) throw new Error("expected a period");
+  // Only part km are asked of it, so its table's rows are never read.
+  const rate2022 = {
+    ...old,
+    id: "trad-2022-10-03",
+    effective_from: "2022-10-03",
+    regular: { base: centavos(1200), per_km: centavos(180) },
+    discounted: { base: centavos(960), per_km: centavos(144) },
+  };
+  const at2022 = (distance: number) =>
+    fare([rate2022], km(distance), "traditional_puj", "2022-10-03");
+
+  it.each([
+    {
+      distance: 5.5,
+      regular: 1475,
+      discounted: 1175,
+      guide: "Robinsons Marasbaras to Robinsons Abucay",
+    },
+    {
+      distance: 5.5,
+      regular: 1475,
+      discounted: 1175,
+      guide: "Robinsons Abucay to Robinsons Marasbaras",
+    },
+    {
+      distance: 3.9,
+      regular: 1200,
+      discounted: 950,
+      guide: "New Bus Terminal to Tacloban",
+    },
+    {
+      distance: 8.6,
+      regular: 2025,
+      discounted: 1625,
+      guide: "Diit and PHHC to Tacloban",
+    },
+    {
+      distance: 11.9,
+      regular: 2625,
+      discounted: 2100,
+      guide: "San Juanico to Tacloban",
+    },
+    {
+      distance: 6.7,
+      regular: 1675,
+      discounted: 1350,
+      guide: "Tacloban to Caibaan",
+    },
+    {
+      distance: 4.3,
+      regular: 1250,
+      discounted: 1000,
+      guide: "Tacloban to Sagkahan",
+    },
+    {
+      distance: 4.3,
+      regular: 1250,
+      discounted: 1000,
+      guide: "Sagkahan to Tacloban",
+    },
+    {
+      distance: 6.7,
+      regular: 1675,
+      discounted: 1350,
+      guide: "Tacloban to Villa Dolina",
+    },
+    {
+      distance: 6.7,
+      regular: 1675,
+      discounted: 1350,
+      guide: "Villa Dolina to Tacloban",
+    },
+    {
+      distance: 15.5,
+      regular: 3275,
+      discounted: 2625,
+      guide: "Tacloban to Tagpuro",
+    },
+    {
+      distance: 17.4,
+      regular: 3600,
+      discounted: 2900,
+      guide: "Tagpuro to Tacloban",
+    },
+    {
+      distance: 15.6,
+      regular: 3300,
+      discounted: 2625,
+      guide: "New Kawayan to Tacloban",
+    },
+    {
+      distance: 9.6,
+      regular: 2200,
+      discounted: 1775,
+      guide: "Scandinavian to Tacloban",
+    },
+    {
+      distance: 8.8,
+      regular: 2075,
+      discounted: 1650,
+      guide: "Tacloban to the airport",
+    },
+    {
+      distance: 8.8,
+      regular: 2075,
+      discounted: 1650,
+      guide: "The airport to Tacloban",
+    },
+    {
+      distance: 10.7,
+      regular: 2400,
+      discounted: 1925,
+      guide: "Manlurip to Tacloban",
+    },
+    {
+      distance: 10.7,
+      regular: 2400,
+      discounted: 1925,
+      guide: "Manlurip to Tacloban, second plate",
+    },
+    {
+      distance: 7.8,
+      regular: 1875,
+      discounted: 1500,
+      guide: "Tacloban to San Jose",
+    },
+    {
+      distance: 7.8,
+      regular: 1875,
+      discounted: 1500,
+      guide: "San Jose to Tacloban",
+    },
+  ])(
+    "$guide, $distance km: both fares as printed",
+    ({ distance, regular, discounted }) => {
+      const result = at2022(distance);
+      expect(result?.regular).toBe(regular);
+      expect(result?.discounted).toBe(discounted);
+    },
+  );
+
+  // The Manlurip guide, on both of its plates, prints ₱20.75 discounted at
+  // 10.2 km, more than its own ₱19.25 at 10.7 km: a print error.
+  it("Tacloban to Manlurip, 10.2 km: the regular fare as printed, not the misprinted discounted one", () => {
+    const result = at2022(10.2);
+    expect(result?.regular).toBe(2325);
+    expect(result?.discounted).toBe(1850);
   });
 });
 

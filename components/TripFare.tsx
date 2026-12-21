@@ -1,18 +1,29 @@
+import { formatKm } from "@/lib/distance";
 import type { Fare } from "@/lib/fare";
 import { formatWholePeso, wholePeso } from "@/lib/money";
+import type { Km } from "@/lib/types";
 
 import { Money } from "./Money";
+
+type TripFareProps = {
+  fare: Fare;
+  /** The exact km the fare is charged on. */
+  rideKm: Km;
+  /** The km comes from a place's point on the route. */
+  estimated: boolean;
+};
 
 /**
  * A trip's Fare tab: both official fares as two ruled rows, who pays each
  * under its name and the fare at 30px on the right, the discounted one in
- * teal as on the trip options; then, when a fare has centavos, the whole
- * pesos to have ready.
+ * teal as on the trip options; then, for a part km, that the fares are
+ * calculated and not printed by the LTFRB; then, when a fare has centavos,
+ * the whole pesos to have ready.
  *
  * A list of terms for screen readers: "Regular, Everyone else, ₱16.00".
  * The fare guide is named in the sheet's small print and on the Info tab.
  */
-export function TripFare({ fare }: { fare: Fare }) {
+export function TripFare({ fare, rideKm, estimated }: TripFareProps) {
   const rows = [
     {
       name: "Regular",
@@ -45,6 +56,12 @@ export function TripFare({ fare }: { fare: Fare }) {
           </div>
         ))}
       </dl>
+      {fare.calculated && (
+        <p className="caption mt-3 text-muted">
+          Calculated for {estimated ? "about " : ""}
+          {formatKm(rideKm)} km. The LTFRB fare guide lists whole km only.
+        </p>
+      )}
       <PayBox fare={fare} />
     </>
   );

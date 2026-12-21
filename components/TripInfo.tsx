@@ -1,12 +1,14 @@
 import { formatDate } from "@/lib/dates";
+import { formatKm } from "@/lib/distance";
 import type { FarePeriod } from "@/lib/schema";
+import type { Km } from "@/lib/types";
 
 import { cx } from "./cx";
 import { RideStops } from "./RideStops";
 
 type TripInfoProps = {
-  /** The whole km the fare is charged on. */
-  rideKm: number;
+  /** The exact km the fare is charged on. */
+  rideKm: Km;
   /** The km comes from a place's point on the route. */
   estimated: boolean;
   /** The LTFRB fare guide the fare comes from, when there is a fare. */
@@ -32,8 +34,8 @@ export function TripInfo({ rideKm, estimated, period, stops }: TripInfoProps) {
     {
       term: "Distance",
       value: estimated
-        ? `About ${rideKm} km, estimated between landmarks`
-        : `${rideKm} km, Tacloban City fare-landmark matrix`,
+        ? `About ${formatKm(rideKm)} km, estimated between landmarks`
+        : `${formatKm(rideKm)} km, Tacloban City fare-landmark matrix`,
     },
     ...(period
       ? [

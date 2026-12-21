@@ -11,12 +11,28 @@ export type Pass = { from: RouteStop; to: RouteStop; rideKm: Km };
 /**
  * The forward arc from one chainage to another: km ridden in the direction
  * of travel, wrapping past the end of the circuit. Never abs(to − from).
+ *
+ * Counted in whole metres, as every chainage is, so a loop of 15.6 km leaves
+ * no stray digits: a whole km stays whole, for its row of the fare table.
  */
 export const forwardKm = (
   fromKm: number,
   toKm: number,
   circuitKm: number,
-): Km => km((((toKm - fromKm) % circuitKm) + circuitKm) % circuitKm);
+): Km => {
+  const circuit = Math.round(circuitKm * 1000);
+  const metres = Math.round((toKm - fromKm) * 1000) % circuit;
+  return km(((metres + circuit) % circuit) / 1000);
+};
+
+/**
+ * A ride's km as written on screen: "5" for a whole km, "8.8" for a part km,
+ * with one decimal as the fare guides print it. A place's measured km has
+ * more decimals than the measuring can support, so they never show. A ride
+ * under 50 m is "0.1", never "0.0".
+ */
+export const formatKm = (rideKm: number): string =>
+  Number.isInteger(rideKm) ? String(rideKm) : Math.max(0.1, rideKm).toFixed(1);
 
 /**
  * The pass a trip rides between two places: of every pair of stops for them

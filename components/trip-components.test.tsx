@@ -29,6 +29,13 @@ const fiveKm = fare(
   "2026-10-24",
 );
 if (!fiveKm) throw new Error("no fare");
+const partKm = fare(
+  routeRepository.farePeriods(),
+  km(8.8),
+  route.vehicle_class,
+  "2026-10-24",
+);
+if (!partKm) throw new Error("no fare");
 
 describe("RouteOptionCard", () => {
   const card = (
@@ -41,7 +48,12 @@ describe("RouteOptionCard", () => {
     } = {},
   ) =>
     renderToStaticMarkup(
-      <RouteOptionCard route={route} fare={fiveKm} rideKm={5} {...options} />,
+      <RouteOptionCard
+        route={route}
+        fare={fiveKm}
+        rideKm={km(5)}
+        {...options}
+      />,
     );
 
   it("names the destination, keeping the full LPTRP name for screen readers", () => {
@@ -68,6 +80,25 @@ describe("RouteOptionCard", () => {
 
   it("says “About” when the km comes from a place's point on the route", () => {
     expect(card({ about: true })).toContain(">About 5 km ride<");
+  });
+
+  it("shows a part km with one decimal, and that its fare is calculated", () => {
+    const html = renderToStaticMarkup(
+      <RouteOptionCard route={route} fare={partKm} rideKm={km(8.8)} />,
+    );
+    expect(html).toContain(">8.8 km ride<");
+    expect(html).toContain("₱23.50");
+    expect(html).toContain("₱19.00");
+    expect(html).toContain(">Calculated fare<");
+    expect(card()).not.toContain("Calculated");
+  });
+
+  it("shows a measured km with one decimal, still “About”", () => {
+    const html = renderToStaticMarkup(
+      <RouteOptionCard route={route} fare={partKm} rideKm={km(4.357)} about />,
+    );
+    expect(html).toContain(">About 4.4 km ride<");
+    expect(html).toContain(">Calculated fare<");
   });
 
   it("adds a walk line when walking is quicker", () => {
@@ -123,7 +154,7 @@ describe("RouteOptionCard as a radio", () => {
       <RouteOptionCard
         route={route}
         fare={fiveKm}
-        rideKm={5}
+        rideKm={km(5)}
         pick={{ name: "route", checked }}
       />,
     );
@@ -149,6 +180,21 @@ describe("RouteOptionCard as a radio", () => {
     expect(html).toContain('id="route-7-ride"');
     expect(html).toContain('id="route-7-fare"');
     expect(html).toContain('id="route-7-discounted"');
+  });
+
+  it("is described by the calculated label too, when there is one", () => {
+    const html = renderToStaticMarkup(
+      <RouteOptionCard
+        route={route}
+        fare={partKm}
+        rideKm={km(8.8)}
+        pick={{ name: "route", checked: true }}
+      />,
+    );
+    expect(radio(html)).toContain(
+      'aria-describedby="route-7-ride route-7-fare route-7-discounted route-7-calculated"',
+    );
+    expect(html).toContain('id="route-7-calculated"');
   });
 
   it("looks chosen only while it's checked", () => {

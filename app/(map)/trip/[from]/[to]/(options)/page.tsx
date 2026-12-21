@@ -41,7 +41,7 @@ export function generateStaticParams() {
 
 /**
  * Trip options (UC02 part 1), on the map: the routes that serve the trip,
- * each with its ride in whole matrix km and both fares; or, for a backward
+ * each with its ride in km and both fares; or, for a backward
  * trip on the one-way downtown loop, walk guidance and no fare.
  *
  * The sheet opens with how many routes serve the trip, the commuter's first

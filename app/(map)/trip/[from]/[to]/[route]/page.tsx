@@ -37,8 +37,8 @@ export function generateStaticParams() {
 
 /**
  * One route's details for a trip: the map on the ride, and a sheet with the
- * route's photo card and two tabs. Fare has both official fares and the
- * coins to have ready; Info has where the km comes from, the landmarks on
+ * route's photo card and two tabs. Fare has both fares and the coins to
+ * have ready; Info has where the km comes from, the landmarks on
  * the way and who pays the discount.
  *
  * The sheet opens tall, since the fares are what the commuter came for, and
@@ -110,7 +110,11 @@ export default async function TripDetailsPage({
                 id: "fare",
                 label: "Fare",
                 panel: price ? (
-                  <TripFare fare={price} />
+                  <TripFare
+                    fare={price}
+                    rideKm={ride.rideKm}
+                    estimated={ride.estimated}
+                  />
                 ) : (
                   <div className="pt-2">
                     <InfoNote>

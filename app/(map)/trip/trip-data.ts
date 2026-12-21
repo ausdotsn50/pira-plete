@@ -11,13 +11,11 @@ import type { TripHighlight } from "@/lib/map-style";
 import { lineStretch, stopsAlongLine } from "@/lib/route-line";
 import {
   BOARD_HERE_KM,
-  chargedKm,
   pointOnRoute,
   type PointOnRoute,
 } from "@/lib/route-point";
 import { isPlaceId, osmIdFor, searchLandmarks } from "@/lib/search";
 import { cheapestFirst } from "@/lib/trip-options";
-import { km } from "@/lib/types";
 
 // Local development and Vercel previews also show routes that aren't complete
 // yet, so screens can be built before every part of a route is in.
@@ -124,7 +122,7 @@ export async function tripOptions(from: string, to: string) {
     // Every stop the ride passes, from boarding to getting off.
     const passStops = stopsOnPass(stops, trip.pass, circuitKm);
     const estimated = points.length > 0;
-    const rideKm = km(chargedKm(trip.pass.rideKm));
+    const { rideKm } = trip.pass;
     // The point on the line stands in for a place too far off it to board at.
     const near = (id: string) =>
       onRoute.some((at) => at.placeId === id && at.offKm > BOARD_HERE_KM)
@@ -134,7 +132,7 @@ export async function tripOptions(from: string, to: string) {
       {
         route,
         trip,
-        /** The whole km the fare is charged on. */
+        /** The exact km the fare is charged on, never rounded (ADR 0023). */
         rideKm,
         /** Worked out from a place's point on the route, not the matrix alone. */
         estimated,
