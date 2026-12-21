@@ -123,7 +123,6 @@ Person:
 
 ## Not built yet
 
-Until these tickets are closed, the scripts do not do everything that this page says:
+Until this ticket is closed, the scripts do not do everything that this page says:
 
 - #55: the road without landmarks, in step 2
-- #56: the landmark list with "not found", in steps 3 and 4

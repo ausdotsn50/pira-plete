@@ -14,13 +14,22 @@
 // (fare-matrices/guides.json, ADR 0017); their pins come from
 // route-<n>-pins.geojson (placed or accepted by eye) and, for the rest,
 // route-<n>-pins.draft.geojson (placed by a script, ADR 0018), which keep
-// the route out of production until accepted. Route 9's line is route 7's
-// between its two passes of Robinsons. It rewrites these files whole.
+// the route out of production until accepted. The landmark lists,
+// route-<n>-landmarks.json, must give each accepted pin a source, and a
+// landmark that is "not found" there gets no pin and doesn't hold its route
+// back. No source goes into data/. Route 9's line is route 7's between its
+// two passes of Robinsons. It rewrites these files whole.
 // lib/dataset.ts checks the result on every build and test run.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { guidePlaceId, PLACE_IDS } from "./guide-places.mts";
+import {
+  landmarkResults,
+  listProblems,
+  pinProblems,
+  readLandmarkLists,
+} from "./landmark-list.mts";
 
 const LPTRP_FILE = "lptrp-2024-035-routes.json";
 const MATRIX_FILE = "matrix-084402-marasbaras.json";
@@ -453,6 +462,37 @@ if (route9) {
   }
 }
 
+// --- The landmark lists: what happened to each landmark (ADR 0018) ---
+
+const { lists: landmarkLists, problems: listFileProblems } =
+  readLandmarkLists(folder);
+const { results: landmarkResult, problems: disagreements } =
+  landmarkResults(landmarkLists);
+problems.push(...listFileProblems, ...disagreements);
+for (const [lptrpNo, routeStops] of [
+  [LPTRP_NO, stops] as const,
+  ...[...guideRoutes].map(([no, route]) => [no, route.stops] as const),
+]) {
+  // Each direction starts at one end of the route.
+  const endOf = (direction: Direction) =>
+    routeStops.find(
+      (stop) => stop.printed_direction === direction && stop.printed_km === 0,
+    )?.place_id ?? "";
+  problems.push(
+    ...listProblems(
+      {
+        lptrp_no: lptrpNo,
+        terminal: endOf("inbound"),
+        downtownEnd: endOf("outbound"),
+        landmarks: routeStops.map((stop) => stop.place_id),
+      },
+      landmarkLists,
+    ),
+  );
+}
+const isNotFound = (id: string) =>
+  landmarkResult.get(id)?.state === "not found";
+
 // Pins for the guide routes' places: accepted ones first, then drafts.
 const guideCoords = new Map<
   string,
@@ -478,6 +518,8 @@ for (const lptrpNo of [...guideRoutes.keys(), 11]) {
         problems.push(
           `${file} pin ${i}: "${id}" has no longitude and latitude`,
         );
+      } else if (source === "draft" && isNotFound(id)) {
+        // A draft from before the landmark was looked for.
       } else if (!coords.has(id) && !guideCoords.has(id)) {
         // A pin placed or accepted by eye is never replaced by a draft.
         guideCoords.set(id, { lat, lng, source });
@@ -485,6 +527,18 @@ for (const lptrpNo of [...guideRoutes.keys(), 11]) {
     });
   }
 }
+
+problems.push(
+  ...pinProblems(
+    new Map(
+      [...names.keys(), ...guideNames.keys()].map((id) => [
+        id,
+        (coords.get(id) ?? guideCoords.get(id))?.source,
+      ]),
+    ),
+    landmarkResult,
+  ),
+);
 
 if (problems.length > 0) {
   console.error(
@@ -671,11 +725,19 @@ write("route-stops.json", [
 ]);
 writeFileSync(lineFile(SHARED_NO), `${JSON.stringify(sharedLine)}\n`);
 
+// The landmarks without a pin: looked for and not found, or not done yet.
+const withoutPin = (ids: string[]) =>
+  [
+    ["not found", ids.filter(isNotFound)] as const,
+    ["not pinned yet", ids.filter((id) => !isNotFound(id))] as const,
+  ]
+    .filter(([, some]) => some.length > 0)
+    .map(([word, some]) => `, ${word}: ${some.join(", ")}`)
+    .join("");
+
 const unpinned = [...names.keys()].filter((id) => !coords.has(id));
 console.log(
-  `Wrote ${routes.length} routes from the LPTRP. Route ${LPTRP_NO}: ${stops.length} stops, ${names.size} places, ${coords.size} pinned` +
-    (unpinned.length > 0 ? ` (not pinned yet: ${unpinned.join(", ")})` : "") +
-    `. Route ${SHARED_NO}'s line from route ${LPTRP_NO}'s: ${round(toKm - fromKm, 2)} km.`,
+  `Wrote ${routes.length} routes from the LPTRP. Route ${LPTRP_NO}: ${stops.length} stops, ${names.size} places, ${coords.size} pinned${withoutPin(unpinned)}. Route ${SHARED_NO}'s line from route ${LPTRP_NO}'s: ${round(toKm - fromKm, 2)} km.`,
 );
 for (const [
   lptrpNo,
@@ -689,7 +751,6 @@ for (const [
     (id) => !places.find((place) => place.id === id)?.coords,
   );
   console.log(
-    `Route ${lptrpNo} from guide ${guide.file} p. ${guide.page} (plate ${guide.plate}): ${guideStops.length} stops, a ${guideCircuitKm} km circuit, ${drafted.length} draft pins` +
-      (unpinned.length > 0 ? `, not pinned: ${unpinned.join(", ")}` : ""),
+    `Route ${lptrpNo} from guide ${guide.file} p. ${guide.page} (plate ${guide.plate}): ${guideStops.length} stops, a ${guideCircuitKm} km circuit, ${drafted.length} draft pins${withoutPin(unpinned)}`,
   );
 }

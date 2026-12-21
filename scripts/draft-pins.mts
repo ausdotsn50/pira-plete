@@ -16,6 +16,9 @@
 //    and after it, along that path.
 // 4. If an OpenStreetMap place with the same name is within 500 m, the pin
 //    moves to it.
+// 5. A landmark that is "not found" in a landmark list gets no draft. Each
+//    drafted landmark without an entry is added to <sources>/route-<n>-
+//    landmarks.json as a draft. Entries that are there never change.
 //
 // Writes <sources>/route-<n>-pins.draft.geojson (read by
 // scripts/build-routes.mts as draft pins), and <drafts>/route-<n>-review
@@ -26,6 +29,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { guidePlaceId } from "./guide-places.mts";
+import {
+  landmarkListFile,
+  landmarkResults,
+  listProblems,
+  readLandmarkLists,
+  withDrafts,
+} from "./landmark-list.mts";
 
 type Position = [number, number];
 type Row = { km: number; landmark: string };
@@ -123,6 +133,26 @@ const stops = [
   id: guidePlaceId(stop.landmark.normalize("NFC")),
 }));
 
+// What happened to each landmark (ADR 0018).
+const { lists, problems } = readLandmarkLists(SOURCES);
+const { results, problems: disagreements } = landmarkResults(lists);
+problems.push(
+  ...disagreements,
+  ...listProblems(
+    {
+      lptrp_no: lptrpNo,
+      terminal: stops[0]!.id,
+      downtownEnd: guidePlaceId(outbound.rows[0]!.landmark.normalize("NFC")),
+      landmarks: stops.map((stop) => stop.id),
+    },
+    lists,
+  ),
+);
+if (problems.length > 0) {
+  throw new Error(`Nothing written:\n- ${problems.join("\n- ")}`);
+}
+const isNotFound = (id: string) => results.get(id)?.state === "not found";
+
 // Pins that exist: route 7's places, and every accepted pins file.
 const known = new Map<string, { position: Position; how: string }>();
 for (const place of JSON.parse(readFileSync("data/places.json", "utf8")) as {
@@ -153,7 +183,7 @@ if (!known.has(stops[0]!.id))
 const hinted = new Set<string>();
 for (const stop of stops) {
   const hint = config.hints?.[stop.landmark];
-  if (hint && !known.has(stop.id)) {
+  if (hint && !known.has(stop.id) && !isNotFound(stop.id)) {
     known.set(stop.id, { position: hint.position, how: hint.note });
     hinted.add(stop.id);
   }
@@ -347,7 +377,7 @@ if (existsSync(lptrpDraft)) {
   path = pathOf(await osrmPath(pinnedPoints()));
   const anchorAt = anchorsOn(path, known);
   for (const stop of stops) {
-    if (known.has(stop.id)) continue;
+    if (known.has(stop.id) || isNotFound(stop.id)) continue;
     const match = nameMatch(
       stop.landmark,
       interpolate(path, anchorAt, stop.chainage).at,
@@ -382,6 +412,7 @@ const seen = new Set<string>();
 for (const stop of stops) {
   if (seen.has(stop.id)) continue;
   seen.add(stop.id);
+  if (isNotFound(stop.id)) continue;
   const pin = known.get(stop.id);
   if (pin) {
     drafts.push({
@@ -427,6 +458,22 @@ writeFileSync(
     2,
   )}\n`,
 );
+
+const list = lists.find((candidate) => candidate.lptrp_no === lptrpNo) ?? {
+  lptrp_no: lptrpNo,
+  landmarks: [],
+};
+const updatedList = withDrafts(
+  list,
+  drafts.filter((d) => !d.accepted),
+);
+const added = updatedList.landmarks.length - list.landmarks.length;
+if (added > 0) {
+  writeFileSync(
+    join(SOURCES, landmarkListFile(lptrpNo)),
+    `${JSON.stringify(updatedList, null, 2)}\n`,
+  );
+}
 
 const review = {
   type: "FeatureCollection",
@@ -474,5 +521,14 @@ console.log(
 for (const d of drafts)
   console.log(
     `  ${String(d.chainage).padStart(5)}  ${d.accepted ? "pinned " : "DRAFT  "} ${d.name.padEnd(42)} ${d.how}`,
+  );
+for (const stop of stops)
+  if (isNotFound(stop.id))
+    console.log(
+      `  ${String(stop.chainage).padStart(5)}  no pin  ${stop.landmark.padEnd(42)} not found`,
+    );
+if (added > 0)
+  console.log(
+    `\nAdded ${added} drafts to ${join(SOURCES, landmarkListFile(lptrpNo))}`,
   );
 console.log(`\nWrote ${draftFile} and ${reviewFile}`);

@@ -8,9 +8,9 @@ The source files are local only. Most scripts take their folder as an argument, 
 
 `docs/route-data-sop.md` has the steps for a route: their order, who does each one, the limits and the checklist. This section has only the commands.
 
-- `pnpm data:draft-pins <n> <sources> <drafts>` drafts a pin for each fare-guide landmark that has no pin yet (ADR 0018). The route must be in the script's `ROUTE_GUIDES` table. If `<drafts>/route-<n>-lptrp.geojson` exists, the pins go on that line. If it does not exist, the script makes its own road, which can be wrong. Open the link in `<drafts>/route-<n>-review-url.txt` to see the drafts.
-- Accepted pins go in `<sources>/route-<n>-pins.geojson`. Keep the `id` of each pin. An accepted pin always wins over a draft.
-- `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table. Run it again after the pins change.
+- `pnpm data:draft-pins <n> <sources> <drafts>` drafts a pin for each fare-guide landmark that has no pin yet (ADR 0018). The route must be in the script's `ROUTE_GUIDES` table. If `<drafts>/route-<n>-lptrp.geojson` exists, the pins go on that line. If it does not exist, the script makes its own road, which can be wrong. Open the link in `<drafts>/route-<n>-review-url.txt` to see the drafts. It also adds each draft to the landmark list of the route. See "The landmark list" below.
+- Accepted pins go in `<sources>/route-<n>-pins.geojson`. Keep the `id` of each pin. An accepted pin always wins over a draft. Each one also needs its source in the landmark list.
+- `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table. Run it again after the pins or a landmark list change.
 - `pnpm data:trace <n> <traces> --refresh` traces the final line through the pins into `data/lines/<n>.geojson`. The route needs its street names in the script's `STREETS` table. After a person checks the line by eye, trace again with `--checked-by-eye`.
 - `pnpm data:places <sources>` updates which routes pass near each place on the map. Run it after the line changes.
 - `pnpm data:status` lists what each route still needs. When a route's status changes, update its row in `lib/route-status.test.ts`.
@@ -38,6 +38,41 @@ The limits that `pnpm data:status` checks (ADR 0021 and ADR 0022):
 - If the two lengths differ by 2 km or less, the route continues with a flag. `pnpm data:routes` writes the flag. If they differ by more, the route stays out of production.
 - T11 measures each stretch on its own, so a small difference does not add up along the route. The last stretch goes from the last landmark back to the first one, where the loop closes.
 - For each limit that a route is over, `pnpm data:status` prints the difference and how many km are over the limit.
+
+## The landmark list
+
+`<sources>/route-<n>-landmarks.json` says what happened to each landmark of route `<n>` (steps 3 and 4 of the SOP). It is a local file, and nothing in it goes into `data/` or the app.
+
+```json
+{
+  "lptrp_no": 10,
+  "landmarks": [
+    { "id": "old-terminal", "name": "Old Terminal", "state": "draft" },
+    {
+      "id": "police-station",
+      "name": "Police Station",
+      "state": "accepted",
+      "sources": [
+        { "kind": "OpenStreetMap", "note": "way/123, 20 m from the pin" }
+      ]
+    },
+    {
+      "id": "tea-cup-cafe",
+      "name": "Tea Cup Café",
+      "state": "not found",
+      "date": "2026-12-21",
+      "searched": ["OpenStreetMap", "Mapillary"]
+    }
+  ]
+}
+```
+
+- The `kind` of a source is `OpenStreetMap`, `street photo`, `local page`, `visit`, `local knowledge` or `Google Maps`. The last one is never enough alone, and a note with a Google link counts as Google Maps too. Each kind needs a `note`, except `visit` and `local knowledge`.
+- Only the person writes `visit` or `local knowledge`. If you do not know the source of an accepted pin, leave `sources` empty (`[]`) and ask.
+- `pnpm data:draft-pins` adds a `draft` entry for each landmark that it drafts. It never changes an entry that is there, and it drafts no pin for a `not found` landmark.
+- `pnpm data:routes` writes nothing when an accepted pin has no source, or when the lists and the pins disagree. It ignores an old draft pin of a `not found` landmark.
+- A landmark that several routes share has one result. An entry in the list of one route counts for all of them, and two lists cannot disagree.
+- The terminal and the downtown end cannot be `not found`.
 
 ## The fare check
 

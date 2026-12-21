@@ -1,0 +1,327 @@
+// Runs the pin script and the route builder as a person does, on a copy of
+// data/ and sources with the printed rows of the guides, so it also passes
+// where the real sources aren't there. Neither one uses the network here: the
+// pin script puts the pins on a line that is given.
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { routeRepository } from "../lib/data";
+import type { Place, Route } from "../lib/schema";
+import { guide10, guide8, guide9, matrix7 } from "./fare-guides.fixture";
+import type { LandmarkList } from "./landmark-list.mts";
+
+let folder: string;
+const at = (...parts: string[]) => path.join(folder, ...parts);
+const read = <T>(...parts: string[]): T =>
+  JSON.parse(readFileSync(at(...parts), "utf8")) as T;
+const write = (value: unknown, ...parts: string[]) =>
+  writeFileSync(at(...parts), `${JSON.stringify(value, null, 2)}\n`);
+
+type Pins = {
+  features: {
+    properties: { id: string };
+    geometry: { coordinates: number[] };
+  }[];
+};
+const pinFile = (places: readonly Place[]) => ({
+  type: "FeatureCollection",
+  features: places.map(({ id, coords }) => ({
+    type: "Feature",
+    properties: { id },
+    geometry: { type: "Point", coordinates: [coords!.lng, coords!.lat] },
+  })),
+});
+
+const routes = routeRepository.listRoutes({ includeIncomplete: true });
+const places = routeRepository.places();
+/** The places of a route whose pin comes from there: "manual" or "draft". */
+const pinned = (lptrpNo: number, source: string) => {
+  const route = routes.find(({ lptrp_no }) => lptrp_no === lptrpNo)!;
+  const ids = routeRepository.routeStops(route).map(({ place_id }) => place_id);
+  return places.filter(
+    ({ id, coords }) => ids.includes(id) && coords?.source === source,
+  );
+};
+
+const TRANSCRIBED = "LPTRP transcription: ";
+/** A route as the route plan file has it, from the one in data/. */
+const planned = (route: Route) => ({
+  lptrp_no: route.lptrp_no,
+  id: `r${String(route.lptrp_no).padStart(2, "0")}-${route.slug}`,
+  name: route.name,
+  mode: route.lptrp_mode,
+  authorized_units: route.authorized_units,
+  official_length_km: route.official_length_km,
+  sequence: route.street_sequence.map((name) => ({ name })),
+  flags: route.flags
+    .filter((flag) => flag.startsWith(TRANSCRIBED))
+    .map((flag) => flag.slice(TRANSCRIBED.length)),
+});
+
+/** Route 7's pins, each with a source made up for the test. */
+const acceptedOn7 = (): LandmarkList => ({
+  lptrp_no: 7,
+  landmarks: pinned(7, "manual").map(({ id, name }) => ({
+    id,
+    name,
+    state: "accepted",
+    sources: [{ kind: "visit" }],
+  })),
+});
+const TEA_CUP_NOT_FOUND: LandmarkList = {
+  lptrp_no: 10,
+  landmarks: [
+    {
+      id: "tea-cup-cafe",
+      name: "Tea Cup Café",
+      state: "not found",
+      date: "2026-12-21",
+      searched: ["OpenStreetMap", "Mapillary"],
+    },
+  ],
+};
+
+beforeEach(() => {
+  folder = mkdtempSync(path.join(tmpdir(), "landmarks-"));
+  cpSync("data", at("data"), { recursive: true });
+  mkdirSync(at("sources", "fare-matrices"), { recursive: true });
+  mkdirSync(at("drafts"));
+  write(
+    { routes: routes.map(planned) },
+    "sources",
+    "lptrp-2024-035-routes.json",
+  );
+  write(matrix7, "sources", "matrix-084402-marasbaras.json");
+  write(
+    {
+      guides: [
+        { ...guide8, file: "traditional", page: 3 },
+        { ...guide9, file: "traditional", page: 26 },
+        { ...guide10, file: "traditional", page: 22 },
+      ].map((guide) => ({
+        ...guide,
+        case_no: routes.find(({ lptrp_no }) => lptrp_no === guide.lptrp_no)!
+          .franchise_cases[0],
+      })),
+    },
+    "sources",
+    "fare-matrices",
+    "guides.json",
+  );
+  write(pinFile(pinned(7, "manual")), "sources", "route-7-pins.geojson");
+  for (const lptrpNo of [8, 10]) {
+    write(
+      pinFile(pinned(lptrpNo, "draft")),
+      "sources",
+      `route-${lptrpNo}-pins.draft.geojson`,
+    );
+  }
+  write(acceptedOn7(), "sources", "route-7-landmarks.json");
+  // The line that the pin script puts the drafts on.
+  write(
+    {
+      type: "FeatureCollection",
+      features: [read("data", "lines", "10.geojson")],
+    },
+    "drafts",
+    "route-10-lptrp.geojson",
+  );
+});
+afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+/** Runs in the copy: both scripts use the data/ of the working folder. */
+const run = (script: string, ...args: string[]) =>
+  spawnSync(process.execPath, [path.resolve("scripts", script), ...args], {
+    cwd: folder,
+    encoding: "utf8",
+  });
+const build = () => run("build-routes.mts", "sources");
+const draftPins = () => run("draft-pins.mts", "10", "sources", "drafts");
+
+const DATA_FILES = [
+  "routes.json",
+  "places.json",
+  "route-stops.json",
+  "lines/9.geojson",
+];
+const dataFiles = (root: string) =>
+  DATA_FILES.map((file) => readFileSync(path.join(root, "data", file), "utf8"));
+
+describe("pnpm data:routes", () => {
+  it("writes the same data/ as before when every accepted pin has a source", () => {
+    const { status, stderr } = build();
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    expect(dataFiles(folder)).toEqual(dataFiles("."));
+  });
+
+  it("stops, and writes nothing, on a pin without a source or with only Google Maps", () => {
+    const list = acceptedOn7();
+    list.landmarks = list.landmarks.map((entry) => {
+      if (entry.state !== "accepted") return entry;
+      if (entry.id === "mikyu-mart") return { ...entry, sources: [] };
+      if (entry.id === "savemore")
+        return {
+          ...entry,
+          sources: [{ kind: "Google Maps", note: "search result" }],
+        };
+      return entry;
+    });
+    write(list, "sources", "route-7-landmarks.json");
+    writeFileSync(at("data", "places.json"), "untouched");
+
+    const { status, stderr } = build();
+    expect(status).toBe(1);
+    expect(stderr).toContain("Nothing written. 2 problem(s)");
+    expect(stderr).toContain(
+      '"mikyu-mart" has an accepted pin without a source',
+    );
+    expect(stderr).toContain(
+      '"savemore" has an accepted pin whose only source is Google Maps',
+    );
+    expect(readFileSync(at("data", "places.json"), "utf8")).toBe("untouched");
+  });
+
+  it("leaves out the old draft pin of a not found landmark, and keeps its name and km", () => {
+    write(TEA_CUP_NOT_FOUND, "sources", "route-10-landmarks.json");
+    const { status, stdout } = build();
+    expect(status).toBe(0);
+    expect(stdout).toContain("not found: tea-cup-cafe");
+    expect(
+      read<Place[]>("data", "places.json").find(
+        ({ id }) => id === "tea-cup-cafe",
+      ),
+    ).toEqual({ id: "tea-cup-cafe", name: "Tea Cup Café", names_seen: [] });
+    expect(readFileSync(at("data", "route-stops.json"), "utf8")).toBe(
+      readFileSync("data/route-stops.json", "utf8"),
+    );
+  });
+
+  it("writes no source note into data/", () => {
+    const list = acceptedOn7();
+    list.landmarks = list.landmarks.map((entry) =>
+      entry.state === "accepted"
+        ? { ...entry, sources: [{ kind: "local page", note: "a secret note" }] }
+        : entry,
+    );
+    write(list, "sources", "route-7-landmarks.json");
+    expect(build().status).toBe(0);
+    expect(dataFiles(folder)).toEqual(dataFiles("."));
+  });
+
+  it("stops when a terminal is not found", () => {
+    write(
+      {
+        lptrp_no: 10,
+        landmarks: [
+          {
+            ...TEA_CUP_NOT_FOUND.landmarks[0],
+            id: "dzr-airport",
+            name: "DZR Airport",
+          },
+        ],
+      },
+      "sources",
+      "route-10-landmarks.json",
+    );
+    const { status, stderr } = build();
+    expect(status).toBe(1);
+    expect(stderr).toContain(
+      'route 10: the terminal "dzr-airport" can\'t be not found',
+    );
+  });
+});
+
+describe("pnpm data:draft-pins", () => {
+  const drafted = () =>
+    read<Pins>("sources", "route-10-pins.draft.geojson").features.map(
+      ({ properties }) => properties.id,
+    );
+  const list = () => read<LandmarkList>("sources", "route-10-landmarks.json");
+
+  it("drafts Tea Cup Café, and adds each draft to the landmark list", () => {
+    const { status, stderr } = draftPins();
+    expect(stderr).not.toContain("Error");
+    expect(status).toBe(0);
+    expect(drafted()).toContain("tea-cup-cafe");
+    expect(list().lptrp_no).toBe(10);
+    expect(list().landmarks.map(({ id }) => id)).toEqual(drafted());
+    expect(new Set(list().landmarks.map(({ state }) => state))).toEqual(
+      new Set(["draft"]),
+    );
+  });
+
+  it("brings back no draft for a not found landmark, twice in a row", () => {
+    write(TEA_CUP_NOT_FOUND, "sources", "route-10-landmarks.json");
+    expect(
+      read<Pins>("sources", "route-10-pins.draft.geojson").features.some(
+        ({ properties }) => properties.id === "tea-cup-cafe",
+      ),
+    ).toBe(true);
+
+    for (const time of [1, 2]) {
+      expect([time, draftPins().status]).toEqual([time, 0]);
+      expect(drafted()).toHaveLength(12);
+      expect(drafted()).not.toContain("tea-cup-cafe");
+      expect(list().landmarks[0]).toEqual(TEA_CUP_NOT_FOUND.landmarks[0]);
+      expect(list().landmarks).toHaveLength(13);
+    }
+  });
+
+  it("drafts no pin from an OpenStreetMap hint for a not found landmark", () => {
+    const shell = {
+      ...TEA_CUP_NOT_FOUND.landmarks[0]!,
+      id: "shell-gas-station-burayan",
+      name: "Shell Gas Station (Burayan)",
+    };
+    write(
+      { lptrp_no: 10, landmarks: [shell] },
+      "sources",
+      "route-10-landmarks.json",
+    );
+    expect(draftPins().status).toBe(0);
+    expect(drafted()).not.toContain("shell-gas-station-burayan");
+  });
+
+  it("doesn't rewrite the list when it has nothing to add", () => {
+    expect(draftPins().status).toBe(0);
+    const compact = JSON.stringify(list());
+    writeFileSync(at("sources", "route-10-landmarks.json"), compact);
+    expect(draftPins().status).toBe(0);
+    expect(readFileSync(at("sources", "route-10-landmarks.json"), "utf8")).toBe(
+      compact,
+    );
+  });
+
+  it("stops before it writes anything when the terminal is not found", () => {
+    write(
+      {
+        lptrp_no: 10,
+        landmarks: [
+          {
+            ...TEA_CUP_NOT_FOUND.landmarks[0],
+            id: "dzr-airport",
+            name: "DZR Airport",
+          },
+        ],
+      },
+      "sources",
+      "route-10-landmarks.json",
+    );
+    const { status, stderr } = draftPins();
+    expect(status).toBe(1);
+    expect(stderr).toContain("Park the route.");
+    expect(existsSync(at("drafts", "route-10-review.geojson"))).toBe(false);
+  });
+});
