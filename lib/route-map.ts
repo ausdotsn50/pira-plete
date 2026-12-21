@@ -42,7 +42,7 @@ export function routeHref(route: Pick<Route, "lptrp_no" | "slug">): string {
 /**
  * The lines and stops of the given routes. A route without a traced line is
  * left out; a place on several routes, or twice on one loop, is one stop,
- * and a place without a pin (Mikyu Mart) isn't drawn.
+ * and a place without a pin isn't drawn.
  */
 export function routeMapData(
   repository: RouteRepository,

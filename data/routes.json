@@ -219,6 +219,7 @@
     "lptrp_no": 8,
     "name": "Tacloban City – New Bus Terminal",
     "slug": "new-bus-terminal",
+    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 1",
     "authorized_units": 58,
     "official_length_km": 5.82,
@@ -234,8 +235,13 @@
       "Sergio Osmeña Avenue",
       "New Bus Terminal"
     ],
-    "franchise_cases": [],
-    "flags": []
+    "circuit_km": 5.9,
+    "franchise_cases": [
+      "VIII-2014-3912"
+    ],
+    "flags": [
+      "The LTFRB fare guide (plate HVU899) gives a 5.9 km circuit; the LPTRP gives 5.82 km."
+    ]
   },
   {
     "lptrp_no": 9,
@@ -257,15 +263,19 @@
       "Robinsons South"
     ],
     "circuit_km": 10,
-    "franchise_cases": [],
+    "franchise_cases": [
+      "VIII-2020-0298-A"
+    ],
     "flags": [
-      "LPTRP transcription: Source prints 'Rizal Avenue Avenida Veteranos' with no separator; split into two streets."
+      "LPTRP transcription: Source prints 'Rizal Avenue Avenida Veteranos' with no separator; split into two streets.",
+      "The LTFRB fare guide (plate HVN980) gives a 10 km circuit; the LPTRP gives 9.96 km."
     ]
   },
   {
     "lptrp_no": 10,
     "name": "Tacloban City – San Jose-DZR Airport",
     "slug": "san-jose-dzr-airport",
+    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 2",
     "authorized_units": 55,
     "official_length_km": 17.45,
@@ -280,8 +290,13 @@
       "Picas-San Jose-DZR Airport Road",
       "DZR Airport"
     ],
-    "franchise_cases": [],
-    "flags": []
+    "circuit_km": 17.6,
+    "franchise_cases": [
+      "VIII-2015-0174"
+    ],
+    "flags": [
+      "The LTFRB fare guide (plate HVP458) gives a 17.6 km circuit; the LPTRP gives 17.45 km."
+    ]
   },
   {
     "lptrp_no": 11,

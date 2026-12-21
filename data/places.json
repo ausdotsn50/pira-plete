@@ -13,7 +13,12 @@
   {
     "id": "mikyu-mart",
     "name": "Mikyu Mart",
-    "names_seen": []
+    "names_seen": [],
+    "coords": {
+      "lat": 11.199188,
+      "lng": 125.006547,
+      "source": "manual"
+    }
   },
   {
     "id": "robinsons-south",
@@ -90,6 +95,176 @@
       "lat": 11.24072,
       "lng": 125.001902,
       "source": "manual"
+    }
+  },
+  {
+    "id": "new-bus-terminal",
+    "name": "New Bus Terminal",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.23905,
+      "lng": 124.98785,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "quezon-blvd",
+    "name": "Quezon Blvd",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.245584,
+      "lng": 124.993248,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "st-pauls-hospital",
+    "name": "St. Paul's Hospital",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.24212,
+      "lng": 125.000058,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "plaza-rizal",
+    "name": "Plaza Rizal",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.241506,
+      "lng": 125.006324,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "dzr-airport",
+    "name": "DZR Airport",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.22695,
+      "lng": 125.0253,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "fishermans-village",
+    "name": "Fisherman's Village",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.217414,
+      "lng": 125.021909,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "pacific-point-resort",
+    "name": "Pacific Point Resort",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.207521,
+      "lng": 125.027646,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "cogon-rd-junction",
+    "name": "Cogon Rd Junction",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.205676,
+      "lng": 125.021318,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "villa-corazon-burayan",
+    "name": "Villa Corazon (Burayan)",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.210444,
+      "lng": 125.013479,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "jvo-dynamic-security-training-academy",
+    "name": "JVO Dynamic Security Training Academy",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.216646,
+      "lng": 125.007092,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "landbank-real",
+    "name": "Landbank Real",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.224709,
+      "lng": 125.002422,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "lukban-st-junction-petron-gas-station",
+    "name": "Lukban St Junction/Petron Gas Station",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.233778,
+      "lng": 125.002336,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "real-st-justice-romualdez-st-junction",
+    "name": "Real St. - Justice Romualdez St Junction",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.241855,
+      "lng": 125.006651,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "shell-gas-station-burayan",
+    "name": "Shell Gas Station (Burayan)",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.21075,
+      "lng": 125.01329,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "police-station",
+    "name": "Police Station",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.205551,
+      "lng": 125.020536,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "tea-cup-cafe",
+    "name": "Tea Cup Café",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.213326,
+      "lng": 125.024647,
+      "source": "draft"
+    }
+  },
+  {
+    "id": "old-terminal",
+    "name": "Old Terminal",
+    "names_seen": [],
+    "coords": {
+      "lat": 11.22422,
+      "lng": 125.02255,
+      "source": "draft"
     }
   }
 ]

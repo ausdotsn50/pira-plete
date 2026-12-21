@@ -109,10 +109,11 @@ describe("a route plan route with photos (San Jose-DZR Airport)", async () => {
     );
   });
 
-  it("still shows no fare and no landmarks, only its streets", () => {
+  // Its landmarks come from its LTFRB fare guide (ADR 0017). Its pins are
+  // drafts until they are accepted by eye, so it shows no fare yet.
+  it("shows its fare guide's landmarks, but no fare while its pins are drafts", () => {
     expect(html).not.toContain("₱");
-    expect(html).not.toContain("Approved landmarks in order");
-    expect(html).toContain("Streets in order");
+    expect(html).toContain("Approved landmarks in order");
   });
 });
 

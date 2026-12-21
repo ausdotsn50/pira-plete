@@ -78,7 +78,7 @@ describe("stopsOnPass", () => {
     ]);
   });
 
-  it("wraps past km 0 on the way back, keeping the unpinned Mikyu Mart", () => {
+  it("wraps past km 0 on the way back, keeping Mikyu Mart between", () => {
     expect(names("robinsons-south", "nia")).toEqual([
       "robinsons-south",
       "mikyu-mart",
@@ -138,10 +138,20 @@ describe("tripBetween on route 7", () => {
     );
   });
 
-  it("skips the rule when an end has no pin (Mikyu Mart)", () => {
-    const found = trip("mikyu-mart", "robinsons-south");
+  it("skips the rule when an end has no pin", () => {
+    // A wrong-way trip with both pins (above); without one it can't be judged.
+    const unpinned = places.map((place) =>
+      place.id === "sto-nino-church" ? { ...place, coords: undefined } : place,
+    );
+    const found = tripBetween(
+      stops,
+      circuitKm,
+      unpinned,
+      "corner-sto-nino-st",
+      "sto-nino-church",
+    );
     expect(found?.kind).toBe("ride");
-    expect(found?.pass.rideKm).toBe(1);
+    expect(found?.pass.rideKm).toBe(12);
     expect(found).not.toHaveProperty("walkMinutes");
   });
 

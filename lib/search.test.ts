@@ -59,7 +59,9 @@ describe("searchLandmarks", () => {
 
   it("carries a pin where the place has one", () => {
     expect(niaPin).toEqual({ lat: 11.190731, lng: 125.003436 });
-    expect(landmarks.find((l) => l.id === "mikyu-mart")?.pin).toBeUndefined();
+    // The fixture's NIA has no pin.
+    const unpinned = searchLandmarks(fixture, fixtureRoutes);
+    expect(unpinned.find((l) => l.id === "nia")?.pin).toBeUndefined();
   });
 
   it("carries the route it's on, for the result's second line", () => {

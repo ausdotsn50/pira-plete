@@ -137,10 +137,9 @@ describe("T6: route 7 against the LPTRP (MC 2024-035)", () => {
 });
 
 describe("route 7's pins", () => {
-  it("has 8 of its 9 places pinned by hand, with Mikyu Mart not pinned yet", () => {
+  it("has all 9 of its places pinned by hand", () => {
     expect(routePlaces).toHaveLength(9);
-    expect(pinned).toHaveLength(8);
-    expect(placesById.get("mikyu-mart")?.coords).toBeUndefined();
+    expect(pinned).toHaveLength(9);
     for (const place of pinned)
       expect(place.coords.source, place.id).toBe("manual");
   });
@@ -255,9 +254,27 @@ describe("route 7's ride stretches, for the map", () => {
   });
 
   it("places a stop without a pin by its chainage", () => {
-    // Mikyu Mart has no pin; the ride to Savemore still ends at Savemore.
-    const points = stretch("mikyu-mart", "savemore");
+    // Mikyu Mart without its pin: km 1 on the matrix, so about 1 km from NIA.
+    const unpinned = routeRepository
+      .places()
+      .map((place) =>
+        place.id === "mikyu-mart" ? { ...place, coords: undefined } : place,
+      );
+    const pass = shortestForwardPass(
+      stops,
+      circuitKm,
+      "mikyu-mart",
+      "savemore",
+    );
+    if (!pass) throw new Error("route 7 doesn't ride mikyu-mart to savemore");
+    const points = lineStretch(
+      line,
+      stopsAlongLine(line, stops, unpinned),
+      pass,
+      circuitKm,
+    );
     expect(points.length).toBeGreaterThan(2);
+    expect(distanceKm(at(points[0]!), pin("mikyu-mart"))).toBeLessThan(0.2);
     expect(distanceKm(at(points.at(-1)!), pin("savemore"))).toBeLessThan(0.05);
   });
 });
