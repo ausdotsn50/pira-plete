@@ -10,53 +10,16 @@
 // in <sources>/route-<n>-via.json that keep the router on the LPTRP streets.
 // A person checks the line by eye in geojson.io; --checked-by-eye records that.
 //
-// Each route needs its own street names (STREETS) below. A downtown loop
-// (LOOPS) is saved as a segment by the route that traced it first (route 7's
-// south loop); other routes on the same loop don't overwrite it.
+// Each route needs its own street names (STREETS in route-streets.mts). A
+// downtown loop (LOOPS) is saved as a segment by the route that traced it
+// first (route 7's south loop); other routes on the same loop don't overwrite
+// it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const OSRM = "https://router.project-osrm.org/route/v1/driving";
+import { lptrpNameOf, STREETS } from "./route-streets.mts";
 
-// OpenStreetMap's names for each LPTRP street, as normalized by normalize().
-// The LPTRP's own name always matches; other names only once checked by eye.
-const STREETS: Record<number, Record<string, string[]>> = {
-  7: {
-    // OpenStreetMap names the whole road from Marasbaras to Real Street
-    // "Tacloban-Baybay South Road"; the LPTRP calls this stretch Tabuan
-    // National Highway. Same road, checked by eye.
-    "Tabuan National Highway": ["Tacloban-Baybay South Road"],
-    "Real Street": [],
-    "Justice Romualdez Street": [],
-    "Rizal Avenue": [],
-    "Avenida Veteranos": [],
-  },
-  8: {
-    "Sergio Osmeña Avenue": ["President Sergio Osmeña Avenue"],
-    // No road is named Sabang Road on OpenStreetMap; Mendiola Boulevard joins
-    // Osmeña Avenue, Veteranos and Quezon Boulevard where the LPTRP puts it.
-    // To check by eye.
-    "Sabang Road": ["Mendiola Boulevard"],
-    "Avenida Veteranos": [],
-    "Real Street": [],
-    "Justice Romualdez Street": [],
-    "Quezon Boulevard": [],
-  },
-  10: {
-    // OpenStreetMap names the LPTRP's one road by its stretches. To check by eye.
-    "Picas-San Jose-DZR Airport Road": [
-      "Airport Road",
-      "San Jose Road",
-      "Picas Road",
-      "Purok 4 Burayan Road",
-    ],
-    // As on route 7: the stretch of Tacloban-Baybay South Road by Robinsons.
-    "Real Street": ["Tacloban-Baybay South Road"],
-    "Justice Romualdez Street": [],
-    "Rizal Avenue": [],
-    "Avenida Veteranos": [],
-  },
-};
+const OSRM = "https://router.project-osrm.org/route/v1/driving";
 
 // The downtown loop each route uses, saved as its own segment so the other
 // routes on it can reuse it: from where the line leaves `before` onto the
@@ -273,29 +236,7 @@ const round = ([lng, lat]: Position): Position => [
   Number(lat.toFixed(6)),
 ];
 
-// ---------- streets: OSM names to LPTRP names ----------
-
-// "Real St." and "Real Street" compare equal.
-const normalize = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/\./g, "")
-    .replace(/\bst\b/g, "street")
-    .replace(/\bave\b/g, "avenue")
-    .replace(/\bblvd\b/g, "boulevard")
-    .replace(/\s+/g, " ")
-    .trim();
-
-const lptrpNameOf = (osm: string): string | null => {
-  const wanted = normalize(osm);
-  if (!wanted) return null;
-  for (const [lptrp, aliases] of Object.entries(streetNames)) {
-    if ([lptrp, ...aliases].some((name) => normalize(name) === wanted)) {
-      return lptrp;
-    }
-  }
-  return null;
-};
+// ---------- streets, with their LPTRP names ----------
 
 // One piece per run of steps on the same road, joined end to end.
 const pieces: Piece[] = [];
@@ -309,7 +250,7 @@ for (const step of osrmRoute.legs.flatMap((leg) => leg.steps)) {
   } else {
     pieces.push({
       osm,
-      lptrp: lptrpNameOf(osm),
+      lptrp: lptrpNameOf(streetNames, osm),
       coordinates: [...coordinates],
     });
   }

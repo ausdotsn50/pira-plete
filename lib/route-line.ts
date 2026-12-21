@@ -142,6 +142,38 @@ const collapse = (names: readonly string[]) =>
 
 const listOf = (names: readonly string[]) => names.join(" → ");
 
+/** The line's length compared with the closer of the two official lengths. */
+export type LengthOffOfficial = {
+  source: "route plan" | "fare guide";
+  officialKm: Km;
+  /** How far apart they are, to the metre. */
+  offKm: Km;
+  /** How far that is over the limit, when it is. */
+  overKm?: Km;
+};
+
+/**
+ * T10: how far a line's length is from the closer official length. The fare
+ * guide's total is the circuit; a route without a guide has only the route
+ * plan's length.
+ */
+export function lengthOffOfficial(
+  lengthKm: number,
+  route: Pick<Route, "official_length_km" | "circuit_km">,
+): LengthOffOfficial {
+  const planKm = route.official_length_km;
+  const guideKm = route.circuit_km;
+  const closer =
+    guideKm !== undefined &&
+    Math.abs(lengthKm - guideKm) < Math.abs(lengthKm - planKm)
+      ? { source: "fare guide" as const, officialKm: km(guideKm) }
+      : { source: "route plan" as const, officialKm: km(planKm) };
+  const difference = Math.abs(lengthKm - closer.officialKm);
+  const overKm = kmOverLimit(difference, MAX_LENGTH_DIFFERENCE_KM);
+  const compared = { ...closer, offKm: toMetre(difference) };
+  return overKm === undefined ? compared : { ...compared, overKm };
+}
+
 /**
  * What's wrong with a route's line, one line per problem, each starting with
  * the test it fails. Empty when the line passes T8 to T11.
@@ -184,18 +216,15 @@ export function lineProblems(
     );
   }
 
-  // T10. The fare guide's total is the circuit; a route without a guide has
-  // only the route plan's length.
+  // T10.
   const lengthKm = lineLengthKm(line);
-  const plan = { source: "route plan", km: route.official_length_km };
-  const guide = { source: "fare guide", km: route.circuit_km ?? Infinity };
-  const closer =
-    Math.abs(lengthKm - guide.km) < Math.abs(lengthKm - plan.km) ? guide : plan;
-  const lengthOffKm = Math.abs(lengthKm - closer.km);
-  const lengthOverKm = kmOverLimit(lengthOffKm, MAX_LENGTH_DIFFERENCE_KM);
-  if (lengthOverKm !== undefined) {
+  const { source, officialKm, offKm, overKm } = lengthOffOfficial(
+    lengthKm,
+    route,
+  );
+  if (overKm !== undefined) {
     problems.push(
-      `T10: the line is ${toMetre(lengthKm)} km, ${toMetre(lengthOffKm)} km from the ${closer.source}'s ${closer.km} km (${lengthOverKm} km over the ${MAX_LENGTH_DIFFERENCE_KM} km limit)`,
+      `T10: the line is ${toMetre(lengthKm)} km, ${offKm} km from the ${source}'s ${officialKm} km (${overKm} km over the ${MAX_LENGTH_DIFFERENCE_KM} km limit)`,
     );
   }
 

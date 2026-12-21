@@ -5,15 +5,16 @@
 //   pnpm data:draft-pins 10 exclude/docs/data-sources exclude/drafts
 //
 // <sources> holds the transcribed fare guides (fare-matrices/guides.json)
-// and the accepted pins files; <drafts> holds the working files: OSRM
-// answers, an LPTRP street-list line if one exists, and the review files.
+// and the accepted pins files; <drafts> holds the working files: the road of
+// the route along its LPTRP streets, and the review files. The road comes from
+// scripts/draw-road.mts, and a person checks it first. Without it, this stops.
 //
 // 1. The landmarks and km come from the route's fare guide (guides.json).
 // 2. Anchors are the landmarks that already have a pin (route 7's pins, the
-//    route's own hand pins) and the terminal. OSRM routes through them in
-//    chainage order, following one-way streets.
+//    route's own hand pins) and the terminal, each at its nearest point of the
+//    road, in chainage order.
 // 3. Each landmark without a pin is put at its km between the anchors before
-//    and after it, along that path.
+//    and after it, along the road.
 // 4. If an OpenStreetMap place with the same name is within 500 m, the pin
 //    moves to it.
 // 5. A landmark that is "not found" in a landmark list gets no draft. Each
@@ -23,9 +24,7 @@
 // Writes <sources>/route-<n>-pins.draft.geojson (read by
 // scripts/build-routes.mts as draft pins), and <drafts>/route-<n>-review
 // .geojson with a geojson.io link to it. Nothing in data/ is touched.
-// Run node with --dns-result-order=ipv4first (the pnpm script does): the
-// public OSRM server times out over IPv6.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { guidePlaceId } from "./guide-places.mts";
@@ -36,6 +35,7 @@ import {
   readLandmarkLists,
   withDrafts,
 } from "./landmark-list.mts";
+import { PLACES } from "./route-streets.mts";
 
 type Position = [number, number];
 type Row = { km: number; landmark: string };
@@ -55,7 +55,6 @@ if (!lptrpArg || !sourcesArg || !draftsArg) {
 const SOURCES: string = sourcesArg;
 const DRAFTS: string = draftsArg;
 const lptrpNo = Number(lptrpArg);
-mkdirSync(join(DRAFTS, "all"), { recursive: true });
 
 // Which guide each route takes (ADR 0017), and which of its two printed
 // directions runs from the terminal to downtown (inbound).
@@ -69,21 +68,19 @@ export const ROUTE_GUIDES: Record<
     hints?: Record<string, { position: Position; note: string }>;
   }
 > = {
-  // New Bus Terminal: OpenStreetMap's Tacloban New Bus Terminal.
   8: {
     file: "traditional",
     page: 3,
     inbound: 1,
-    terminal: [124.98785, 11.23905],
+    terminal: PLACES["New Bus Terminal"]!,
   },
-  // DZR Airport: the airport road at the terminal (OpenStreetMap Airport Lounge).
   10: {
     file: "traditional",
     page: 22,
     inbound: 1,
-    terminal: [125.0253, 11.22695],
-    // OpenStreetMap places that are probably the guide's landmark, so the
-    // path follows the airport road and Real Street. Drafts like the rest.
+    terminal: PLACES["DZR Airport"]!,
+    // OpenStreetMap places that are probably the guide's landmark. Anchors
+    // for the landmarks around them, and drafts like the rest.
     hints: {
       "Shell Gas Station (Burayan)": {
         position: [125.01329, 11.21075],
@@ -91,18 +88,23 @@ export const ROUTE_GUIDES: Record<
       },
     },
   },
-  // Tagpuro: the hand pin.
   11: {
     file: "traditional",
     page: 15,
     inbound: 1,
-    terminal: [124.954919, 11.344751],
+    terminal: PLACES["Tagpuro Villa Sofia"]!,
   },
 };
 
 const config = ROUTE_GUIDES[lptrpNo];
 if (!config)
   throw new Error(`Route ${lptrpNo} has no guide set up in ROUTE_GUIDES`);
+
+const roadFile = join(DRAFTS, `route-${lptrpNo}-lptrp.geojson`);
+if (!existsSync(roadFile))
+  throw new Error(
+    `Route ${lptrpNo} has no road yet: ${roadFile} does not exist. Draw it first with pnpm data:draw-road ${lptrpNo} ${DRAFTS}, and check it by eye`,
+  );
 
 const guides = JSON.parse(
   readFileSync(`${SOURCES}/fare-matrices/guides.json`, "utf8"),
@@ -189,19 +191,12 @@ for (const stop of stops) {
   }
 }
 
-// ---------- the path ----------
+// ---------- the road ----------
 const rad = Math.PI / 180;
 const kx = Math.cos(11.24 * rad) * 111.32;
 const ky = 110.574;
 const kmBetween = (a: Position, b: Position) =>
   Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * ky);
-const heading = (a: Position, b: Position) => {
-  const y = Math.sin((b[0] - a[0]) * rad) * Math.cos(b[1] * rad);
-  const x =
-    Math.cos(a[1] * rad) * Math.sin(b[1] * rad) -
-    Math.sin(a[1] * rad) * Math.cos(b[1] * rad) * Math.cos((b[0] - a[0]) * rad);
-  return Math.round((Math.atan2(y, x) / rad + 360) % 360);
-};
 
 type Path = { line: Position[]; vertexKm: number[] };
 const pathOf = (line: Position[]): Path => {
@@ -250,45 +245,6 @@ const kmOnPath = ({ line, vertexKm }: Path, at: Position, fromKm: number) => {
   }
   return best.km;
 };
-
-async function osrmPath(points: Position[]): Promise<Position[]> {
-  const coordinates = points
-    .map((p) => p.map((n) => n.toFixed(6)).join(","))
-    .join(";");
-  const bearings = points
-    .map(
-      (p, i) =>
-        `${i === 0 ? heading(p, points[1]!) : heading(points[i - 1]!, p)},90`,
-    )
-    .join(";");
-  const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson&bearings=${bearings}&radiuses=${points.map(() => 80).join(";")}`;
-  const cache = join(
-    DRAFTS,
-    "all",
-    `osrm-draft-${lptrpNo}-${points.length}.json`,
-  );
-  if (existsSync(cache) && JSON.parse(readFileSync(cache, "utf8")).url === url)
-    return JSON.parse(readFileSync(cache, "utf8")).line;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const res = (await (
-        await fetch(url, { headers: { "User-Agent": "pira-plete draft-pins" } })
-      ).json()) as {
-        code: string;
-        message?: string;
-        routes: { geometry: { coordinates: Position[] } }[];
-      };
-      if (res.code !== "Ok")
-        throw new Error(`OSRM: ${res.code} ${res.message ?? ""}`);
-      const line = res.routes[0]!.geometry.coordinates;
-      writeFileSync(cache, JSON.stringify({ url, line }));
-      return line;
-    } catch (error) {
-      if (attempt >= 4) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
-    }
-  }
-}
 
 // ---------- OpenStreetMap names ----------
 const osm = JSON.parse(readFileSync("data/osm-places.json", "utf8")).places as {
@@ -356,43 +312,11 @@ const anchorsOn = (path: Path, pinned: Map<string, { position: Position }>) => {
   return anchorAt;
 };
 
-const lptrpDraft = join(DRAFTS, `route-${lptrpNo}-lptrp.geojson`);
-const pinnedPoints = () => [
-  ...stops.filter((s) => known.has(s.id)).map((s) => known.get(s.id)!.position),
-  config.terminal,
-];
-let path: Path;
-let pathSource: string;
-const nameMatched = new Map<string, string>();
-if (existsSync(lptrpDraft)) {
-  path = pathOf(
-    JSON.parse(readFileSync(lptrpDraft, "utf8")).features.find(
-      (f: { geometry: { type: string } }) => f.geometry.type === "LineString",
-    ).geometry.coordinates,
-  );
-  pathSource = "the LPTRP street-list draft line";
-} else {
-  // First pass through the pins; then the OpenStreetMap name matches found
-  // along it become anchors too, and the path is routed again.
-  path = pathOf(await osrmPath(pinnedPoints()));
-  const anchorAt = anchorsOn(path, known);
-  for (const stop of stops) {
-    if (known.has(stop.id) || isNotFound(stop.id)) continue;
-    const match = nameMatch(
-      stop.landmark,
-      interpolate(path, anchorAt, stop.chainage).at,
-    );
-    if (match) {
-      known.set(stop.id, {
-        position: [match.p.lng, match.p.lat],
-        how: `OpenStreetMap "${match.p.name}" (${match.p.osm_id})`,
-      });
-      nameMatched.set(stop.id, match.p.name);
-    }
-  }
-  path = pathOf(await osrmPath(pinnedPoints()));
-  pathSource = "OSRM through the pins and name matches";
-}
+const path = pathOf(
+  JSON.parse(readFileSync(roadFile, "utf8")).features.find(
+    (f: { geometry: { type: string } }) => f.geometry.type === "LineString",
+  ).geometry.coordinates,
+);
 const anchorAt = anchorsOn(path, known);
 const line = path.line;
 const route = { distance: path.vertexKm.at(-1)! * 1000 };
@@ -481,7 +405,7 @@ const review = {
     {
       type: "Feature",
       properties: {
-        name: `Route ${lptrpNo} draft path through the pinned anchors`,
+        name: `Route ${lptrpNo} road along the LPTRP streets`,
         km: Number((route.distance / 1000).toFixed(2)),
         stroke: "#555555",
       },
@@ -516,7 +440,7 @@ for (const [i, a] of anchorAt.entries())
       `  anchor km ${anchorAt[i - 1]!.chainage} to ${a.chainage}: guide ${(a.chainage - anchorAt[i - 1]!.chainage).toFixed(1)} km, path ${(a.pathKm - anchorAt[i - 1]!.pathKm).toFixed(2)} km`,
     );
 console.log(
-  `Route ${lptrpNo}: guide ${config.file} p. ${config.page} (plate ${guide.plate}), circuit ${circuitKm} km; ${pathSource} has ${anchors.length} anchors and is ${(route.distance / 1000).toFixed(2)} km`,
+  `Route ${lptrpNo}: guide ${config.file} p. ${config.page} (plate ${guide.plate}), circuit ${circuitKm} km; its road has ${anchors.length} anchors and is ${(route.distance / 1000).toFixed(2)} km`,
 );
 for (const d of drafts)
   console.log(

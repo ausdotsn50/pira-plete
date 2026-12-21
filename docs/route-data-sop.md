@@ -30,7 +30,7 @@ If a route has several guides for one vehicle type, use the one whose landmarks 
 
 ### 2. Draw the road (agent), then check it (person)
 
-1. The agent draws the line along the streets of the route plan, in order. It uses no landmarks.
+1. The agent draws the line along the streets of the route plan, in order (`pnpm data:draw-road`). It uses no landmarks.
 2. The person looks at the line and makes sure that it uses the correct roads.
 
 No landmark goes on the line before the person accepts the road. A wrong road moves every landmark after it.
@@ -120,9 +120,3 @@ Person:
 - [ ] The five trips show the expected km and both fares in the preview.
 - [ ] The route is pushed.
 ```
-
-## Not built yet
-
-Until this ticket is closed, the scripts do not do everything that this page says:
-
-- #55: the road without landmarks, in step 2

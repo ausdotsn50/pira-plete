@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseDataset } from "./dataset";
 import {
   kmAlongLine,
+  lengthOffOfficial,
   lineLengthKm,
   lineProblems,
   stopsAlongLine,
@@ -13,6 +14,7 @@ import {
   route7Line,
   route7Stops,
 } from "./test-fixtures";
+import { km } from "./types";
 
 // The fixture: a there-and-back line, 7 km north and 7 km back, with
 // Robinsons pinned 2 km from the start (km 2 north, km 12.02 back).
@@ -207,5 +209,31 @@ describe("stopsAlongLine", () => {
       [2, 2],
       [12, 12.02],
     ]);
+  });
+});
+
+describe("lengthOffOfficial", () => {
+  const route10 = { official_length_km: km(17.45), circuit_km: km(17.6) };
+
+  it("compares a length with the closer of the two official lengths", () => {
+    expect(lengthOffOfficial(17.2, route10)).toEqual({
+      source: "route plan",
+      officialKm: 17.45,
+      offKm: 0.25,
+    });
+    expect(lengthOffOfficial(18.77, route10)).toEqual({
+      source: "fare guide",
+      officialKm: 17.6,
+      offKm: 1.17,
+      overKm: 0.67,
+    });
+  });
+
+  it("uses the route plan alone when the route has no fare guide", () => {
+    expect(lengthOffOfficial(17.6, { official_length_km: km(17.45) })).toEqual({
+      source: "route plan",
+      officialKm: 17.45,
+      offKm: 0.15,
+    });
   });
 });

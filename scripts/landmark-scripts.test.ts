@@ -1,13 +1,14 @@
 // Runs the pin script and the route builder as a person does, on a copy of
 // data/ and sources with the printed rows of the guides, so it also passes
-// where the real sources aren't there. Neither one uses the network here: the
-// pin script puts the pins on a line that is given.
+// where the real sources aren't there. The pin script puts the pins on a line
+// that is given.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -302,6 +303,24 @@ describe("pnpm data:draft-pins", () => {
     expect(readFileSync(at("sources", "route-10-landmarks.json"), "utf8")).toBe(
       compact,
     );
+  });
+
+  it("stops when the road is not drawn yet, and writes nothing", () => {
+    const pinsBefore = readFileSync(
+      at("sources", "route-10-pins.draft.geojson"),
+      "utf8",
+    );
+    rmSync(at("drafts", "route-10-lptrp.geojson"));
+    const { status, stderr } = draftPins();
+    expect(status).toBe(1);
+    expect(stderr).toContain(
+      "Route 10 has no road yet: drafts/route-10-lptrp.geojson does not exist. Draw it first with pnpm data:draw-road 10 drafts",
+    );
+    expect(
+      readFileSync(at("sources", "route-10-pins.draft.geojson"), "utf8"),
+    ).toBe(pinsBefore);
+    expect(existsSync(at("sources", "route-10-landmarks.json"))).toBe(false);
+    expect(readdirSync(at("drafts"))).toEqual([]);
   });
 
   it("stops before it writes anything when the terminal is not found", () => {
