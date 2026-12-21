@@ -171,7 +171,7 @@ describe("pnpm data:routes", () => {
     const list = acceptedOn7();
     list.landmarks = list.landmarks.map((entry) => {
       if (entry.state !== "accepted") return entry;
-      if (entry.id === "mikyu-mart") return { ...entry, sources: [] };
+      if (entry.id === "nia") return { ...entry, sources: [] };
       if (entry.id === "savemore")
         return {
           ...entry,
@@ -185,9 +185,7 @@ describe("pnpm data:routes", () => {
     const { status, stderr } = build();
     expect(status).toBe(1);
     expect(stderr).toContain("Nothing written. 2 problem(s)");
-    expect(stderr).toContain(
-      '"mikyu-mart" has an accepted pin without a source',
-    );
+    expect(stderr).toContain('"nia" has an accepted pin without a source');
     expect(stderr).toContain(
       '"savemore" has an accepted pin whose only source is Google Maps',
     );

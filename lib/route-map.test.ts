@@ -34,10 +34,10 @@ describe("routeMapData", () => {
     );
   });
 
-  it("draws route 7's 9 stops in loop order", () => {
+  // Mikyu Mart is "not found" (ADR 0018), so it has no pin and no dot.
+  it("draws route 7's 8 pinned stops in loop order", () => {
     expect(data.stops.features.map((stop) => stop.properties.name)).toEqual([
       "National Irrigation Administration Regional Office VIII",
-      "Mikyu Mart",
       "Robinsons Place Tacloban",
       "AEP Signshop",
       "Kalipayan Road",
@@ -71,7 +71,7 @@ describe("routeMapData", () => {
   it("notes which routes pass each stop, once each", () => {
     // Robinsons is passed twice on route 7's loop: still ",7," once.
     expect(data.stops.features.map((s) => s.properties.routes)).toEqual(
-      Array(9).fill(",7,"),
+      Array(8).fill(",7,"),
     );
   });
 

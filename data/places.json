@@ -13,12 +13,7 @@
   {
     "id": "mikyu-mart",
     "name": "Mikyu Mart",
-    "names_seen": [],
-    "coords": {
-      "lat": 11.199188,
-      "lng": 125.006547,
-      "source": "manual"
-    }
+    "names_seen": []
   },
   {
     "id": "robinsons-south",
