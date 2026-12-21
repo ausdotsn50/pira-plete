@@ -65,13 +65,13 @@ If the line is over a limit, the agent finds the wrong stretch and corrects the 
 
 ### 6. Check the fares (agent, then person)
 
-The agent runs the fare check. It compares:
+The agent runs the fare check (`pnpm data:fares-check`). It compares:
 
 - the km of each landmark with the fare guide
 - the fare of each landmark at the 2022 rate with the fare printed on the guide
 - both fares, regular and discounted, for each pair of landmarks at the current rate
 
-The person then opens five trips in the preview (`pnpm dev:preview`), and compares the km and both fares with the expected ones:
+The agent writes the five trips of a new route in `scripts/five-trips.mts`, with their km from the fare guide. The fare check prints them with the expected km and both fares. The person then opens the five trips in the preview (`pnpm dev:preview`), and compares the km and both fares with the expected ones:
 
 1. a trip under 4 km
 2. a trip over 4 km
@@ -127,4 +127,3 @@ Until these tickets are closed, the scripts do not do everything that this page 
 
 - #55: the road without landmarks, in step 2
 - #56: the landmark list with "not found", in steps 3 and 4
-- #57: the fare check, in step 6

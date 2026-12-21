@@ -25,6 +25,7 @@
     "data:areas": "node scripts/osm-admin-areas.mts",
     "data:places": "node scripts/osm-places.mts",
     "data:status": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/data-status.mts",
+    "data:fares-check": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/fare-check.mts",
     "icons": "node scripts/build-icons.mts",
     "icons:map": "node scripts/build-map-icons.mts"
   },
