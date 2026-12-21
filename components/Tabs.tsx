@@ -1,7 +1,7 @@
 "use client";
 
-// Equal tabs (the design system's Tabs): Fare and Info under the trip-detail
-// head, Suggestions, Saved and Recent on the search. The WAI-ARIA tabs pattern.
+// Equal tabs: Fare and Info under the trip-detail head, Suggestions, Saved
+// and Recent on the search. The WAI-ARIA tabs pattern.
 // The panels are passed in; only which one shows lives here.
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 

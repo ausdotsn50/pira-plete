@@ -9,7 +9,10 @@ type ErrorPanelProps = {
   action?: ReactNode;
 };
 
-/** What the search screen shows in place of the landmark list when route data fails to load (H17). */
+/**
+ * What the search screen shows in place of the landmark list when route data
+ * fails to load.
+ */
 export function ErrorPanel({
   title = "Couldn’t load route data",
   body = "Check your connection, then try again.",

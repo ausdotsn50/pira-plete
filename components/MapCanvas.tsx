@@ -103,8 +103,8 @@ function boxAround(points: readonly [number, number][]): LngLatBoundsLike {
 /**
  * What the map frames: the trip's ride, or else the chosen route, or else
  * the area all routes cover. A chosen route with no traced line yet (only
- * its LPTRP streets, decision 0015) frames the whole city, not the area of
- * the routes that do have lines.
+ * its LPTRP streets) frames the whole city, not the area of the routes that
+ * do have lines.
  */
 function framed(
   data: RouteMapData,
@@ -124,9 +124,9 @@ function framed(
 
 /**
  * Streets only until a route is chosen, then that route alone with its
- * direction and stops (decision 0010). With a ride, the ride on top and the
- * route faint under it; with a walk, the walk alone (0012). With no route
- * chosen, none shows: a route only appears once there's a route or a trip.
+ * direction and stops. With a ride, the ride on top and the route faint
+ * under it; with a walk, the walk alone. With no route chosen, none shows: a
+ * route only appears once there's a route or a trip.
  */
 function showRoute(
   map: MapLibreMap,
@@ -190,7 +190,7 @@ export default function MapCanvas({ data, onError, onReady }: MapCanvasProps) {
   // in the address.
   const trip = useSyncExternalStore(onTripChange, shownTrip, () => undefined);
   const pathRoute = chosenRoute(usePathname());
-  // A walk draws no route (decision 0008: never the loop's full circuit).
+  // A walk draws no route: never the loop's full circuit.
   const chosen =
     trip?.kind === "ride"
       ? trip.lptrpNo
@@ -218,8 +218,8 @@ export default function MapCanvas({ data, onError, onReady }: MapCanvasProps) {
           data,
         }),
         attributionControl: false,
-        // Only where the tile file has streets (decision 0009): no panning
-        // past Tacloban City, no zooming out to blank ground.
+        // Only where the tile file has streets: no panning past Tacloban
+        // City, no zooming out to blank ground.
         maxBounds: TILES_BOX,
         minZoom: TILES_MIN_ZOOM,
         // Two fingers turn the map (the compass turns it back); a mouse

@@ -1,6 +1,6 @@
-// Ride distance along a route (decision 0006): km come from the fare
-// matrix's chainage, never from the traced line. UC02 part 1 adds the walk
-// rule and fares on top of this.
+// Ride distance along a route (UC02): km come from the fare matrix's
+// chainage, which is what fares are charged on, never from the traced line,
+// which follows the road's centreline and comes out a little different.
 import { distanceKm, type LatLng } from "./geo";
 import type { RouteStop } from "./schema";
 import { km, type Km } from "./types";
@@ -80,8 +80,10 @@ export const ROUNDABOUT_RATIO = 3;
  *   such as Sto Niño Church → Corner Sto Niño St round the downtown loop:
  *   the fare shows, with a note that walking is quicker.
  * - "wrongWay": the ride would go more than halfway round the loop and is
- *   roundabout, so the route only goes the other way here (build-spec
- *   §4.1, refined 2026-10-24). No fare, only walk guidance.
+ *   roundabout, so the route only goes the other way here. Both tests are
+ *   needed: a backward trip always rides more than half the loop, while a
+ *   short forward ride round the downtown loop can be over 3×. No fare,
+ *   only walk guidance, so nobody is shown a full-circuit fare for a walk.
  * Undefined when the route doesn't serve both places. When either place has
  * no pin, there's no straight line to compare, so it's always a ride.
  */

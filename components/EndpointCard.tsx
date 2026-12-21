@@ -63,9 +63,9 @@ const CLEAR =
 
 /**
  * The From and To fields beside the marker, on white under the header, with
- * a rule below them (decision 0005). The field being filled is a search box
- * that filters the list; the other is a button that switches to it. A ×
- * clears a field that has something in it. No Swap and no Show fare button.
+ * a rule below them. The field being filled is a search box that filters the
+ * list; the other is a button that switches to it. A × clears a field that
+ * has something in it. No Swap and no Show fare button.
  */
 export function EndpointCard({
   active,

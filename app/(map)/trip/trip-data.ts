@@ -77,10 +77,10 @@ export function isKnownPlace(id: string): boolean {
 
 /**
  * The trip between two places, landmarks or anywhere else on the map: the
- * routes that ride it, cheapest first (UC07); the wrong-way walk when none does
- * but one goes the other way (decision 0008); and the places' names and pins.
- * A place off the matrix becomes a stop at its point on the route (decision
- * 0006), so its fare is an estimate between matrix km, and says so.
+ * routes that ride it, cheapest first (UC07); the wrong-way walk when none
+ * does but one goes the other way; and the places' names and pins. A place
+ * off the matrix becomes a stop at its point on the route, so its fare is an
+ * estimate between matrix km, and says so.
  */
 export async function tripOptions(from: string, to: string) {
   const routes = shownRoutes();
@@ -193,7 +193,6 @@ export async function tripOptions(from: string, to: string) {
   return { routes, rides, wrongWay, nameOf, pinOf, today };
 }
 
-/** One route's ride of a trip, as tripOptions() gives it. */
 export type Ride = Awaited<ReturnType<typeof tripOptions>>["rides"][number];
 
 /** The trip options page, with the map on the given route. */
@@ -204,6 +203,5 @@ export const optionsHref = (from: string, to: string, lptrpNo?: number) =>
 export const searchHref = (from: string, to: string) =>
   `/search?from=${from}&to=${to}`;
 
-/** A route's details for the trip. */
 export const detailsHref = (from: string, to: string, lptrpNo: number) =>
   `/trip/${from}/${to}/${lptrpNo}`;

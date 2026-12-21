@@ -2,8 +2,9 @@
 // both give a landmark the same ID.
 
 /**
- * Our stable ID for each landmark as matrix 084402 prints it. The display
- * name stays in the sticker's wording until proper names are added.
+ * Our stable ID for each landmark as matrix 084402 prints it. Its name stays
+ * in the sticker's wording; a landmark linked to the map shows under the
+ * map's name instead.
  */
 export const PLACE_IDS: Record<string, string> = {
   NIA: "nia",

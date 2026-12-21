@@ -1,5 +1,5 @@
 // Every LPTRP route's status, as data/ gives it today: what each route still
-// needs before it shows in production (decision 0015, ADR 0018). A data
+// needs before it shows in production (ADR 0018). A data
 // rebuild that changes any route's status fails here, so a route never drops
 // out of production, or gets into it, without someone meaning it. When a
 // route's work is done, update its row in the same change.

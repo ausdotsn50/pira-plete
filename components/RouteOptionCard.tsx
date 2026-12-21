@@ -14,11 +14,11 @@ type RouteOptionCardProps = {
   fare: Fare;
   /** The route's vehicle, as the Routes list shows it. */
   photo?: RoutePhoto;
-  /** Whole km from the fare matrix (decision 0006). */
+  /** Whole km from the fare matrix. */
   rideKm: number;
-  /** The km is worked out from a place's point on the route (decision 0006). */
+  /** The km is worked out from a place's point on the route. */
   about?: boolean;
-  /** Set when walking is quicker than riding round the loop (decision 0008). */
+  /** Set when walking is quicker than riding round the loop. */
   walkMinutes?: number;
   /** The route the map draws: an action border and "Shown on the map". */
   chosen?: boolean;
@@ -32,11 +32,11 @@ type RouteOptionCardProps = {
 };
 
 /**
- * One route that serves the trip (boards F1 and F2): the Routes list's row,
- * a thumbnail and the short name, with the trip's ride and both fares. The
- * left column reads down as the commuter's questions: which route, how far,
- * and what they pay with a discount; the regular fare stands on the right,
- * where the eye compares cards. The vehicle class and the fare guide are on
+ * One route that serves the trip: the Routes list's row, a thumbnail and the
+ * short name, with the trip's ride and both fares. The left column reads
+ * down as the commuter's questions: which route, how far, and what they pay
+ * with a discount; the regular fare stands on the right, where the eye
+ * compares cards. The vehicle class and the fare guide are on
  * the route's details for the trip.
  *
  * The same card whether one route serves the trip or several. The chosen

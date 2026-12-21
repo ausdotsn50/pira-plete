@@ -1,5 +1,5 @@
-// What each LPTRP route still needs before it shows in production (decision
-// 0015, ADR 0018): one row per route, with its missing parts, the line
+// What each LPTRP route still needs before it shows in production (ADR
+// 0018): one row per route, with its missing parts, the line
 // checks it fails, and a warning when its length in the route plan is too
 // short to be the whole loop. Reads data/ through lib/data.ts, as the app does.
 //

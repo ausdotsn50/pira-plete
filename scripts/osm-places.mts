@@ -1,6 +1,6 @@
 // Pulls every named place out of our own street map
-// (public/map/tacloban.pmtiles, OpenStreetMap data, decisions 0009 and 0014)
-// into data/osm-places.json, so the search works like any map's. A place with
+// (public/map/tacloban.pmtiles, OpenStreetMap data) into
+// data/osm-places.json, so the search works like any map's. A place with
 // no route within 400 m stays in, and says so: never a made-up fare.
 //
 //   pnpm data:places <folder holding osm-admin-areas.json>
@@ -60,7 +60,7 @@ const NOT_DESTINATIONS = new Set(kinds.not_destinations);
 // scripts/build-routes.mts. When OpenStreetMap has the same place again under
 // another record, the extra ones are listed here by the landmark's id, once
 // confirmed by eye. All of them become search names of the landmark rather than
-// rows of their own, and our pin stays the reference (decision 0004).
+// rows of their own, and our pin stays the reference.
 const SAME_PLACE: Record<string, readonly string[]> = {
   "redemptorist-church": ["way/902967633"],
   "sto-nino-church": ["node/12852057986"],
@@ -406,8 +406,8 @@ console.log(
   `With a street ${count("street")}, a barangay ${count("barangay")}, a city or town ${count("city")}.`,
 );
 
-// To be confirmed by eye. Sharing a word proves nothing: Robinsons Bank
-// is beside Robinsons, not the same place.
+// To confirm by eye. Sharing a word proves nothing: Robinsons Bank is beside
+// Robinsons, not the same place.
 console.log("\nMight be the same as a landmark:");
 for (const pin of pins) {
   const words = new Set(wordsOf(pin.name));

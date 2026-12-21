@@ -24,8 +24,8 @@ import {
 } from "../../../trip-data";
 
 // Landmark pairs are prerendered; a trip from any other place on the map is
-// worked out on its first visit (decision 0014), so the page reads its address
-// outside a Suspense boundary on purpose: nothing to show instantly anyway.
+// worked out on its first visit, so the page reads its address outside a
+// Suspense boundary on purpose: nothing to show instantly anyway.
 export const instant = false;
 
 /**
@@ -40,10 +40,9 @@ export function generateStaticParams() {
 }
 
 /**
- * Trip options (UC02 part 1, boards F1 and F2, on the map since decision
- * 0012): the routes that serve the trip, each with its ride in whole matrix
- * km and both fares; or, for a backward trip on the one-way downtown loop,
- * walk guidance and no fare (decision 0008).
+ * Trip options (UC02 part 1), on the map: the routes that serve the trip,
+ * each with its ride in whole matrix km and both fares; or, for a backward
+ * trip on the one-way downtown loop, walk guidance and no fare.
  *
  * The sheet opens with how many routes serve the trip, the commuter's first
  * question, and the trip under it, so they can check it's the one they
@@ -62,7 +61,7 @@ export default async function TripPage({
 
   const { rides, wrongWay, nameOf, pinOf } = await tripOptions(from, to);
   // The walk the map draws for a wrong-way trip: the rule only applies when
-  // both places have a pin (decision 0008), so both are found.
+  // both places have a pin, so both are found.
   const walkFrom = pinOf(from);
   const walkTo = pinOf(to);
   const [first] = rides;

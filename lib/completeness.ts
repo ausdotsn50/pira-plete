@@ -7,7 +7,8 @@
 // by eye yet (ADR 0018), and a line a person has checked by eye: a line the
 // router guessed can pass every check and still take the wrong street.
 // Part 1 is guaranteed by RouteSchema: a route record can't exist without its
-// street sequence. The other three live in other files and arrive later.
+// street sequence. The other three live in other files, so any of them can
+// be missing.
 import type { Dataset } from "./dataset";
 import { lineProblems } from "./route-line";
 import type { Route } from "./schema";

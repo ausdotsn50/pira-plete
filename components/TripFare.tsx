@@ -4,10 +4,10 @@ import { formatWholePeso, wholePeso } from "@/lib/money";
 import { Money } from "./Money";
 
 /**
- * A trip's Fare tab (board F3): both official fares as two ruled rows, who
- * pays each under its name and the fare at 30px on the right, the
- * discounted one in teal as on the trip options; then, when a fare has
- * centavos, the whole pesos to have ready.
+ * A trip's Fare tab: both official fares as two ruled rows, who pays each
+ * under its name and the fare at 30px on the right, the discounted one in
+ * teal as on the trip options; then, when a fare has centavos, the whole
+ * pesos to have ready.
  *
  * A list of terms for screen readers: "Regular, Everyone else, ₱16.00".
  * The fare guide is named in the sheet's small print and on the Info tab.

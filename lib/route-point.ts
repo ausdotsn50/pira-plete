@@ -1,9 +1,8 @@
-// A place that isn't a matrix landmark, on a route (decision 0006, board
-// anywhere). The line only says where the place falls; its km comes from the
-// two pinned landmarks either side, so the line's small errors don't add up and
-// a point at a landmark gets exactly that landmark's matrix km. The result is a
-// stop like any other, so the pass, the wrong-way rule and the map's stretch
-// work on it unchanged.
+// A place that isn't a matrix landmark, on a route. The line only says where
+// the place falls; its km comes from the two pinned landmarks either side, so
+// the line's small errors don't add up and a point at a landmark gets exactly
+// that landmark's matrix km. The result is a stop like any other, so the
+// pass, the wrong-way rule and the map's stretch work on it unchanged.
 import { distanceKm, type LatLng } from "./geo";
 import { lineLengthKm, stopsAlongLine, type StopOnLine } from "./route-line";
 import type { Place, RouteLine, RouteStop } from "./schema";
@@ -75,7 +74,7 @@ export function passesNear(line: RouteLine, point: LatLng): LinePass[] {
 export type Anchor = { chainageKm: number; lineKm: number };
 
 /**
- * The matrix km of a point on the line (decision 0006):
+ * The matrix km of a point on the line:
  * A's km + (point − A on the line) ÷ (B − A on the line) × (B's km − A's km),
  * for the two anchors either side, going round past the end of the loop. To
  * the nearest metre, so a point at a landmark gets exactly its matrix km.
@@ -114,7 +113,10 @@ export function matrixKmAt(
   return km(Math.round((chainage % circuitKm) * 1000) / 1000);
 }
 
-/** The whole km a ride is charged: the nearest, at least 1 (decision 0006). */
+/**
+ * The whole km a ride is charged: the nearest, at least 1, since the fare
+ * tables only have whole km.
+ */
 export const chargedKm = (rideKm: number): Km =>
   km(Math.max(1, Math.round(rideKm)));
 

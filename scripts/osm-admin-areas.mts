@@ -1,7 +1,7 @@
 // Saves OpenStreetMap's boundaries of the cities, towns and barangays in the
-// map's box, so scripts/osm-places.mts can say which barangay a place is in
-// (decision 0014). The map file only has their names as labels, and the nearest
-// label is often the wrong barangay.
+// map's box, so scripts/osm-places.mts can say which barangay a place is in.
+// The map file only has their names as labels, and the nearest label is often
+// the wrong barangay.
 //
 //   pnpm data:areas <folder for osm-admin-areas.json>
 //

@@ -19,12 +19,12 @@ import path from "node:path";
 const OSRM = "https://router.project-osrm.org/route/v1/driving";
 
 // OpenStreetMap's names for each LPTRP street, as normalized by normalize().
-// The LPTRP's own name always matches; other names only once agreed by eye.
+// The LPTRP's own name always matches; other names only once checked by eye.
 const STREETS: Record<number, Record<string, string[]>> = {
   7: {
     // OpenStreetMap names the whole road from Marasbaras to Real Street
     // "Tacloban-Baybay South Road"; the LPTRP calls this stretch Tabuan
-    // National Highway. Same road, checked by eye on 2026-10-24.
+    // National Highway. Same road, checked by eye.
     "Tabuan National Highway": ["Tacloban-Baybay South Road"],
     "Real Street": [],
     "Justice Romualdez Street": [],

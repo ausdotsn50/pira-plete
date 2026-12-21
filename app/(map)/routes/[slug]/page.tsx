@@ -10,9 +10,8 @@ import { routeRepository } from "@/lib/data";
 import { routeHref } from "@/lib/route-map";
 import { routeTitle } from "@/lib/route-words";
 
-// Every LPTRP route has a page, complete or not (decision 0015): a route with
-// only its LPTRP row shows that row. Trips and fares still use complete
-// routes only.
+// Every LPTRP route has a page, complete or not: a route with only its LPTRP
+// row shows that row. Trips and fares still use complete routes only.
 const allRoutes = () => routeRepository.listRoutes({ includeIncomplete: true });
 
 /** /routes/7-marasbaras: the LPTRP number, then the route's slug. */
@@ -40,12 +39,12 @@ export async function generateMetadata({
 export const instant = false;
 
 /**
- * A route's page (boards 2B and 2C), in a sheet that opens at half and
- * drags between low, half and tall (RouteSheet). Top to bottom, the same for
- * every route, each part shown when its data exists:
+ * A route's page, in a sheet that opens at half and drags between low, half
+ * and tall (RouteSheet). Top to bottom, the same for every route, each part
+ * shown when its data exists:
  *   1. its name, set as the Routes heading is: over its photo when there is
  *      one, at the photo card's 176px; on its own when there isn't (no dark
- *      card standing in: it was the heaviest thing on the page and said
+ *      card stands in: it would be the heaviest thing on the page and say
  *      nothing)
  *   2. two facts from the LTFRB route plan, in one ruled row
  *   3. its approved landmarks in order, with their km, when a fare-landmark
@@ -145,7 +144,7 @@ export default async function RoutePage({
             </div>
           </section>
         ) : (
-          // Until then, the route plan's streets stand in for them.
+          // Without a matrix, the route plan's streets stand in for them.
           <section aria-labelledby="route-streets" className="mt-6">
             <h2 id="route-streets" className="section-title">
               Streets in order

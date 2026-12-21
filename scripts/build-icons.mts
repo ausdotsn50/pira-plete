@@ -5,7 +5,7 @@
 //
 // Each icon is copied unchanged from ionicons/dist/svg (Ionicons 8.1.0, MIT,
 // https://ionic.io/ionicons). We never draw our own. To add an icon, add its
-// name below (and to design-system.md §2b), then run the script again.
+// name below, then run the script again.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 

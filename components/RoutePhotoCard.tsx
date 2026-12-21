@@ -21,8 +21,8 @@ type RoutePhotoCardProps = {
 };
 
 /**
- * A route's photo card (decision 0010): the vehicle's photo, or without
- * one, dark with a faint bus, and the name over a shade at the bottom.
+ * A route's photo card: the vehicle's photo, or without one, dark with a
+ * faint bus, and the name over a shade at the bottom.
  */
 export function RoutePhotoCard({
   photo,

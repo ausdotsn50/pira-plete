@@ -1,6 +1,6 @@
-// One look for every row under the search fields (decision 0005): a 24px
-// slot for a 20px icon, a 16px gap, then the text over a divider that starts
-// where the text does.
+// One look for every row under the search fields: a 24px slot for a 20px
+// icon, a 16px gap, then the text over a divider that starts where the text
+// does.
 export const ROW = "flex w-full cursor-pointer items-stretch gap-4 text-left";
 export const ROW_ICON = "flex w-6 shrink-0 items-center justify-center";
 export const ROW_TEXT =

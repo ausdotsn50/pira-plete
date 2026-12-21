@@ -36,10 +36,10 @@ export function generateStaticParams() {
 }
 
 /**
- * One route's details for a trip (boards F3 and F4, decision 0012): the map
- * on the ride, and a sheet with the route's photo card and two tabs. Fare
- * has both official fares and the coins to have ready; Info has where the
- * km comes from, the landmarks on the way and who pays the discount.
+ * One route's details for a trip: the map on the ride, and a sheet with the
+ * route's photo card and two tabs. Fare has both official fares and the
+ * coins to have ready; Info has where the km comes from, the landmarks on
+ * the way and who pays the discount.
  *
  * The sheet opens tall, since the fares are what the commuter came for, and
  * drags down as far as its photo card to show the ride on the map. Back
