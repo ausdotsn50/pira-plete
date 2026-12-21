@@ -16,6 +16,10 @@ _Avoid_: Fare matrix, landmark fare matrix, fare-landmark matrix
 A place that a **fare guide** lists, with its km from the start of the route. It keeps its km and its fares even when nobody knows where it is on the map.
 _Avoid_: Fare-landmark, stop (units also stop between landmarks)
 
+**Route line**:
+The path of a route that we draw on the map, along the streets of the **route plan**. No official document has one, so only its length and its **landmarks** can be compared with them.
+_Avoid_: Own line, traced line
+
 **Rate**:
 The price that LTFRB sets for one **vehicle type** from a start date: a base fare for the first 4 km, then an amount for each km. A **fare guide** gives the km, and the rate turns them into pesos.
 _Avoid_: Fare table, which is the printed list of fares at one rate
