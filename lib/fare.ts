@@ -33,6 +33,18 @@ export const addOnFare = (
   );
 };
 
+/** Both fares by the add-on formula, from the two rates of one period. */
+export const addOnFares = (
+  period: Pick<
+    FarePeriod,
+    "base_km" | "rounding_step" | "regular" | "discounted"
+  >,
+  distance: Km,
+): Pick<Fare, "regular" | "discounted"> => ({
+  regular: addOnFare(period, period.regular, distance),
+  discounted: addOnFare(period, period.discounted, distance),
+});
+
 /**
  * The regular and discounted fare for a ride on a trip date (YYYY-MM-DD in
  * Manila, see manilaDate), from the latest period of the vehicle class that
@@ -81,8 +93,7 @@ export function fare(
     );
   }
   return {
-    regular: addOnFare(current, current.regular, distance),
-    discounted: addOnFare(current, current.discounted, distance),
+    ...addOnFares(current, distance),
     period: current,
     calculated: true,
   };

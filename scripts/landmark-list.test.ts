@@ -134,19 +134,19 @@ describe("listProblems", () => {
     downtownEnd: "savemore",
     landmarks: ["dzr-airport", "tea-cup-cafe", "savemore"],
   };
+  const problemsOf = (...lists: LandmarkList[]) =>
+    listProblems(route10, lists, landmarkResults(lists).results);
 
   it("lets a landmark between the ends be not found", () => {
-    expect(
-      listProblems(route10, [listOf(10, notFound("tea-cup-cafe"))]),
-    ).toEqual([]);
+    expect(problemsOf(listOf(10, notFound("tea-cup-cafe")))).toEqual([]);
   });
 
   it("stops when the terminal or the downtown end is not found, in any list", () => {
     expect(
-      listProblems(route10, [
+      problemsOf(
         listOf(10, notFound("dzr-airport")),
         listOf(11, notFound("savemore")),
-      ]),
+      ),
     ).toEqual([
       'route 10: the terminal "dzr-airport" can\'t be not found. Park the route.',
       'route 10: the downtown end "savemore" can\'t be not found. Park the route.',
@@ -155,10 +155,7 @@ describe("listProblems", () => {
 
   it("finds a landmark that the route's fare guide doesn't have", () => {
     expect(
-      listProblems(route10, [
-        listOf(10, notFound("tea-cup")),
-        listOf(11, draft("tagpuro")),
-      ]),
+      problemsOf(listOf(10, notFound("tea-cup")), listOf(11, draft("tagpuro"))),
     ).toEqual([
       'route-10-landmarks.json: "tea-cup" is not a landmark of route 10',
     ]);

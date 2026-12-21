@@ -30,8 +30,9 @@ If a route has several guides for one vehicle type, use the one whose landmarks 
 
 ### 2. Draw the road (agent), then check it (person)
 
-1. The agent draws the line along the streets of the route plan, in order (`pnpm data:draw-road`). It uses no landmarks.
-2. The person looks at the line and makes sure that it uses the correct roads.
+1. The agent adds the fare guide of the route to `GUIDE_ROUTES` in `scripts/build-routes.mts` and runs `pnpm data:routes`. The line is compared with the total of this guide. The agent also writes the five trips of the route now (see step 6), because `pnpm check` fails without them.
+2. The agent draws the line along the streets of the route plan, in order (`pnpm data:draw-road`). It uses no landmarks.
+3. The person looks at the line and makes sure that it uses the correct roads.
 
 No landmark goes on the line before the person accepts the road. A wrong road moves every landmark after it.
 

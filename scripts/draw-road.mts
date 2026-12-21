@@ -7,7 +7,8 @@
 // The streets come from data/routes.json, and their shape and direction from
 // our own street map (public/map/tacloban.pmtiles), so a rerun gives the same
 // line and nothing is asked over the network. The route needs its street names
-// and its terminal in route-streets.mts.
+// and its terminal in route-streets.mts, and its fare guide total in
+// data/routes.json, from scripts/build-routes.mts. Without them, this stops.
 //
 // Writes <drafts>/route-<n>-lptrp.geojson, the line that scripts/draft-pins.mts
 // puts the landmarks on, and <drafts>/route-<n>-lptrp-url.txt, a geojson.io
@@ -25,7 +26,8 @@ const { routeRepository } = await import("../lib/data");
 const { lengthOffOfficial, MAX_LENGTH_DIFFERENCE_KM, MAX_UNLISTED_KM } =
   await import("../lib/route-line");
 const { readRoads } = await import("./map-roads.mts");
-const { compareStreets, drawRoad } = await import("./route-road.mts");
+const { compareStreets, drawRoad, startsStreet } =
+  await import("./route-road.mts");
 const { PLACES, STREETS } = await import("./route-streets.mts");
 
 const [lptrpArg, drafts] = process.argv.slice(2);
@@ -47,6 +49,12 @@ const streetNames =
   stop(
     `Route ${lptrpNo} has no street names: add them to STREETS in scripts/route-streets.mts`,
   );
+// Without the total, the line would be compared with the route plan only.
+const circuitKm =
+  route.circuit_km ??
+  stop(
+    `Route ${lptrpNo} has no fare guide total in data/routes.json: add it to GUIDE_ROUTES in scripts/build-routes.mts and run pnpm data:routes first`,
+  );
 
 const { coordinates, streets, turnsBack } = drawRoad(route.street_sequence, {
   roads: await readRoads(
@@ -56,14 +64,6 @@ const { coordinates, streets, turnsBack } = drawRoad(route.street_sequence, {
   places: PLACES,
 });
 const lengthKm = streets.at(-1)!.to_km;
-
-// A street once for all its stretches in a row, such as San Jose Road and
-// Airport Road, which are one street in the route plan.
-const isStart = (i: number) =>
-  streets[i]!.lptrp_name !== null &&
-  streets[i]!.lptrp_name !==
-    streets.slice(0, i).findLast((street) => street.lptrp_name !== null)
-      ?.lptrp_name;
 
 // ---------- the files ----------
 
@@ -94,7 +94,7 @@ const collection = {
     // The terminal, and where each street starts, to follow the order by eye.
     point(`1. ${route.street_sequence[0]}`, coordinates[0]!),
     ...streets
-      .filter((_, i) => isStart(i))
+      .filter((_, i) => startsStreet(streets, i))
       .map(({ lptrp_name, start }, i) =>
         point(`${i + 2}. ${lptrp_name}`, start),
       ),
@@ -118,11 +118,7 @@ console.log(`Route ${lptrpNo}, ${route.name}\n`);
 console.log("Length:");
 row("line", lengthKm);
 row("route plan", route.official_length_km);
-if (route.circuit_km === undefined) {
-  console.log("  fare guide        no total in data/routes.json");
-} else {
-  row("fare guide", route.circuit_km);
-}
+row("fare guide", circuitKm);
 const verdict = (overKm: number | undefined, limitKm: number) =>
   overKm === undefined
     ? `within the ${limitKm} km limit`
@@ -131,12 +127,10 @@ const line = lengthOffOfficial(lengthKm, route);
 console.log(
   `  The line is ${line.offKm} km from the ${line.source}, the closer one: ${verdict(line.overKm, MAX_LENGTH_DIFFERENCE_KM)} (ADR 0021).`,
 );
-const documents = lengthDifference(route);
-if (documents) {
-  console.log(
-    `  The fare guide and the route plan are ${documents.km} km apart: ${verdict(documents.overKm, MAX_GUIDE_PLAN_DIFFERENCE_KM)} (ADR 0022).`,
-  );
-}
+const documents = lengthDifference(route)!;
+console.log(
+  `  The fare guide and the route plan are ${documents.km} km apart: ${verdict(documents.overKm, MAX_GUIDE_PLAN_DIFFERENCE_KM)} (ADR 0022).`,
+);
 
 console.log("\nStreets in order (route plan name, map name, km):");
 for (const { lptrp_name, osm_name, from_km, to_km } of streets) {

@@ -149,10 +149,14 @@ export type RouteLandmarks = {
   landmarks: readonly string[];
 };
 
-/** What is wrong with the lists for one route, apart from its pins. */
+/**
+ * What is wrong with the lists for one route, apart from its pins. `results`
+ * are the landmarkResults of the same lists.
+ */
 export function listProblems(
   { lptrp_no, terminal, downtownEnd, landmarks }: RouteLandmarks,
   lists: readonly LandmarkList[],
+  results: ReadonlyMap<string, Result>,
 ): string[] {
   const problems: string[] = [];
   const own = lists.find((list) => list.lptrp_no === lptrp_no);
@@ -164,7 +168,6 @@ export function listProblems(
     }
   }
   // The route line depends on both ends.
-  const { results } = landmarkResults(lists);
   for (const [end, id] of [
     ["terminal", terminal],
     ["downtown end", downtownEnd],

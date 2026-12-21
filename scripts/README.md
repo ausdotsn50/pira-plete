@@ -8,7 +8,7 @@ The source files are local only. Most scripts take their folder as an argument, 
 
 `docs/route-data-sop.md` has the steps for a route: their order, who does each one, the limits and the checklist. This section has only the commands.
 
-- `pnpm data:draw-road <n> <drafts>` draws the road of the route along the streets of the route plan, with no landmarks. See "The road" below.
+- `pnpm data:draw-road <n> <drafts>` draws the road of the route along the streets of the route plan, with no landmarks. For a new route, run `pnpm data:routes` first, to get its fare guide total. See "The road" below.
 - `pnpm data:draft-pins <n> <sources> <drafts>` drafts a pin for each fare-guide landmark that has no pin yet (ADR 0018). The route must be in the script's `ROUTE_GUIDES` table. The pins go on the road in `<drafts>/route-<n>-lptrp.geojson`, and the script stops when that file does not exist. Open the link in `<drafts>/route-<n>-review-url.txt` to see the drafts. It also adds each draft to the landmark list of the route. See "The landmark list" below.
 - Accepted pins go in `<sources>/route-<n>-pins.geojson`. Keep the `id` of each pin. An accepted pin always wins over a draft. Each one also needs its source in the landmark list.
 - `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table. Run it again after the pins or a landmark list change.
@@ -45,7 +45,8 @@ The limits that `pnpm data:status` checks (ADR 0021 and ADR 0022):
 `pnpm data:draw-road 10 exclude/drafts` draws the road of route 10 (step 2 of the SOP). It takes less than a second, uses no network, and gives the same line each time.
 
 - The streets and their order come from the route plan (`street_sequence` in `data/routes.json`). Their shape and one-way directions come from our own street map, `public/map/tacloban.pmtiles`.
-- A new route first needs two things in `scripts/route-streets.mts`: the map's names for its streets in `STREETS`, and the position of its terminal in `PLACES`. Never take that position from the km of a landmark.
+- A new route first needs its fare guide total. Add the route to `GUIDE_ROUTES` in `scripts/build-routes.mts`, then run `pnpm data:routes <sources>`, then `pnpm data:draw-road`. Without the total, the script stops and writes nothing, because it cannot check the limits.
+- A new route also needs two things in `scripts/route-streets.mts`: the map's names for its streets in `STREETS`, and the position of its terminal in `PLACES`. Never take that position from the km of a landmark.
 - It writes `<drafts>/route-<n>-lptrp.geojson`, with the line and the point where each street starts. Open the link in `<drafts>/route-<n>-lptrp-url.txt` to check the line by eye.
 - It prints the length of the line, the length in the route plan and the fare guide total, with the limits of ADR 0021 and ADR 0022. It writes the line also when a limit is exceeded, because a person must look at it.
 - It prints the streets in order, each street that the line misses or adds, and each place where the line turns back on the same road.

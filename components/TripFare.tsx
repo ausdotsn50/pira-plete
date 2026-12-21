@@ -14,7 +14,7 @@ type TripFareProps = {
 };
 
 /**
- * A trip's Fare tab: both official fares as two ruled rows, who pays each
+ * A trip's Fare tab: both fares as two ruled rows, who pays each
  * under its name and the fare at 30px on the right, the discounted one in
  * teal as on the trip options; then, for a part km, that the fares are
  * calculated and not printed by the LTFRB; then, when a fare has centavos,
@@ -59,7 +59,7 @@ export function TripFare({ fare, rideKm, estimated }: TripFareProps) {
       {fare.calculated && (
         <p className="caption mt-3 text-muted">
           Calculated for {estimated ? "about " : ""}
-          {formatKm(rideKm)} km. The LTFRB fare guide lists whole km only.
+          {formatKm(rideKm)} km. The LTFRB fare table lists whole km only.
         </p>
       )}
       <PayBox fare={fare} />

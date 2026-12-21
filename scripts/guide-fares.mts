@@ -2,7 +2,7 @@
 // step 6), for scripts/fare-check.mts. Every fare and km comes from the app's
 // own functions in lib/, so this checks what a commuter sees.
 import { forwardKm, shortestForwardPass, tripBetween } from "../lib/distance";
-import { addOnFare, fare } from "../lib/fare";
+import { addOnFares, fare } from "../lib/fare";
 import { formatPeso } from "../lib/money";
 import { toMetre } from "../lib/route-line";
 import type { FarePeriod, Place, Route, RouteStop } from "../lib/schema";
@@ -61,7 +61,8 @@ function printedRate({ plate, computation }: FareGuide) {
     throw new Error(`Can't read the rate printed on guide ${plate}`);
   }
   return {
-    period: { base_km: Number(baseKm), rounding_step: Number(step) },
+    base_km: Number(baseKm),
+    rounding_step: centavos(Number(step)),
     regular: {
       base: toCentavos(regularBase),
       per_km: toCentavos(regularPerKm),
@@ -290,8 +291,7 @@ export function checkGuide({
         from,
         to: row.landmark,
         km: rideKm,
-        regular: addOnFare(rate.period, rate.regular, rideKm),
-        discounted: addOnFare(rate.period, rate.discounted, rideKm),
+        ...addOnFares(rate, rideKm),
       };
       fares.push(landmarkFare);
       for (const kind of ["regular", "discounted"] as const) {
@@ -391,10 +391,7 @@ export function checkPairs({
         toId,
       )?.rideKm;
       if (guideKm === undefined) continue;
-      const byGuide = {
-        regular: addOnFare(period, period.regular, guideKm),
-        discounted: addOnFare(period, period.discounted, guideKm),
-      };
+      const byGuide = addOnFares(period, guideKm);
       if (byGuide.regular !== regular || byGuide.discounted !== discounted) {
         problems.push(
           `${from} to ${to}: ${bothFares(price)} for ${rideKm} km, and the guide's ${guideKm} km gives ${bothFares(byGuide)}`,

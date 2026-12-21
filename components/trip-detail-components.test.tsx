@@ -112,7 +112,7 @@ describe("TripFare for a part km", () => {
 
   it("says the fare is calculated, under both fares", () => {
     expect(partKm(8.8, false)).toMatch(
-      /₱23\.50.*₱19\.00Calculated for 8\.8 km\. The LTFRB fare guide lists whole km only\.Have ₱24 ready/,
+      /₱23\.50.*₱19\.00Calculated for 8\.8 km\. The LTFRB fare table lists whole km only\.Have ₱24 ready/,
     );
   });
 

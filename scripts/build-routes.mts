@@ -487,6 +487,7 @@ for (const [lptrpNo, routeStops] of [
         landmarks: routeStops.map((stop) => stop.place_id),
       },
       landmarkLists,
+      landmarkResult,
     ),
   );
 }

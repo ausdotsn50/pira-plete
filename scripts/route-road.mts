@@ -343,6 +343,20 @@ export function drawRoad(
 }
 
 /**
+ * Whether a stretch of the line starts a street of the route plan. A street
+ * counts once for all its stretches in a row, such as San Jose Road and
+ * Airport Road, which are one street in the route plan.
+ */
+export const startsStreet = (
+  streets: readonly Pick<Stretch, "lptrp_name">[],
+  i: number,
+): boolean =>
+  streets[i]!.lptrp_name !== null &&
+  streets[i]!.lptrp_name !==
+    streets.slice(0, i).findLast((street) => street.lptrp_name !== null)
+      ?.lptrp_name;
+
+/**
  * The streets of the route plan that the line misses, and the streets that it
  * adds: a listed one out of order, or a road that isn't listed and is too long
  * to be only a link between two streets.
@@ -356,9 +370,7 @@ export function compareStreets<T extends Stretch>(
   const onLine = streets.filter(({ lptrp_name, from_km, to_km }, i) =>
     lptrp_name === null
       ? to_km - from_km > MAX_UNLISTED_KM
-      : lptrp_name !==
-        streets.slice(0, i).findLast((street) => street.lptrp_name !== null)
-          ?.lptrp_name,
+      : startsStreet(streets, i),
   );
   // The most streets that both have in the same order: `most[i][j]` counts
   // them from listed[i] and onLine[j] on.

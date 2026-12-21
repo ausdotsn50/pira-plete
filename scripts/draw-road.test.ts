@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { Route } from "../lib/schema";
+import type { Route, RouteStop } from "../lib/schema";
 
 let folder: string;
 beforeEach(() => {
@@ -103,6 +103,34 @@ describe("pnpm data:draw-road", () => {
     expect(decodeURIComponent(url.slice(prefix.length).trim())).toBe(
       written("route-8-lptrp.geojson"),
     );
+  });
+
+  it("stops, and writes nothing, on a route without a fare guide total", () => {
+    // Route 8 as a new route has it: no total and no landmarks.
+    const file = path.join(folder, "data", "routes.json");
+    const routes = JSON.parse(readFileSync(file, "utf8")) as Route[];
+    writeFileSync(
+      file,
+      JSON.stringify(
+        routes.map((route) =>
+          route.lptrp_no === 8 ? { ...route, circuit_km: undefined } : route,
+        ),
+      ),
+    );
+    const stopsFile = path.join(folder, "data", "route-stops.json");
+    const stops = JSON.parse(readFileSync(stopsFile, "utf8")) as RouteStop[];
+    writeFileSync(
+      stopsFile,
+      JSON.stringify(stops.filter(({ lptrp_no }) => lptrp_no !== 8)),
+    );
+
+    const { status, stdout, stderr } = run("8", "drafts");
+    expect(status).toBe(1);
+    expect(stdout).toBe("");
+    expect(stderr).toContain(
+      "Route 8 has no fare guide total in data/routes.json: add it to GUIDE_ROUTES in scripts/build-routes.mts and run pnpm data:routes first",
+    );
+    expect(existsSync(path.join(folder, "drafts"))).toBe(false);
   });
 
   it("stops on a route without street names, and without arguments", () => {

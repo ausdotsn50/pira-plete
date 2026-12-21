@@ -148,6 +148,7 @@ problems.push(
       landmarks: stops.map((stop) => stop.id),
     },
     lists,
+    results,
   ),
 );
 if (problems.length > 0) {
@@ -319,7 +320,7 @@ const path = pathOf(
 );
 const anchorAt = anchorsOn(path, known);
 const line = path.line;
-const route = { distance: path.vertexKm.at(-1)! * 1000 };
+const roadKm = path.vertexKm.at(-1)!;
 const anchors = stops.filter((s) => known.has(s.id));
 
 // ---------- draft each unpinned landmark ----------
@@ -406,7 +407,7 @@ const review = {
       type: "Feature",
       properties: {
         name: `Route ${lptrpNo} road along the LPTRP streets`,
-        km: Number((route.distance / 1000).toFixed(2)),
+        km: Number(roadKm.toFixed(2)),
         stroke: "#555555",
       },
       geometry: { type: "LineString", coordinates: line },
@@ -440,7 +441,7 @@ for (const [i, a] of anchorAt.entries())
       `  anchor km ${anchorAt[i - 1]!.chainage} to ${a.chainage}: guide ${(a.chainage - anchorAt[i - 1]!.chainage).toFixed(1)} km, path ${(a.pathKm - anchorAt[i - 1]!.pathKm).toFixed(2)} km`,
     );
 console.log(
-  `Route ${lptrpNo}: guide ${config.file} p. ${config.page} (plate ${guide.plate}), circuit ${circuitKm} km; its road has ${anchors.length} anchors and is ${(route.distance / 1000).toFixed(2)} km`,
+  `Route ${lptrpNo}: guide ${config.file} p. ${config.page} (plate ${guide.plate}), circuit ${circuitKm} km; its road has ${anchors.length} anchors and is ${roadKm.toFixed(2)} km`,
 );
 for (const d of drafts)
   console.log(
