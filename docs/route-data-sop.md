@@ -19,6 +19,8 @@ Nobody changes a number in an official document to make a check pass. The reason
 
 Each route has one GitHub issue with the checklist at the end of this page. Finish one route before you start the next one. A parked route counts as finished for now.
 
+Each route goes through every step with its own documents. No route takes its stops or its line from another route.
+
 ### 1. Compare the documents (agent)
 
 1. Find the fare guide of the route for each vehicle type.
@@ -26,7 +28,7 @@ Each route has one GitHub issue with the checklist at the end of this page. Fini
 3. If they differ by 2 km or less, write the difference as a flag on the route and continue.
 4. If they differ by more than 2 km, park the route.
 
-If a route has several guides for one vehicle type, use the one whose landmarks are on the streets of the route plan. If a route has no guide, it stays in the list with no fare, and these steps end here.
+If a route has several guides for one vehicle type, use the one whose landmarks are on the streets of the route plan. If two guides for one vehicle type list the same landmarks and km, use either one. The fare check compares the other. If a route has no guide, it stays in the list with no fare, and these steps end here.
 
 ### 2. Draw the road (agent), then check it (person)
 
@@ -102,7 +104,7 @@ Add the new rate through `scripts/build-fares.mts`. Then do step 6 again for eve
 
 ## Checklist for the route issue
 
-A route is done when every box is ticked.
+When every box is ticked, the route is done.
 
 ```markdown
 Agent:
