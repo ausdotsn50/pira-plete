@@ -41,6 +41,7 @@ No landmark goes on the line before the person accepts the road. A wrong road mo
 ### 3. Find the landmarks (agent)
 
 1. The script puts a draft pin for each landmark at its km along the road.
+   If OpenStreetMap has the place, the pin goes to the point of the road that is nearest to it (ADR 0024).
 2. The agent searches for each landmark in OpenStreetMap, in street photos, and in local pages that give an address.
 3. The agent writes the result of each search in the landmark list of the route. This list is a local working file.
 
@@ -49,6 +50,7 @@ No landmark goes on the line before the person accepts the road. A wrong road mo
 The person gives each landmark one result:
 
 - Accepted: a source other than the km shows the place. The list names the source. "Local knowledge" and "visit" are sources.
+  The pin is always on the road. A pin from OpenStreetMap is the point of the road nearest to the place.
 - Not found: no source shows the place. The list has the date and the places searched. The landmark has no pin, but it keeps its km and its fares.
 
 The person can look in any map service, and places the pin by hand in geojson.io. Do not copy a position from Google Maps, because its terms do not allow that. If only Google Maps shows a place, the landmark is "not found".

@@ -1,6 +1,6 @@
 # Landmark pins are drafted by a script and accepted by a person
 
-Status: accepted, 2026-12-20
+Status: accepted, 2026-12-20. Its first rule is replaced by ADR 0024.
 
 The fare guides for the 18 routes name about 160 landmarks, and most of them have no match by name on OpenStreetMap. To pin all of them by hand from nothing holds back every route. So a script drafts each pin, and a person accepts it, moves it or removes it.
 
