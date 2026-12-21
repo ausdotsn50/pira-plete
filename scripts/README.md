@@ -1,19 +1,19 @@
 # Data scripts
 
-The scripts here write everything in `data/`. Never edit those files by hand. Each script's header comment gives its arguments and what it reads. This page gives the order and the pitfalls.
+The scripts here write everything in `data/`. Never edit those files by hand. Each script's header comment gives its arguments and what it reads. This page gives the commands for a route and the pitfalls.
 
 The source files are local only. Most scripts take their folder as an argument, usually `exclude/docs/data-sources` for sources and `exclude/drafts` for working files.
 
-## Adding or fixing a route
+## The commands for a route
 
-Run the steps in this order. Each step reads what the step before it wrote.
+`docs/route-data-sop.md` has the steps for a route: their order, who does each one, the limits and the checklist. This section has only the commands.
 
-1. `pnpm data:draft-pins <n> <sources> <drafts>` drafts a pin for each fare-guide landmark that has no pin yet (ADR 0018). The route must be in the script's `ROUTE_GUIDES` table. Open the link in `<drafts>/route-<n>-review-url.txt` to see the drafts.
-2. A person moves the wrong pins in geojson.io and saves the accepted pins as `<sources>/route-<n>-pins.geojson`. An accepted pin always wins over a draft.
-3. `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table.
-4. `pnpm data:trace <n> <traces> --refresh` traces the line into `data/lines/<n>.geojson`. The route needs its street names in the script's `STREETS` table. After a person checks the line by eye, trace again with `--checked-by-eye`.
-5. `pnpm data:places <sources>` updates which routes pass near each place on the map.
-6. `pnpm data:status` lists what each route still needs. When a route's status changes, update its row in `lib/route-status.test.ts`.
+- `pnpm data:draft-pins <n> <sources> <drafts>` drafts a pin for each fare-guide landmark that has no pin yet (ADR 0018). The route must be in the script's `ROUTE_GUIDES` table. If `<drafts>/route-<n>-lptrp.geojson` exists, the pins go on that line. If it does not exist, the script makes its own road, which can be wrong. Open the link in `<drafts>/route-<n>-review-url.txt` to see the drafts.
+- Accepted pins go in `<sources>/route-<n>-pins.geojson`. Keep the `id` of each pin. An accepted pin always wins over a draft.
+- `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table. Run it again after the pins change.
+- `pnpm data:trace <n> <traces> --refresh` traces the final line through the pins into `data/lines/<n>.geojson`. The route needs its street names in the script's `STREETS` table. After a person checks the line by eye, trace again with `--checked-by-eye`.
+- `pnpm data:places <sources>` updates which routes pass near each place on the map. Run it after the line changes.
+- `pnpm data:status` lists what each route still needs. When a route's status changes, update its row in `lib/route-status.test.ts`.
 
 A route needs five parts to show in production:
 

@@ -1,6 +1,6 @@
 # A route stops when its sources disagree by more than a set number of km
 
-Status: accepted, 2026-12-21
+Status: accepted, 2026-12-21. ADR 0022 raises the 1.5 km limit to 2 km.
 
 A route has two official documents, the route plan (LPTRP, LTFRB MC 2024-035) and the LTFRB fare guide, and one line that we draw. They rarely agree exactly. The route plan decides the streets and the fare guide decides the km, as in ADR 0017. This decision says how large a difference can be before the route stops.
 
