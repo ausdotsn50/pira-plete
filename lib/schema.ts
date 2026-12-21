@@ -79,7 +79,9 @@ export const PlaceSchema = z.strictObject({
     .strictObject({
       lat: z.number().min(-90).max(90),
       lng: z.number().min(-180).max(180),
-      source: z.enum(["manual", "survey"]),
+      // "draft": placed by a script and not yet accepted by eye (ADR 0018).
+      // A route with a draft pin stays out of production (completeness.ts).
+      source: z.enum(["manual", "survey", "draft"]),
     })
     .optional(),
   // Its record on the map, a link only: the pin stays the reference.
@@ -87,18 +89,22 @@ export const PlaceSchema = z.strictObject({
 });
 export type Place = z.infer<typeof PlaceSchema>;
 
-// A landmark on a route's fare-landmark matrix. chainage_km is km along the
-// whole loop from km 0; printed_direction and printed_km are exactly as on
-// the matrix, kept only to check data entry against the plate.
+// A landmark on a route's fare-landmark matrix or LTFRB fare guide (ADR
+// 0017). chainage_km is km along the whole loop from km 0; printed_direction
+// and printed_km are exactly as printed, kept only to check data entry
+// against the plate. A guide prints a terminal at a part km (8.8).
 export const RouteStopSchema = z.strictObject({
   lptrp_no: lptrpNo,
   place_id: slug,
   chainage_km: distance,
   printed_direction: z.enum(["inbound", "outbound"]),
-  printed_km: z.int().nonnegative(),
+  printed_km: z.number().nonnegative(),
   matrix_plate: z
     .string()
-    .regex(/^\d+$/, "use the plate number, for example 084402"),
+    .regex(
+      /^[A-Z0-9]+$/,
+      "use the plate as printed, for example 084402 or HVP458",
+    ),
 });
 export type RouteStop = z.infer<typeof RouteStopSchema>;
 
@@ -184,7 +190,7 @@ export const RouteLineSchema = z.strictObject({
 export type RouteLine = z.infer<typeof RouteLineSchema>;
 
 // One photo of a route's vehicle (decision 0010), written by
-// scripts/build-photos.mts from Dina's originals: the cleaned copy in
+// scripts/build-photos.mts from the original photos: the cleaned copy in
 // public/, its size and which side of the vehicle it shows.
 export const RoutePhotoSchema = z.strictObject({
   lptrp_no: lptrpNo,

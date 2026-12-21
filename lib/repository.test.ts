@@ -6,7 +6,9 @@ import { createRouteRepository } from "./repository";
 import {
   completeDataset,
   fares2026,
+  places,
   route7,
+  route7Line,
   route7Stops,
 } from "./test-fixtures";
 
@@ -34,6 +36,22 @@ describe("listRoutes", () => {
       "route_line",
       { ...completeDataset(), routes: [{ ...route7, official_length_km: 20 }] },
     ],
+    // A line that passes T8 to T11 but that nobody has checked by eye.
+    [
+      "checked_line",
+      {
+        ...completeDataset(),
+        lines: {
+          "7.geojson": {
+            ...route7Line,
+            properties: {
+              ...route7Line.properties,
+              path_confidence: "router_guess",
+            },
+          },
+        },
+      },
+    ],
     [
       "fare_period",
       {
@@ -47,6 +65,19 @@ describe("listRoutes", () => {
       {
         ...completeDataset(),
         routes: [{ ...route7, vehicle_class: undefined }],
+      },
+    ],
+    // A pin a script drafted and nobody accepted yet (ADR 0018): the same
+    // point, so the line still passes, but the route stays a preview.
+    [
+      "accepted_pins",
+      {
+        ...completeDataset(),
+        places: places.map((place) =>
+          place.coords
+            ? { ...place, coords: { ...place.coords, source: "draft" } }
+            : place,
+        ),
       },
     ],
   ];

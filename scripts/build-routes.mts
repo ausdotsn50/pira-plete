@@ -9,13 +9,18 @@
 //   pnpm data:routes <folder holding the source files>
 //
 // Every route is listed and has a page with its LPTRP facts (decision 0015).
-// Only route 7 has a matrix so far; route 9 rides part of route 7's loop, so
-// it takes that part's km and line (decision 0016). Those two get stops, a
-// circuit and a fare class. It rewrites those files whole; a general matrix
-// ingest comes later. lib/dataset.ts checks the result on every build and
-// test run.
-import { readFileSync, writeFileSync } from "node:fs";
+// Route 7 takes its landmarks and km from the matrix photographed in a unit.
+// Routes in GUIDE_ROUTES take theirs from the LTFRB fare guides
+// (fare-matrices/guides.json, ADR 0017); their pins come from
+// route-<n>-pins.geojson (placed or accepted by eye) and, for the rest,
+// route-<n>-pins.draft.geojson (placed by a script, ADR 0018), which keep
+// the route out of production until accepted. Route 9's line is still route
+// 7's between its two passes of Robinsons (decision 0016). It rewrites these
+// files whole. lib/dataset.ts checks the result on every build and test run.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { guidePlaceId, PLACE_IDS } from "./guide-places.mts";
 
 const LPTRP_FILE = "lptrp-2024-035-routes.json";
 const MATRIX_FILE = "matrix-084402-marasbaras.json";
@@ -26,27 +31,29 @@ const LPTRP_NO = 7;
 const PLATE = "084402";
 
 // Entered by hand: the LPTRP file doesn't have these.
-const FRANCHISE_CASES = ["VIII-2019-0147"]; // from the operator's fare guide (TAMADOTCO)
-
-// Our stable ID for each landmark as the matrix prints it. The display name
-// stays in the sticker's wording until proper names are added.
-const PLACE_IDS: Record<string, string> = {
-  NIA: "nia",
-  "Mikyu Mart": "mikyu-mart",
-  Robinsons: "robinsons-south",
-  "AEP Signshop": "aep-signshop",
-  "Kalipayan Road": "kalipayan-road",
-  "Redemptorist Church": "redemptorist-church",
-  "Sto Niño Church": "sto-nino-church",
-  Savemore: "savemore",
-  "Corner Sto Niño St": "corner-sto-nino-st",
-};
+const FRANCHISE_CASES = ["VIII-2019-0147"]; // from the route's fare guide
 
 // Other names a place goes by, so later matrices can be matched to it.
 const NAMES_SEEN: Record<string, string[]> = {
   // "Robinsons South" is the LPTRP's name for it (routes 9 and 19).
   "robinsons-south": ["Robinsons South", "Robinsons Tacloban"],
 };
+
+// ADR 0017: the LTFRB fare guide each route takes (its file and page in
+// guides.json), and which of its two printed directions runs from the
+// terminal to downtown. Only traditional PUJ guides, which prove the class.
+const GUIDES_FILE = "fare-matrices/guides.json";
+const GUIDE_ROUTES: Record<
+  number,
+  { file: string; page: number; inbound: 0 | 1 }
+> = {
+  8: { file: "traditional", page: 3, inbound: 1 },
+  9: { file: "traditional", page: 26, inbound: 1 },
+  10: { file: "traditional", page: 22, inbound: 1 },
+};
+
+// A guide's spelling of a place that already has an ID. Any other landmark's
+// ID is its name in lowercase words joined by hyphens.
 
 type LptrpRoute = {
   lptrp_no: number;
@@ -223,7 +230,7 @@ pins.features.forEach((feature, i) => {
 // --- Route 9, from route 7's matrix and line (local decision 0016) ---
 //
 // Route 9 (Robinsons South) runs route 7's loop without the NIA stretch:
-// Dina rode it and confirmed that, and that it's a traditional PUJ
+// a ride on it confirmed that, and that it's a traditional PUJ
 // (2026-10-24). So its landmarks are route 7's from Robinsons round to
 // Robinsons, each 2 km earlier on its own loop with the same matrix km
 // between them, and its line is route 7's traced line between its two
@@ -340,6 +347,145 @@ if (cutFromKm === undefined || cutToKm === undefined) {
   );
 }
 
+// --- Routes from the LTFRB fare guides (ADR 0017) ---
+
+type GuideRow = { km: number; landmark: string };
+type Guide = {
+  file: string;
+  page: number;
+  vehicle_class: string;
+  plate: string;
+  case_no: string;
+  lptrp_no: number | null;
+  directions: { printed_name: string; rows: GuideRow[] }[];
+};
+type GuideStop = (typeof stops)[number];
+type PinSource = "manual" | "draft";
+
+const guides = (readJson(GUIDES_FILE) as { guides: Guide[] }).guides;
+const guideRoutes = new Map<
+  number,
+  { guide: Guide; circuitKm: number; stops: GuideStop[] }
+>();
+// Each place's name and other spellings, in the order first seen, after
+// route 7's.
+const guideNames = new Map<string, Set<string>>();
+
+for (const [no, config] of Object.entries(GUIDE_ROUTES)) {
+  const lptrpNo = Number(no);
+  const guide = guides.find(
+    (candidate) =>
+      candidate.file === config.file && candidate.page === config.page,
+  );
+  if (!guide) {
+    problems.push(
+      `route ${lptrpNo}: no guide ${config.file} p. ${config.page}`,
+    );
+    continue;
+  }
+  if (guide.lptrp_no !== lptrpNo) {
+    problems.push(
+      `route ${lptrpNo}: guide ${config.file} p. ${config.page} is matched to route ${guide.lptrp_no}`,
+    );
+  }
+  if (guide.vehicle_class !== "traditional_puj") {
+    problems.push(
+      `route ${lptrpNo}: guide ${config.file} p. ${config.page} is a ${guide.vehicle_class} guide`,
+    );
+  }
+  const directionRows = {
+    inbound: guide.directions[config.inbound]?.rows ?? [],
+    outbound: guide.directions[1 - config.inbound]?.rows ?? [],
+  };
+  const { inbound: inRows, outbound: outRows } = directionRows;
+  // The two directions make one loop, as on route 7's matrix.
+  if (inRows.at(-1)?.landmark !== outRows[0]?.landmark) {
+    problems.push(
+      `route ${lptrpNo}: inbound doesn't end where outbound starts`,
+    );
+  }
+  if (outRows.at(-1)?.landmark !== inRows[0]?.landmark) {
+    problems.push(
+      `route ${lptrpNo}: outbound doesn't end where inbound starts`,
+    );
+  }
+  const inKm = inRows.at(-1)?.km ?? 0;
+  const guideCircuitKm = Number((inKm + (outRows.at(-1)?.km ?? 0)).toFixed(3));
+  const guideStops: GuideStop[] = [];
+  for (const direction of ["inbound", "outbound"] as const) {
+    const start = direction === "inbound" ? 0 : inKm;
+    for (const row of directionRows[direction].slice(0, -1)) {
+      const landmark = row.landmark.normalize("NFC");
+      const placeId = guidePlaceId(landmark);
+      if (!names.has(placeId)) {
+        const seen = guideNames.get(placeId) ?? new Set<string>();
+        seen.add(landmark);
+        guideNames.set(placeId, seen);
+      }
+      guideStops.push({
+        lptrp_no: lptrpNo,
+        place_id: placeId,
+        chainage_km: Number(((start + row.km) % guideCircuitKm).toFixed(3)),
+        printed_direction: direction,
+        printed_km: row.km,
+        matrix_plate: guide.plate,
+      });
+    }
+  }
+  guideStops.sort((a, b) => a.chainage_km - b.chainage_km);
+  guideRoutes.set(lptrpNo, {
+    guide,
+    circuitKm: guideCircuitKm,
+    stops: guideStops,
+  });
+}
+
+// Route 9 had its km from route 7's matrix (decision 0016). Its own guide
+// replaces that; a km that differs would be a flag, so check it here.
+const route9 = guideRoutes.get(SHARED_NO);
+if (route9) {
+  const byKm = (list: GuideStop[]) =>
+    list.map((stop) => `${stop.chainage_km} ${stop.place_id}`).join(", ");
+  if (byKm(route9.stops) !== byKm(sharedStops)) {
+    problems.push(
+      `route ${SHARED_NO}: its guide gives ${byKm(route9.stops)}; route ${LPTRP_NO}'s matrix gave ${byKm(sharedStops)}. Record the difference as a flag before building.`,
+    );
+  }
+}
+
+// Pins for the guide routes' places: accepted ones first, then drafts.
+const guideCoords = new Map<
+  string,
+  { lat: number; lng: number; source: PinSource }
+>();
+for (const lptrpNo of [...guideRoutes.keys(), 11]) {
+  for (const [file, source] of [
+    [`route-${lptrpNo}-pins.geojson`, "manual"],
+    [`route-${lptrpNo}-pins.draft.geojson`, "draft"],
+  ] as const) {
+    if (!existsSync(path.join(folder, file))) continue;
+    const features = (readJson(file) as Pins).features;
+    features.forEach((feature, i) => {
+      const id = feature.properties.id;
+      const [lng, lat] = feature.geometry.coordinates;
+      if (typeof id !== "string") {
+        problems.push(`${file} pin ${i} has no id`);
+      } else if (
+        feature.geometry.type !== "Point" ||
+        typeof lng !== "number" ||
+        typeof lat !== "number"
+      ) {
+        problems.push(
+          `${file} pin ${i}: "${id}" has no longitude and latitude`,
+        );
+      } else if (!coords.has(id) && !guideCoords.has(id)) {
+        // A pin placed or accepted by eye is never replaced by a draft.
+        guideCoords.set(id, { lat, lng, source });
+      }
+    });
+  }
+}
+
 if (problems.length > 0) {
   console.error(
     `Nothing written. ${problems.length} problem(s):\n- ${problems.join("\n- ")}`,
@@ -405,13 +551,26 @@ const OSM_IDS: Record<string, string> = {
   savemore: "node/3836785861",
 };
 
-const places = [...names].map(([id, name]) => ({
-  id,
-  name,
-  names_seen: NAMES_SEEN[id] ?? [],
-  coords: coords.get(id),
-  osm_id: OSM_IDS[id],
-}));
+const places = [
+  ...[...names].map(([id, name]) => ({
+    id,
+    name,
+    names_seen: NAMES_SEEN[id] ?? [],
+    coords: coords.get(id) ?? guideCoords.get(id),
+    osm_id: OSM_IDS[id],
+  })),
+  // The guide routes' own places, under the guide's first spelling.
+  ...[...guideNames].map(([id, spellings]) => {
+    const [name = id, ...others] = spellings;
+    return {
+      id,
+      name,
+      names_seen: [...others, ...(NAMES_SEEN[id] ?? [])],
+      coords: guideCoords.get(id),
+      osm_id: OSM_IDS[id],
+    };
+  }),
+];
 
 // One record per LPTRP route, keys in the same order for every route. What
 // only a matrix can tell (circuit, fare class, franchise cases) is set for
@@ -419,6 +578,8 @@ const places = [...names].map(([id, name]) => ({
 // it's left out for the rest, which JSON drops when undefined.
 const routeRecord = (entry: LptrpRoute) => {
   const fromMatrix = entry.lptrp_no === LPTRP_NO;
+  const fromGuide = guideRoutes.get(entry.lptrp_no);
+  if (fromGuide) return guideRouteRecord(entry, fromGuide);
   const shared = entry.lptrp_no === SHARED_NO;
   const streets = entry.sequence.map((item) => item.name);
   const first = streets[0];
@@ -428,7 +589,7 @@ const routeRecord = (entry: LptrpRoute) => {
     name: entry.name,
     slug: entry.id.replace(/^r\d{2}-/, ""),
     // The matrix's title ("LTFRB Traditional PUJ", checked above) proves it
-    // for route 7; Dina confirmed it for route 9 (2026-10-24).
+    // for route 7; a ride confirmed it for route 9 (2026-10-24).
     vehicle_class: fromMatrix || shared ? "traditional_puj" : undefined,
     lptrp_mode: entry.mode,
     authorized_units: entry.authorized_units,
@@ -455,6 +616,43 @@ const routeRecord = (entry: LptrpRoute) => {
   };
 };
 
+// A route from a fare guide (ADR 0017): a traditional PUJ guide proves the
+// class, and the guide's out and back km make the circuit.
+function guideRouteRecord(
+  entry: LptrpRoute,
+  { guide, circuitKm: guideCircuitKm }: { guide: Guide; circuitKm: number },
+) {
+  const streets = entry.sequence.map((item) => item.name);
+  const first = streets[0];
+  const last = streets.at(-1);
+  const official = entry.official_length_km;
+  return {
+    lptrp_no: entry.lptrp_no,
+    name: entry.name,
+    slug: entry.id.replace(/^r\d{2}-/, ""),
+    vehicle_class: "traditional_puj",
+    lptrp_mode: entry.mode,
+    authorized_units: entry.authorized_units,
+    official_length_km: official,
+    street_sequence: streets,
+    circuit_km: guideCircuitKm,
+    franchise_cases: [guide.case_no],
+    flags: [
+      ...(entry.flags ?? []).map((flag) => `LPTRP transcription: ${flag}`),
+      ...(first === last
+        ? []
+        : [
+            `The LPTRP's street sequence starts at "${first}" and ends at "${last}"; kept as written.`,
+          ]),
+      ...(guideCircuitKm !== official
+        ? [
+            `The LTFRB fare guide (plate ${guide.plate}) gives a ${guideCircuitKm} km circuit; the LPTRP gives ${official} km.`,
+          ]
+        : []),
+    ],
+  };
+}
+
 const routes = lptrpRoutes.map(routeRecord);
 
 const write = (file: string, records: unknown[]) =>
@@ -465,14 +663,33 @@ const write = (file: string, records: unknown[]) =>
 
 write("routes.json", routes);
 write("places.json", places);
-write("route-stops.json", [...stops, ...sharedStops]);
+write("route-stops.json", [
+  ...stops,
+  ...[...guideRoutes.keys()]
+    .sort((a, b) => a - b)
+    .flatMap((lptrpNo) => guideRoutes.get(lptrpNo)!.stops),
+]);
 writeFileSync(lineFile(SHARED_NO), `${JSON.stringify(sharedLine)}\n`);
 
-const unpinned = places
-  .filter((place) => !place.coords)
-  .map((place) => place.id);
+const unpinned = [...names.keys()].filter((id) => !coords.has(id));
 console.log(
-  `Wrote ${routes.length} routes from the LPTRP. Route ${LPTRP_NO}: ${stops.length} stops, ${places.length} places, ${coords.size} pinned` +
+  `Wrote ${routes.length} routes from the LPTRP. Route ${LPTRP_NO}: ${stops.length} stops, ${names.size} places, ${coords.size} pinned` +
     (unpinned.length > 0 ? ` (not pinned yet: ${unpinned.join(", ")})` : "") +
-    `. Route ${SHARED_NO} from route ${LPTRP_NO}: ${sharedStops.length} stops, a ${sharedCircuitKm} km circuit, a ${round(toKm - fromKm, 2)} km line.`,
+    `. Route ${SHARED_NO}'s line from route ${LPTRP_NO}'s: ${round(toKm - fromKm, 2)} km.`,
 );
+for (const [
+  lptrpNo,
+  { guide, circuitKm: guideCircuitKm, stops: guideStops },
+] of guideRoutes) {
+  const ids = new Set(guideStops.map((stop) => stop.place_id));
+  const drafted = [...ids].filter(
+    (id) => places.find((place) => place.id === id)?.coords?.source === "draft",
+  );
+  const unpinned = [...ids].filter(
+    (id) => !places.find((place) => place.id === id)?.coords,
+  );
+  console.log(
+    `Route ${lptrpNo} from guide ${guide.file} p. ${guide.page} (plate ${guide.plate}): ${guideStops.length} stops, a ${guideCircuitKm} km circuit, ${drafted.length} draft pins` +
+      (unpinned.length > 0 ? `, not pinned: ${unpinned.join(", ")}` : ""),
+  );
+}

@@ -406,7 +406,7 @@ console.log(
   `With a street ${count("street")}, a barangay ${count("barangay")}, a city or town ${count("city")}.`,
 );
 
-// For Dina to confirm by eye. Sharing a word proves nothing: Robinsons Bank
+// To be confirmed by eye. Sharing a word proves nothing: Robinsons Bank
 // is beside Robinsons, not the same place.
 console.log("\nMight be the same as a landmark:");
 for (const pin of pins) {

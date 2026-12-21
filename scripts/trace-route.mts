@@ -8,24 +8,50 @@
 // --refresh asks again (after the via-points change). Waypoints are the
 // route's pinned stops in chainage order, back to km 0, plus the via-points
 // in <sources>/route-<n>-via.json that keep the router on the LPTRP streets.
-// Dina checks the line by eye in geojson.io; --checked-by-eye records that.
+// A person checks the line by eye in geojson.io; --checked-by-eye records that.
 //
-// Route 7 is the only route set up so far; each route needs its own street
-// names (STREETS) and downtown loop (LOOPS) below.
+// Each route needs its own street names (STREETS) below. A downtown loop
+// (LOOPS) is saved as a segment by the route that traced it first (route 7's
+// south loop); other routes on the same loop don't overwrite it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const OSRM = "https://router.project-osrm.org/route/v1/driving";
 
 // OpenStreetMap's names for each LPTRP street, as normalized by normalize().
-// The LPTRP's own name always matches; other names only once Dina agrees.
+// The LPTRP's own name always matches; other names only once agreed by eye.
 const STREETS: Record<number, Record<string, string[]>> = {
   7: {
     // OpenStreetMap names the whole road from Marasbaras to Real Street
     // "Tacloban-Baybay South Road"; the LPTRP calls this stretch Tabuan
-    // National Highway. Same road, checked by eye by Dina on 2026-10-24.
+    // National Highway. Same road, checked by eye on 2026-10-24.
     "Tabuan National Highway": ["Tacloban-Baybay South Road"],
     "Real Street": [],
+    "Justice Romualdez Street": [],
+    "Rizal Avenue": [],
+    "Avenida Veteranos": [],
+  },
+  8: {
+    "Sergio Osmeña Avenue": ["President Sergio Osmeña Avenue"],
+    // No road is named Sabang Road on OpenStreetMap; Mendiola Boulevard joins
+    // Osmeña Avenue, Veteranos and Quezon Boulevard where the LPTRP puts it.
+    // To check by eye.
+    "Sabang Road": ["Mendiola Boulevard"],
+    "Avenida Veteranos": [],
+    "Real Street": [],
+    "Justice Romualdez Street": [],
+    "Quezon Boulevard": [],
+  },
+  10: {
+    // OpenStreetMap names the LPTRP's one road by its stretches. To check by eye.
+    "Picas-San Jose-DZR Airport Road": [
+      "Airport Road",
+      "San Jose Road",
+      "Picas Road",
+      "Purok 4 Burayan Road",
+    ],
+    // As on route 7: the stretch of Tacloban-Baybay South Road by Robinsons.
+    "Real Street": ["Tacloban-Baybay South Road"],
     "Justice Romualdez Street": [],
     "Rizal Avenue": [],
     "Avenida Veteranos": [],
@@ -83,7 +109,7 @@ if (!Number.isInteger(lptrpNo) || !sources) {
 }
 const streetNames = STREETS[lptrpNo];
 const loop = LOOPS[lptrpNo];
-if (!streetNames || !loop) {
+if (!streetNames) {
   console.error(`Route ${lptrpNo} isn't set up for tracing yet.`);
   process.exit(1);
 }
@@ -311,14 +337,18 @@ const streets = simplified.map((piece) => {
 
 // ---------- the downtown loop segment ----------
 
-const loopStart = streets.findIndex(
-  (street, i) =>
-    street.lptrp_name === loop.streets[0] &&
-    streets.slice(0, i).some((s) => s.lptrp_name === loop.before),
-);
-const loopEnd = streets.findIndex(
-  (street, i) => i > loopStart && street.lptrp_name === loop.after,
-);
+const loopStart = !loop
+  ? -1
+  : streets.findIndex(
+      (street, i) =>
+        street.lptrp_name === loop!.streets[0] &&
+        streets.slice(0, i).some((s) => s.lptrp_name === loop!.before),
+    );
+const loopEnd = !loop
+  ? -1
+  : streets.findIndex(
+      (street, i) => i > loopStart && street.lptrp_name === loop.after,
+    );
 const loopPieces =
   loopStart >= 0 && loopEnd > loopStart
     ? simplified.slice(loopStart, loopEnd)
@@ -339,7 +369,7 @@ const feature = {
 };
 writeFileSync(lineFile, `${JSON.stringify(feature)}\n`);
 
-if (loopPieces.length > 0) {
+if (loop && loopPieces.length > 0) {
   mkdirSync(path.join(dataDir, "segments"), { recursive: true });
   const segmentFile = path.join(dataDir, "segments", `${loop.name}.geojson`);
   const segment = {
@@ -385,8 +415,10 @@ for (const [i, waypoint] of waypoints.entries()) {
   );
   legKm += (osrmRoute.legs[i]?.distance ?? 0) / 1000;
 }
-console.log(
-  loopPieces.length > 0
-    ? `\nDowntown loop saved as data/segments/${loop.name}.geojson (${loopPieces.map((p) => p.lptrp).join(" → ")}).`
-    : `\nDowntown loop not found: the line doesn't go ${loop.before} → ${loop.streets.join(" → ")} → ${loop.after}.`,
-);
+if (loop) {
+  console.log(
+    loopPieces.length > 0
+      ? `\nDowntown loop saved as data/segments/${loop.name}.geojson (${loopPieces.map((p) => p.lptrp).join(" → ")}).`
+      : `\nDowntown loop not found: the line doesn't go ${loop.before} → ${loop.streets.join(" → ")} → ${loop.after}.`,
+  );
+}

@@ -45,7 +45,7 @@ const CLASS_WORDS: Record<VehicleClass, string> = {
  * Class 1 or 2 is a size, not worth a commuter's attention) or "Premium mini
  * bus" (route 20). The LPTRP class can't say whether a jeepney, a multicab or
  * a mini bus runs it (routes 7, 10 and 11 are all "PUJ Class 2" and run one
- * of each, Dina's photos, 2026-10-26), so the kind of vehicle waits until
+ * of each, from photos taken 2026-10-26), so the kind of vehicle waits until
  * it's recorded per route.
  */
 export function vehicleText(

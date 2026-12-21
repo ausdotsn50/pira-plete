@@ -1,5 +1,5 @@
 // The home sheet's greeting (decision 0013): good morning, noon, afternoon or
-// evening in Waray, by the hour in Manila. The wording is Dina's to confirm.
+// evening in Waray, by the hour in Manila. The wording is still to be confirmed.
 
 /** The greeting for an hour in Manila, 0 to 23. */
 export function greetingFor(hour: number): string {
