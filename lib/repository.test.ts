@@ -31,9 +31,17 @@ describe("listRoutes", () => {
   const missingOnePart: [MissingPart, RawDataset][] = [
     ["matrix_stops", { ...completeDataset(), routeStops: [] }],
     ["route_line", { ...completeDataset(), lines: {} }],
-    // A line that fails its checks counts as missing (T10: 14.02 km against 20).
+    // A line that fails its checks counts as missing (T10: 14.02 km against 15).
     [
       "route_line",
+      {
+        ...completeDataset(),
+        routes: [{ ...route7, circuit_km: 15, official_length_km: 15 }],
+      },
+    ],
+    // A fare guide of 14 km against 20 km in the route plan (ADR 0022).
+    [
+      "matching_lengths",
       { ...completeDataset(), routes: [{ ...route7, official_length_km: 20 }] },
     ],
     // A line that passes T8 to T11 but that nobody has checked by eye.

@@ -125,7 +125,6 @@ Person:
 
 Until these tickets are closed, the scripts do not do everything that this page says:
 
-- #54: the limits of steps 1 and 5
 - #55: the road without landmarks, in step 2
 - #56: the landmark list with "not found", in steps 3 and 4
 - #57: the fare check, in step 6

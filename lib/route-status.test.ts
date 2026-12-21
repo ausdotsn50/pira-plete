@@ -3,10 +3,10 @@
 // rebuild that changes any route's status fails here, so a route never drops
 // out of production, or gets into it, without someone meaning it. When a
 // route's work is done, update its row in the same change.
-// `pnpm data:status` prints the same parts, with the line checks each fails.
+// `pnpm data:status` prints the same parts, with the limits each route is over.
 import { describe, expect, it } from "vitest";
 
-import type { MissingPart } from "./completeness";
+import { lengthDifference, type MissingPart } from "./completeness";
 import { routeRepository } from "./data";
 
 const NOTHING_YET: MissingPart[] = [
@@ -53,6 +53,26 @@ describe("every route's status", () => {
     "route %i still needs what it did",
     (lptrpNo, route) => {
       expect(routeRepository.missingParts(route)).toEqual(EXPECTED[lptrpNo]);
+    },
+  );
+
+  // A difference within 2 km doesn't stop a route, but it is never silent.
+  const differing = routes.flatMap((route) => {
+    const difference = lengthDifference(route);
+    return difference && difference.km > 0
+      ? [[route.lptrp_no, route] as const]
+      : [];
+  });
+
+  it.each(differing)(
+    "route %i has a flag with both of its lengths",
+    (_, route) => {
+      const both = [route.circuit_km, route.official_length_km];
+      expect(
+        route.flags.filter((flag) =>
+          both.every((length) => flag.includes(` ${length} km`)),
+        ),
+      ).toHaveLength(1);
     },
   );
 });

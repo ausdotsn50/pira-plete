@@ -1,19 +1,33 @@
-// A route's traced line (data/lines) checked against the LPTRP and the fare
-// matrix, T8 to T11. A route only counts as complete when its line passes:
+// A route line (data/lines) checked against the route plan (LPTRP) and the
+// fare guide, T8 to T11. A route only counts as complete when its line passes:
 //   T8  its streets, in order, are the LPTRP's
 //   T9  the downtown loop runs once, one way, in the LPTRP's order
-//   T10 its length is within 3% of the LPTRP's
-//   T11 each pinned stop sits within 0.2 km of its chainage along it
+//   T10 its length is within 0.5 km of the closer of the two official lengths
+//   T11 from each pinned landmark to the next, it is within 0.2 km of the guide
+// The limits are in ADR 0021.
 import { distanceKm, type LatLng } from "./geo";
 import type { Place, Route, RouteLine, RouteStop } from "./schema";
 import { km, type Km } from "./types";
 
 /** T8: an unlisted link longer than this means the line left the LPTRP streets. */
 export const MAX_UNLISTED_KM = km(0.15);
-/** T10: how far the line's length may be from the LPTRP's, as a share. */
-export const LENGTH_TOLERANCE = 0.03;
-/** T11: how far a stop's km along the line may be from its chainage. */
-export const STOP_TOLERANCE_KM = km(0.2);
+/** T10: how far the line's length may be from the closer official length. */
+export const MAX_LENGTH_DIFFERENCE_KM = km(0.5);
+/** T11: how far a stretch between two landmarks may be from the fare guide's. */
+export const STRETCH_TOLERANCE_KM = km(0.2);
+
+/** A distance to the metre, for messages: 20.1574 is 20.157. */
+export const toMetre = (distance: number): Km =>
+  km(Number(distance.toFixed(3)));
+
+/**
+ * How far a difference is over its limit, to the metre: 16.22 − 14.22 is
+ * exactly 2 km here, whatever the floating point says. Undefined within it.
+ */
+export function kmOverLimit(difference: number, limit: Km): Km | undefined {
+  const over = toMetre(difference - limit);
+  return over > 0 ? over : undefined;
+}
 
 type Position = RouteLine["geometry"]["coordinates"][number];
 
@@ -170,25 +184,52 @@ export function lineProblems(
     );
   }
 
-  // T10
+  // T10. The fare guide's total is the circuit; a route without a guide has
+  // only the route plan's length.
   const lengthKm = lineLengthKm(line);
-  const official = route.official_length_km;
-  if (Math.abs(lengthKm - official) > official * LENGTH_TOLERANCE) {
+  const plan = { source: "route plan", km: route.official_length_km };
+  const guide = { source: "fare guide", km: route.circuit_km ?? Infinity };
+  const closer =
+    Math.abs(lengthKm - guide.km) < Math.abs(lengthKm - plan.km) ? guide : plan;
+  const lengthOffKm = Math.abs(lengthKm - closer.km);
+  const lengthOverKm = kmOverLimit(lengthOffKm, MAX_LENGTH_DIFFERENCE_KM);
+  if (lengthOverKm !== undefined) {
     problems.push(
-      `T10: the line is ${lengthKm.toFixed(2)} km; the LPTRP gives ${official} km (±${LENGTH_TOLERANCE * 100}%)`,
+      `T10: the line is ${toMetre(lengthKm)} km, ${toMetre(lengthOffKm)} km from the ${closer.source}'s ${closer.km} km (${lengthOverKm} km over the ${MAX_LENGTH_DIFFERENCE_KM} km limit)`,
     );
   }
 
-  // T11
+  // T11. Each stretch is measured on its own, so a small difference doesn't
+  // add up along the route. The line is a loop: the last landmark's next one
+  // is the first, past the end of the line.
+  const found: { name: string; chainageKm: number; lineKm: number }[] = [];
   for (const { stop, place, lineKm } of stopsAlongLine(line, stops, places)) {
     if (lineKm === undefined) {
       problems.push(`T11: ${place.name} isn't found along the line`);
-    } else if (Math.abs(lineKm - stop.chainage_km) > STOP_TOLERANCE_KM) {
-      problems.push(
-        `T11: ${place.name} is at km ${lineKm.toFixed(2)} along the line; its chainage is ${stop.chainage_km} km (±${STOP_TOLERANCE_KM} km)`,
-      );
+    } else {
+      found.push({ name: place.name, chainageKm: stop.chainage_km, lineKm });
     }
   }
+  const first = found[0];
+  if (first && found.length > 1 && route.circuit_km !== undefined) {
+    found.push({
+      name: first.name,
+      chainageKm: toMetre(first.chainageKm + route.circuit_km),
+      lineKm: first.lineKm + lengthKm,
+    });
+  }
+  found.slice(1).forEach((to, i) => {
+    const from = found[i]!;
+    const onLineKm = to.lineKm - from.lineKm;
+    const inGuideKm = to.chainageKm - from.chainageKm;
+    const offKm = Math.abs(onLineKm - inGuideKm);
+    const overKm = kmOverLimit(offKm, STRETCH_TOLERANCE_KM);
+    if (overKm !== undefined) {
+      problems.push(
+        `T11: ${from.name} (km ${from.chainageKm}) to ${to.name} (km ${to.chainageKm}) is ${toMetre(onLineKm)} km along the line and ${toMetre(inGuideKm)} km in the fare guide, ${toMetre(offKm)} km apart (${overKm} km over the ${STRETCH_TOLERANCE_KM} km limit)`,
+      );
+    }
+  });
 
   return problems;
 }

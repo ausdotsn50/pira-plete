@@ -108,16 +108,34 @@ describe("lineProblems", () => {
     );
   });
 
-  it("T10: rejects a line more than 3% off the LPTRP's length", () => {
+  it("T10: rejects a line more than 0.5 km from the closer of the two lengths", () => {
     const problems = problemsWith((raw) => {
-      raw.routes = [{ ...route7, official_length_km: 15 }];
+      raw.routes = [{ ...route7, circuit_km: 14.8, official_length_km: 15 }];
     });
-    expect(problems).toEqual([
-      "T10: the line is 14.02 km; the LPTRP gives 15 km (±3%)",
-    ]);
+    expect(problems).toContain(
+      "T10: the line is 14.022 km, 0.778 km from the fare guide's 14.8 km (0.278 km over the 0.5 km limit)",
+    );
   });
 
-  it("T11: rejects a stop more than 0.2 km from its chainage", () => {
+  it("T10: measures from the route plan's length when that is closer", () => {
+    const problems = problemsWith((raw) => {
+      raw.routes = [{ ...route7, circuit_km: 15, official_length_km: 14.8 }];
+    });
+    expect(problems).toContain(
+      "T10: the line is 14.022 km, 0.778 km from the route plan's 14.8 km (0.278 km over the 0.5 km limit)",
+    );
+  });
+
+  it("T10: allows a line close to only one of the two lengths", () => {
+    // 1.98 km from the route plan's length, but 0.02 km from the fare guide's.
+    expect(
+      problemsWith((raw) => {
+        raw.routes = [{ ...route7, official_length_km: 16 }];
+      }),
+    ).toEqual([]);
+  });
+
+  it("T11: rejects a stretch between two landmarks more than 0.2 km off the guide", () => {
     const problems = problemsWith((raw) => {
       raw.routeStops = route7Stops.map((stop) =>
         stop.place_id === "robinsons" && stop.chainage_km === 2
@@ -125,8 +143,55 @@ describe("lineProblems", () => {
           : stop,
       );
     });
+    expect(problems).toContain(
+      "T11: Robinsons (km 2.5) to Robinsons (km 12) is 10.022 km along the line and 9.5 km in the fare guide, 0.522 km apart (0.322 km over the 0.2 km limit)",
+    );
+  });
+
+  // Pins on the fixture's way north, at these km from its start.
+  const pinnedNorth = (
+    raw: ReturnType<typeof completeDataset>,
+    kms: number[],
+  ) => {
+    raw.places = kms.map((atKm, i) => ({
+      id: `landmark-${i + 1}`,
+      name: `Landmark ${i + 1}`,
+      coords: {
+        lat: 11.203314 + (atKm * (11.266266 - 11.203314)) / 7,
+        lng: 125.0016,
+        source: "manual",
+      },
+    }));
+    raw.routeStops = kms.map((_, i) => ({
+      ...route7Stops[0]!,
+      place_id: `landmark-${i + 1}`,
+      chainage_km: i,
+    }));
+  };
+
+  it("T11: doesn't add small differences up along the route", () => {
+    // 0.15 km long on one stretch after the other: the fourth landmark is
+    // 0.45 km past its km from the start, but every stretch is within 0.2 km.
+    // The last stretch, back to the first landmark, is short: only the
+    // stretches between the landmarks are under test.
+    const problems = problemsWith((raw) =>
+      pinnedNorth(raw, [0, 1.15, 2.3, 3.45]),
+    );
     expect(problems).toEqual([
-      "T11: Robinsons is at km 2.00 along the line; its chainage is 2.5 km (±0.2 km)",
+      expect.stringMatching(
+        /^T11: Landmark 4 \(km 3\) to Landmark 1 \(km 14\)/,
+      ),
+    ]);
+  });
+
+  it("T11: checks the last landmark back to the terminal, where the loop closes", () => {
+    // Every stretch is right but the last: the line is 0.322 km longer than the guide.
+    const problems = problemsWith((raw) => {
+      pinnedNorth(raw, [0, 1, 2]);
+      raw.routes = [{ ...route7, circuit_km: 13.7 }];
+    });
+    expect(problems).toEqual([
+      "T11: Landmark 3 (km 2) to Landmark 1 (km 13.7) is 12.022 km along the line and 11.7 km in the fare guide, 0.322 km apart (0.122 km over the 0.2 km limit)",
     ]);
   });
 });

@@ -1,8 +1,9 @@
 // A route shows in production only when it has all four parts:
-//   1. its LPTRP structure (street sequence)
-//   2. matrix stops with km
+//   1. its route plan structure (LPTRP street sequence)
+//   2. fare guide stops with km
 //   3. a route line that passes its checks (T8 to T11, lib/route-line.ts)
 //   4. a fare period for its vehicle class
+// and a fare guide total within 2 km of the route plan's length (ADR 0022),
 // and no stop at a draft pin: a pin a script placed that nobody has accepted
 // by eye yet (ADR 0018), and a line a person has checked by eye: a line the
 // router guessed can pass every check and still take the wrong street.
@@ -10,15 +11,37 @@
 // street sequence. The other three live in other files, so any of them can
 // be missing.
 import type { Dataset } from "./dataset";
-import { lineProblems } from "./route-line";
+import { kmOverLimit, lineProblems, toMetre } from "./route-line";
 import type { Route } from "./schema";
+import { km, type Km } from "./types";
+
+/** How far the fare guide's total may be from the route plan's length. */
+export const MAX_GUIDE_PLAN_DIFFERENCE_KM = km(2);
 
 export type MissingPart =
   | "matrix_stops"
+  | "matching_lengths"
   | "route_line"
   | "checked_line"
   | "fare_period"
   | "accepted_pins";
+
+/**
+ * How far apart the fare guide's total and the route plan's length are, with
+ * `overKm` when that is over the limit and stops the route. A difference
+ * within the limit is only a flag on the route, which scripts/build-routes.mts
+ * writes. Undefined when the route has no fare guide in data/.
+ */
+export function lengthDifference(
+  route: Pick<Route, "circuit_km" | "official_length_km">,
+): { km: Km; overKm?: Km } | undefined {
+  if (route.circuit_km === undefined) return undefined;
+  const difference = toMetre(
+    Math.abs(route.circuit_km - route.official_length_km),
+  );
+  const overKm = kmOverLimit(difference, MAX_GUIDE_PLAN_DIFFERENCE_KM);
+  return overKm === undefined ? { km: difference } : { km: difference, overKm };
+}
 
 /** What a route still needs before it can show in production. Empty when it's complete. */
 export function missingParts(route: Route, dataset: Dataset): MissingPart[] {
@@ -30,6 +53,10 @@ export function missingParts(route: Route, dataset: Dataset): MissingPart[] {
   // A trip needs two stops, and the circuit to measure between them.
   if (route.circuit_km === undefined || stops.length < 2) {
     missing.push("matrix_stops");
+  }
+
+  if (lengthDifference(route)?.overKm !== undefined) {
+    missing.push("matching_lengths");
   }
 
   const line = dataset.lines.find(
