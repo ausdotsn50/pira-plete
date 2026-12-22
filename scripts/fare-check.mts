@@ -9,7 +9,7 @@
 //   pnpm data:fares-check <folder holding the source files>
 //
 // Reads data/ through lib/data.ts, as the app does, and from the folder
-// fare-matrices/guides.json and the matrix that route 7 comes from.
+// fare-matrices/guides.json.
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import path from "node:path";
@@ -40,36 +40,6 @@ const readJson = (file: string): unknown =>
 const { guides } = readJson("fare-matrices/guides.json") as {
   guides: FareGuide[];
 };
-
-// Route 7's own guide is a photo of the one in a unit. Its file leaves out the
-// lines that give the rate, because that unit's guide prints the aircon rate
-// by mistake. So the rate comes from another traditional guide of the route.
-const matrix = readJson("matrix-084402-marasbaras.json") as {
-  plate: string;
-  lptrp_no: number;
-  directions: Record<"inbound" | "outbound", FareGuide["directions"][number]>;
-};
-const sameRate = guides.find(
-  (guide) =>
-    guide.lptrp_no === matrix.lptrp_no &&
-    guide.vehicle_class === "traditional_puj",
-);
-if (!sameRate) {
-  console.error(
-    `guides.json has no traditional guide for route ${matrix.lptrp_no}`,
-  );
-  process.exit(1);
-}
-const allGuides: FareGuide[] = [
-  {
-    plate: matrix.plate,
-    lptrp_no: matrix.lptrp_no,
-    vehicle_class: sameRate.vehicle_class,
-    computation: sameRate.computation,
-    directions: [matrix.directions.outbound, matrix.directions.inbound],
-  },
-  ...guides,
-];
 
 /** The most problems of one check that are printed: one wrong km changes many pairs. */
 const MOST_SHOWN = 5;
@@ -102,9 +72,7 @@ for (const route of routeRepository.listRoutes({ includeIncomplete: true })) {
 
   console.log(`${String(route.lptrp_no).padStart(2)} ${route.name}`);
   const plates = new Set(stops.map((stop) => stop.matrix_plate));
-  const ofRoute = allGuides.filter(
-    (guide) => guide.lptrp_no === route.lptrp_no,
-  );
+  const ofRoute = guides.filter((guide) => guide.lptrp_no === route.lptrp_no);
   const own = ofRoute.find((guide) => plates.has(guide.plate));
   if (!own || plates.size > 1) {
     report(

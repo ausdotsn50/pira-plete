@@ -1,5 +1,5 @@
 // Route 7 (Tacloban City – Marasbaras) as the data files hold it, checked
-// against its sources: the LPTRP record, fare-landmark matrix 084402 and the
+// against its sources: the LPTRP record, LTFRB fare guide HVU429 and the
 // hand-placed pins.
 import { describe, expect, it } from "vitest";
 
@@ -34,7 +34,7 @@ const pinned = routePlaces.filter(
   (place): place is PinnedPlace => place.coords !== undefined,
 );
 
-// The landmarks as printed on plate 084402, each direction from km 0 to km 7.
+// The landmarks as printed on guide HVU429, each direction from km 0 to km 7.
 const PRINTED = {
   // "MARASBARAS - TACLOBAN CITY"
   inbound: [
@@ -66,14 +66,14 @@ const startKm = (direction: "inbound" | "outbound") =>
     (stop) => stop.printed_direction === direction && stop.printed_km === 0,
   )?.chainage_km;
 
-// A stop's names: a landmark linked to the map keeps its matrix name for search.
+// A stop's names: a landmark linked to the map keeps its guide name for search.
 const namesAtKm = (chainage: number) => {
   const stop = stops.find((s) => s.chainage_km === chainage);
   const place = stop && placesById.get(stop.place_id);
   return place ? [place.name, ...place.names_seen] : [];
 };
 
-describe("route 7 against matrix 084402", () => {
+describe("route 7 against fare guide HVU429", () => {
   it.each(["inbound", "outbound"] as const)(
     "rebuilds the %s direction, every printed km, from the stops' chainage",
     (direction) => {
@@ -128,10 +128,10 @@ describe("T6: route 7 against the LPTRP (MC 2024-035)", () => {
     });
   });
 
-  it("flags only the matrix's 14 km circuit against the LPTRP's 14.22 km", () => {
+  it("flags only the guide's 14 km circuit against the LPTRP's 14.22 km", () => {
     expect(route.circuit_km).toBe(14);
     expect(route.flags).toEqual([
-      "The fare matrix (plate 084402) gives a 14 km circuit; the LPTRP gives 14.22 km.",
+      "The LTFRB fare guide (plate HVU429) gives a 14 km circuit; the LPTRP gives 14.22 km.",
     ]);
   });
 });
@@ -158,7 +158,7 @@ describe("route 7's pins", () => {
   });
 
   // A straight line is never longer than the road, so two pins can't be
-  // further apart than the loop says. The matrix rounds to whole km, hence
+  // further apart than the loop says. The guide rounds to whole km, hence
   // the extra 1 km. (This is a bound, not a ride: a ride only goes forward.)
   it("keeps every pair of pins within their shortest gap on the loop, plus 1 km", () => {
     const loopGapKm = (a: string, b: string) => {
@@ -256,7 +256,7 @@ describe("route 7's ride stretches, for the map", () => {
   });
 
   it("places a stop without a pin by its chainage", () => {
-    // Mikyu Mart has no pin: km 1 on the matrix, so about 1 km from NIA.
+    // Mikyu Mart has no pin: km 1 on the guide, so about 1 km from NIA.
     const unpinned = routeRepository.places();
     const pass = shortestForwardPass(
       stops,

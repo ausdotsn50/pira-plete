@@ -106,4 +106,4 @@ The fares that the guides print wrong are in `KNOWN_PRINT_ERRORS` in `scripts/gu
 - The public OSRM server times out over IPv6. The `data:trace` command already passes `--dns-result-order=ipv4first` to Node.
 - Overpass, the public OpenStreetMap query service, is often down on every mirror. Street names come from the map tiles in `public/map/tacloban.pmtiles` instead. Only `data:areas` uses Overpass, and its saved file keeps later runs repeatable.
 - The scripts run in Node directly. A script that imports `lib/` registers `scripts/lib-imports.mts` first and runs with `--experimental-transform-types`, as `data-status.mts` does. Scripts import each other's `.mts` files with the extension, as `./guide-places.mts`.
-- Place IDs for guide and matrix landmarks come from `guide-places.mts`, so the route builder and the pin drafts always agree. Add a new spelling of a known place there.
+- Place IDs for guide landmarks come from `guide-places.mts`, so the route builder and the pin drafts always agree. Add a new spelling of a known place there.

@@ -55,18 +55,6 @@ const route7Rows = {
   ]),
 };
 
-/** The matrix photographed in a unit, as its own file holds it. */
-export const matrix7 = {
-  plate: "084402",
-  document:
-    "LTFRB Traditional PUJ General Fare Guide (route fare-landmark matrix)",
-  lptrp_no: 7,
-  directions: {
-    outbound: { rows: route7Rows.outbound },
-    inbound: { rows: route7Rows.inbound },
-  },
-};
-
 export const guide7: FareGuide = {
   plate: "HVU429",
   lptrp_no: 7,

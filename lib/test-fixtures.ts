@@ -33,8 +33,8 @@ export const route7 = {
     "Marasbaras-Palo Border",
   ],
   circuit_km: 14,
-  franchise_cases: ["VIII-2019-0147"],
-  flags: ["The matrix circuit is 14 km; the LPTRP gives 14.22 km."],
+  franchise_cases: ["VIII-2015-0101"],
+  flags: ["The guide circuit is 14 km; the LPTRP gives 14.22 km."],
 } satisfies z.input<typeof RouteSchema>;
 
 export const places = [
@@ -55,7 +55,7 @@ export const route7Stops = [
     chainage_km: 0,
     printed_direction: "inbound",
     printed_km: 0,
-    matrix_plate: "084402",
+    matrix_plate: "HVU429",
   },
   {
     lptrp_no: 7,
@@ -63,7 +63,7 @@ export const route7Stops = [
     chainage_km: 2,
     printed_direction: "inbound",
     printed_km: 2,
-    matrix_plate: "084402",
+    matrix_plate: "HVU429",
   },
   {
     lptrp_no: 7,
@@ -71,7 +71,7 @@ export const route7Stops = [
     chainage_km: 7,
     printed_direction: "outbound",
     printed_km: 0,
-    matrix_plate: "084402",
+    matrix_plate: "HVU429",
   },
   {
     lptrp_no: 7,
@@ -79,7 +79,7 @@ export const route7Stops = [
     chainage_km: 12,
     printed_direction: "outbound",
     printed_km: 5,
-    matrix_plate: "084402",
+    matrix_plate: "HVU429",
   },
 ] satisfies z.input<typeof RouteStopSchema>[];
 

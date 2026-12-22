@@ -19,7 +19,6 @@ import {
   guide7,
   guide8,
   guide9,
-  matrix7,
 } from "./fare-guides.fixture";
 
 let folder: string;
@@ -28,10 +27,6 @@ beforeEach(() => {
   folder = mkdtempSync(path.join(tmpdir(), "fare-check-"));
   cpSync("data", path.join(folder, "data"), { recursive: true });
   mkdirSync(path.join(folder, "sources", "fare-matrices"), { recursive: true });
-  writeFileSync(
-    path.join(folder, "sources", "matrix-084402-marasbaras.json"),
-    JSON.stringify(matrix7),
-  );
   writeFileSync(
     path.join(folder, "sources", "fare-matrices", "guides.json"),
     JSON.stringify({ guides: [guide7, airconGuide7, guide8, guide9, guide10] }),

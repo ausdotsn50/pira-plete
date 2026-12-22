@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { routeRepository } from "../lib/data";
 import type { Place, Route } from "../lib/schema";
-import { guide10, guide8, guide9, matrix7 } from "./fare-guides.fixture";
+import { guide10, guide7, guide8, guide9 } from "./fare-guides.fixture";
 import type { LandmarkList } from "./landmark-list.mts";
 
 let folder: string;
@@ -103,10 +103,10 @@ beforeEach(() => {
     "sources",
     "lptrp-2024-035-routes.json",
   );
-  write(matrix7, "sources", "matrix-084402-marasbaras.json");
   write(
     {
       guides: [
+        { ...guide7, file: "traditional", page: 1 },
         { ...guide8, file: "traditional", page: 3 },
         { ...guide9, file: "traditional", page: 26 },
         { ...guide10, file: "traditional", page: 22 },

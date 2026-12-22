@@ -2,9 +2,9 @@
 // both give a landmark the same ID.
 
 /**
- * Our stable ID for each landmark as matrix 084402 prints it. Its name stays
- * in the sticker's wording; a landmark linked to the map shows under the
- * map's name instead.
+ * Our stable ID for each landmark as route 7's guide (HVU429) prints it. Its
+ * name stays in the guide's wording; a landmark linked to the map shows under
+ * the map's name instead.
  */
 export const PLACE_IDS: Record<string, string> = {
   NIA: "nia",
@@ -41,7 +41,7 @@ export const slugOf = (landmark: string) =>
 
 /**
  * A fare guide landmark's place ID (ADR 0017): a known guide spelling, then
- * a matrix spelling, else its slug.
+ * route 7's spelling, else its slug.
  */
 export const guidePlaceId = (landmark: string) =>
   GUIDE_PLACE_IDS[landmark] ?? PLACE_IDS[landmark] ?? slugOf(landmark);
