@@ -16,7 +16,8 @@
 // 3. Each landmark without a pin is put at its km between the anchors before
 //    and after it, along the road.
 // 4. If an OpenStreetMap place with the same name is within 500 m, the pin
-//    moves to it.
+//    moves to the point of the road nearest to that place (ADR 0024). So does
+//    the pin of an OpenStreetMap hint.
 // 5. A landmark that is "not found" in a landmark list gets no draft. Each
 //    drafted landmark without an entry is added to <sources>/route-<n>-
 //    landmarks.json as a draft. Entries that are there never change.
@@ -35,6 +36,7 @@ import {
   readLandmarkLists,
   withDrafts,
 } from "./landmark-list.mts";
+import { pointOnRoad } from "./road-point.mts";
 import { PLACES } from "./route-streets.mts";
 
 type Position = [number, number];
@@ -183,12 +185,10 @@ if (!known.has(stops[0]!.id))
     position: config.terminal,
     how: "terminal, from OpenStreetMap",
   });
-const hinted = new Set<string>();
 for (const stop of stops) {
   const hint = config.hints?.[stop.landmark];
   if (hint && !known.has(stop.id) && !isNotFound(stop.id)) {
     known.set(stop.id, { position: hint.position, how: hint.note });
-    hinted.add(stop.id);
   }
 }
 
@@ -288,16 +288,11 @@ const interpolate = (
   const after = anchorAt.findIndex((a) => a.chainage > chainage);
   const a = anchorAt[after - 1]!;
   const b = anchorAt[after]!;
-  return {
-    at: pointAt(
-      path,
-      a.pathKm +
-        ((chainage - a.chainage) / (b.chainage - a.chainage)) *
-          (b.pathKm - a.pathKm),
-    ),
-    a,
-    b,
-  };
+  const pathKm =
+    a.pathKm +
+    ((chainage - a.chainage) / (b.chainage - a.chainage)) *
+      (b.pathKm - a.pathKm);
+  return { at: pointAt(path, pathKm), pathKm, a, b };
 };
 const anchorsOn = (path: Path, pinned: Map<string, { position: Position }>) => {
   const anchorAt: { chainage: number; pathKm: number }[] = [];
@@ -323,6 +318,11 @@ const line = path.line;
 const roadKm = path.vertexKm.at(-1)!;
 const anchors = stops.filter((s) => known.has(s.id));
 
+/** How far along the road from its km an OpenStreetMap place can put a pin. */
+const NEAR_KM = 0.5;
+const onRoadNote = (offKm: number) =>
+  `, the pin on the road ${Math.round(offKm * 1000)} m from it`;
+
 // ---------- draft each unpinned landmark ----------
 type Draft = {
   id: string;
@@ -339,6 +339,26 @@ for (const stop of stops) {
   seen.add(stop.id);
   if (isNotFound(stop.id)) continue;
   const pin = known.get(stop.id);
+  const accepted =
+    !!pin &&
+    (pin.how.startsWith("existing pin") || pin.how.startsWith("hand pin"));
+  // The terminal and a hint are OpenStreetMap places: on the road too.
+  if (pin && !accepted) {
+    const anchor = anchorAt.find((a) => a.chainage === stop.chainage)!;
+    const onRoad = pointOnRoad(line, pin.position, {
+      km: anchor.pathKm,
+      withinKm: NEAR_KM,
+    });
+    drafts.push({
+      id: stop.id,
+      name: stop.landmark,
+      chainage: stop.chainage,
+      position: onRoad.position,
+      how: `${pin.how}${onRoadNote(onRoad.offKm)}`,
+      accepted: false,
+    });
+    continue;
+  }
   if (pin) {
     drafts.push({
       id: stop.id,
@@ -346,21 +366,32 @@ for (const stop of stops) {
       chainage: stop.chainage,
       position: pin.position,
       how: pin.how,
-      accepted:
-        pin.how.startsWith("existing pin") || pin.how.startsWith("hand pin"),
+      accepted: true,
     });
     continue;
   }
-  const { at: onPath, a, b } = interpolate(path, anchorAt, stop.chainage);
+  const {
+    at: onPath,
+    pathKm,
+    a,
+    b,
+  } = interpolate(path, anchorAt, stop.chainage);
   const match = nameMatch(stop.landmark, onPath);
+  const onRoad =
+    match &&
+    pointOnRoad(line, [match.p.lng, match.p.lat], {
+      km: pathKm,
+      withinKm: NEAR_KM,
+    });
   drafts.push({
     id: stop.id,
     name: stop.landmark,
     chainage: stop.chainage,
-    position: match ? [match.p.lng, match.p.lat] : onPath,
-    how: match
-      ? `OpenStreetMap "${match.p.name}" (${match.p.osm_id}), ${Math.round(match.km * 1000)} m from its km on the path`
-      : `km ${stop.chainage} on the path between ${a.chainage} and ${b.chainage}`,
+    position: onRoad ? onRoad.position : onPath,
+    how:
+      match && onRoad
+        ? `OpenStreetMap "${match.p.name}" (${match.p.osm_id}), ${Math.round(match.km * 1000)} m from its km on the path${onRoadNote(onRoad.offKm)}`
+        : `km ${stop.chainage} on the path between ${a.chainage} and ${b.chainage}`,
     accepted: false,
   });
 }

@@ -21,6 +21,7 @@ import { routeRepository } from "../lib/data";
 import type { Place, Route } from "../lib/schema";
 import { guide10, guide7, guide8, guide9 } from "./fare-guides.fixture";
 import type { LandmarkList } from "./landmark-list.mts";
+import { pointOnRoad, type Position } from "./road-point.mts";
 
 let folder: string;
 const at = (...parts: string[]) => path.join(folder, ...parts);
@@ -276,6 +277,33 @@ describe("pnpm data:draft-pins", () => {
       expect(list().landmarks[0]).toEqual(TEA_CUP_NOT_FOUND.landmarks[0]);
       expect(list().landmarks).toHaveLength(13);
     }
+  });
+
+  it("puts each draft on the road, also one from an OpenStreetMap place (ADR 0024)", () => {
+    expect(draftPins().status).toBe(0);
+    const road = read<{
+      features: { geometry: { coordinates: Position[] } }[];
+    }>("drafts", "route-10-lptrp.geojson").features[0]!.geometry.coordinates;
+    const pins = read<{
+      features: {
+        properties: { id: string; how: string };
+        geometry: { coordinates: Position };
+      }[];
+    }>("sources", "route-10-pins.draft.geojson").features;
+    const offRoadMetres = pins.map(({ properties, geometry }) => [
+      properties.id,
+      Math.round(pointOnRoad(road, geometry.coordinates).offKm * 1000),
+    ]);
+    expect(offRoadMetres).toEqual(
+      pins.map(({ properties }) => [properties.id, 0]),
+    );
+    const shell = pins.find(
+      ({ properties }) => properties.id === "shell-gas-station-burayan",
+    )!;
+    expect(shell.properties.how).toMatch(
+      /^OpenStreetMap Shell .*, the pin on the road \d+ m from it$/,
+    );
+    expect(shell.geometry.coordinates).not.toEqual([125.01329, 11.21075]);
   });
 
   it("drafts no pin from an OpenStreetMap hint for a not found landmark", () => {
