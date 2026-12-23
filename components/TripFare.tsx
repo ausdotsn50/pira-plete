@@ -4,6 +4,7 @@ import { formatWholePeso, wholePeso } from "@/lib/money";
 import type { Km } from "@/lib/types";
 
 import { Money } from "./Money";
+import { Tag } from "./Tag";
 
 type TripFareProps = {
   fare: Fare;
@@ -17,7 +18,8 @@ type TripFareProps = {
  * A trip's Fare tab: both fares as two ruled rows, who pays each
  * under its name and the fare at 30px on the right, the discounted one in
  * teal as on the trip options; then, for a part km, that the fares are
- * calculated and not printed by the LTFRB; then, when a fare has centavos,
+ * calculated and not printed by the LTFRB, and a Provisional tag while
+ * nobody has found the rate on the LTFRB website; then, when a fare has centavos,
  * the whole pesos to have ready.
  *
  * A list of terms for screen readers: "Regular, Everyone else, ₱16.00".
@@ -56,6 +58,13 @@ export function TripFare({ fare, rideKm, estimated }: TripFareProps) {
           </div>
         ))}
       </dl>
+      {fare.period.provisional && (
+        // The rate's guide isn't on the LTFRB website yet; the fare guide in
+        // the small print says the same.
+        <p className="mt-3">
+          <Tag size="sm">Provisional</Tag>
+        </p>
+      )}
       {fare.calculated && (
         <p className="caption mt-3 text-muted">
           Calculated for {estimated ? "about " : ""}

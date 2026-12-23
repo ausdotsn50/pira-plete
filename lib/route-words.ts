@@ -42,16 +42,18 @@ export const VEHICLE_WORDS: Record<VehicleClass, string> = {
 };
 
 /**
- * A section of the trip options (#51), with the glossary's words and how
- * many routes it holds: "Traditional jeepney, 2 routes".
+ * A section of the trip options (#51), in the glossary's words, and how
+ * many routes it holds: "Traditional jeepney" and "2 routes".
  */
 export function sectionHeading(vehicleClass: VehicleClass, routes: number) {
-  const heading = {
-    traditional_puj: "Traditional jeepney",
-    aircon_modern_puj: "Aircon modern jeepney",
-    non_aircon_modern_puj: "Non-aircon modern jeepney",
-  }[vehicleClass];
-  return `${heading}, ${routes} ${routes === 1 ? "route" : "routes"}`;
+  return {
+    title: {
+      traditional_puj: "Traditional jeepney",
+      aircon_modern_puj: "Aircon modern jeepney",
+      non_aircon_modern_puj: "Non-aircon modern jeepney",
+    }[vehicleClass],
+    count: `${routes} ${routes === 1 ? "route" : "routes"}`,
+  };
 }
 
 const sentenceCase = (words: string) =>

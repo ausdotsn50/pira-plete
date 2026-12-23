@@ -86,7 +86,7 @@ describe("checkTrips", () => {
       kind: "full trip to downtown",
       from: "DZR Airport",
       to: "SaveMore",
-      path: "/trip/dzr-airport/savemore/10",
+      path: "/trip/dzr-airport/savemore/10-traditional",
       km: 8.8,
       regular: 2350,
       discounted: 1900,

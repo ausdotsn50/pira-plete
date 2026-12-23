@@ -10,6 +10,7 @@ import { RoutePicker } from "@/components/RoutePicker";
 import { RouteSheet } from "@/components/RouteSheet";
 import { WrongWayNote } from "@/components/WrongWayNote";
 import { routeRepository } from "@/lib/data";
+import { sectionHeading } from "@/lib/route-words";
 import { isPlaceId, isTripServed } from "@/lib/search";
 import { faresDiffer } from "@/lib/trip-options";
 
@@ -40,14 +41,15 @@ export function generateStaticParams() {
 }
 
 /**
- * Trip options (UC02 part 1), on the map: the routes that serve the trip,
- * each with its ride in km and both fares; or, for a backward
- * trip on the one-way downtown loop, walk guidance and no fare.
+ * Trip options (UC02 part 1), on the map: one card for each route and
+ * vehicle type that serves the trip, each with its ride in km and both
+ * fares, in a section for each vehicle type (#51); or, for a backward trip
+ * on the one-way downtown loop, walk guidance and no fare.
  *
- * The sheet opens with how many routes serve the trip, the commuter's first
+ * The sheet opens with how many options serve the trip, the commuter's first
  * question, and the trip under it, so they can check it's the one they
- * searched. Each route's fare guide is cited on its details, not here: the
- * routes of one trip can be different vehicles, with different guides.
+ * searched. Each option's fare guide is cited on its details, not here: the
+ * options of one trip can be different vehicles, with different guides.
  */
 export default async function TripPage({
   params,
@@ -59,26 +61,66 @@ export default async function TripPage({
     notFound();
   }
 
-  const { rides, wrongWay, nameOf, pinOf } = await tripOptions(from, to);
+  const { rides, sections, wrongWay, nameOf, pinOf } = await tripOptions(
+    from,
+    to,
+  );
   // The walk the map draws for a wrong-way trip: the rule only applies when
   // both places have a pin, so both are found.
   const walkFrom = pinOf(from);
   const walkTo = pinOf(to);
   const [first] = rides;
   const several = rides.length > 1;
-  // What the map draws for each route, cheapest first.
+  // What the map draws for each option, cheapest first.
   const trips = rides.flatMap((ride) =>
     ride.stretch
       ? [
           {
-            kind: "ride" as const,
-            lptrpNo: ride.route.lptrp_no,
-            stretch: ride.stretch,
-            highlight: ride.highlight,
+            key: ride.key,
+            route: ride.route,
+            trip: {
+              kind: "ride" as const,
+              lptrpNo: ride.route.lptrp_no,
+              stretch: ride.stretch,
+              highlight: ride.highlight,
+            },
           },
         ]
       : [],
   );
+  // The cards in their sections: the vehicle type over its routes. A section
+  // of routes without a fare has no heading.
+  const cards = sections.map((section) => {
+    const heading =
+      section.vehicleClass &&
+      sectionHeading(section.vehicleClass, section.options.length);
+    return (
+      <section
+        key={section.vehicleClass ?? "no-fare"}
+        className="flex flex-col gap-3"
+      >
+        {heading && (
+          <h2 className="label pt-2 font-bold">
+            {heading.title}
+            <span className="caption font-normal text-muted">
+              , {heading.count}
+            </span>
+          </h2>
+        )}
+        {section.options.map((ride) => (
+          <Option
+            key={ride.key}
+            ride={ride}
+            chosen={!several}
+            pick={
+              several ? { name: "route", checked: ride === first } : undefined
+            }
+            detailsHref={detailsHref(from, to, ride.key)}
+          />
+        ))}
+      </section>
+    );
+  });
 
   // The routes that serve the trip, or why none does. A few lines, so the
   // sheet just fits them.
@@ -142,8 +184,8 @@ export default async function TripPage({
           <div className="flex flex-col gap-1 pb-4 motion-safe:animate-fade-in">
             <h1 className="sheet-title tracking-[-0.01em]">
               {several
-                ? `${rides.length} routes serve this trip`
-                : "1 route serves this trip"}
+                ? `${rides.length} options for this trip`
+                : "1 option for this trip"}
             </h1>
             <p className="small text-muted">
               {nameOf(from)} to {nameOf(to)}
@@ -159,20 +201,12 @@ export default async function TripPage({
         <div className="flex flex-col pt-1 motion-safe:animate-fade-in">
           <RememberTrip from={from} to={to} />
           {several ? (
-            // Several routes: pick one, and the map draws it.
-            <RoutePicker trips={trips}>
-              {rides.map((ride) => (
-                <Option
-                  key={ride.route.lptrp_no}
-                  ride={ride}
-                  pick={{ name: "route", checked: ride === first }}
-                  detailsHref={detailsHref(from, to, ride.route.lptrp_no)}
-                />
-              ))}
-            </RoutePicker>
+            // Several options: pick one, and the map draws it.
+            <RoutePicker trips={trips}>{cards}</RoutePicker>
           ) : (
-            // One route: the same card, chosen, and its trip on the map.
-            <>
+            // One option: the same card, chosen, and its trip on the map.
+            // Its section's heading still says which vehicle type it is.
+            <div className="flex flex-col gap-3">
               {first.stretch && (
                 <MapTrip
                   trip={{
@@ -183,12 +217,8 @@ export default async function TripPage({
                   }}
                 />
               )}
-              <Option
-                ride={first}
-                chosen
-                detailsHref={detailsHref(from, to, first.route.lptrp_no)}
-              />
-            </>
+              {cards}
+            </div>
           )}
         </div>
       </RouteSheet>
@@ -196,7 +226,7 @@ export default async function TripPage({
   );
 }
 
-/** One route's card, or a line saying it has no published fare yet. */
+/** One option's card, or a line saying its route has no published fare yet. */
 function Option({
   ride,
   chosen,
@@ -218,6 +248,8 @@ function Option({
   return (
     <RouteOptionCard
       route={ride.route}
+      optionKey={ride.key}
+      vehicleClass={ride.vehicleClass}
       fare={ride.price}
       // The same photo as the route's row in the Routes list.
       photo={routeRepository.routePhoto(ride.route)}

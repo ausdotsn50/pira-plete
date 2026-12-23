@@ -5,6 +5,7 @@
 // data/places.json. A new route needs its five trips here.
 import { tripBetween } from "../lib/distance";
 import { fare } from "../lib/fare";
+import { optionKey } from "../lib/trip-options";
 import { km, type Km } from "../lib/types";
 import {
   nameIn,
@@ -184,7 +185,7 @@ export function checkTrips({
       kind: expected.kind,
       from,
       to,
-      path: `/trip/${expected.from}/${expected.to}/${route.lptrp_no}`,
+      path: `/trip/${expected.from}/${expected.to}/${optionKey(route.lptrp_no, vehicleClass)}`,
       km: expected.km,
       regular: price.regular,
       discounted: price.discounted,

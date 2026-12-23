@@ -88,14 +88,16 @@ describe("vehicleText", () => {
 
 describe("sectionHeading", () => {
   it("names the vehicle type in the glossary's words, and counts the routes", () => {
-    expect(sectionHeading("traditional_puj", 2)).toBe(
-      "Traditional jeepney, 2 routes",
-    );
-    expect(sectionHeading("aircon_modern_puj", 1)).toBe(
-      "Aircon modern jeepney, 1 route",
-    );
-    expect(sectionHeading("non_aircon_modern_puj", 3)).toBe(
-      "Non-aircon modern jeepney, 3 routes",
+    expect(sectionHeading("traditional_puj", 2)).toEqual({
+      title: "Traditional jeepney",
+      count: "2 routes",
+    });
+    expect(sectionHeading("aircon_modern_puj", 1)).toEqual({
+      title: "Aircon modern jeepney",
+      count: "1 route",
+    });
+    expect(sectionHeading("non_aircon_modern_puj", 3).title).toBe(
+      "Non-aircon modern jeepney",
     );
   });
 });

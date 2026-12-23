@@ -40,6 +40,13 @@ const partKm = fare(
   "2026-10-24",
 );
 if (!partKm) throw new Error("no fare");
+const airconFiveKm = fare(
+  routeRepository.farePeriods(),
+  km(5),
+  "aircon_modern_puj",
+  "2026-10-24",
+);
+if (!airconFiveKm) throw new Error("no aircon fare");
 
 describe("RouteOptionCard", () => {
   const card = (
@@ -54,6 +61,8 @@ describe("RouteOptionCard", () => {
     renderToStaticMarkup(
       <RouteOptionCard
         route={route}
+        optionKey="7-traditional"
+        vehicleClass="traditional_puj"
         fare={fiveKm}
         rideKm={km(5)}
         {...options}
@@ -62,10 +71,12 @@ describe("RouteOptionCard", () => {
 
   it("names the destination, keeping the full LPTRP name for screen readers", () => {
     const html = card();
-    expect(html).toMatch(/^<section aria-label="Tacloban City – Marasbaras"/);
-    // 16px bold, as the Routes list's names.
+    expect(html).toMatch(
+      /^<section aria-label="Tacloban City – Marasbaras, traditional PUJ"/,
+    );
+    // 16px bold, as the Routes list's names, under its section's h2.
     expect(html).toContain(
-      '<h2 class="body font-bold text-balance">Marasbaras</h2>',
+      '<h3 class="body font-bold text-balance">Marasbaras</h3>',
     );
   });
 
@@ -82,13 +93,37 @@ describe("RouteOptionCard", () => {
     expect(html).not.toContain("Walking is quicker");
   });
 
+  it("tags a fare at a provisional rate, and names its vehicle type for screen readers", () => {
+    const html = renderToStaticMarkup(
+      <RouteOptionCard
+        route={route}
+        optionKey="7-aircon-modern"
+        vehicleClass="aircon_modern_puj"
+        fare={airconFiveKm}
+        rideKm={km(5)}
+      />,
+    );
+    expect(html).toMatch(
+      /^<section aria-label="Tacloban City – Marasbaras, aircon modern PUJ"/,
+    );
+    expect(html).toMatch(
+      /<p id="option-7-aircon-modern-fare"[^>]*><span class="[^"]*text-sail[^"]*">Provisional<\/span> <span class="caption text-muted">Regular<\/span> <span[^>]*>₱19\.50<\/span>/,
+    );
+    expect(card()).not.toContain("Provisional");
+  });
+
   it("says “About” when the km comes from a place's point on the route", () => {
     expect(card({ about: true })).toContain(">About 5 km ride<");
   });
 
   it("shows a part km with one decimal, and that its fare is calculated", () => {
     const html = renderToStaticMarkup(
-      <RouteOptionCard route={route} fare={partKm} rideKm={km(8.8)} />,
+      <RouteOptionCard
+        route={route}
+        optionKey="7-traditional"
+        fare={partKm}
+        rideKm={km(8.8)}
+      />,
     );
     expect(html).toContain(">8.8 km ride<");
     expect(html).toContain("₱23.50");
@@ -99,7 +134,13 @@ describe("RouteOptionCard", () => {
 
   it("shows a measured km with one decimal, still “About”", () => {
     const html = renderToStaticMarkup(
-      <RouteOptionCard route={route} fare={partKm} rideKm={km(4.357)} about />,
+      <RouteOptionCard
+        route={route}
+        optionKey="7-traditional"
+        fare={partKm}
+        rideKm={km(4.357)}
+        about
+      />,
     );
     expect(html).toContain(">About 4.4 km ride<");
     expect(html).toContain(">Calculated fare<");
@@ -143,7 +184,7 @@ describe("RouteOptionCard", () => {
       detailsHref: "/trip/robinsons-south/savemore/7",
     });
     expect(html).toMatch(
-      /<a [^>]*href="\/trip\/robinsons-south\/savemore\/7"[^>]*>Details<span class="sr-only">: Marasbaras<\/span>/,
+      /<a [^>]*href="\/trip\/robinsons-south\/savemore\/7"[^>]*>Details<span class="sr-only">: Marasbaras, traditional PUJ<\/span>/,
     );
     // The status stays plain text, outside the link, a step quieter.
     expect(html).toContain(
@@ -157,6 +198,8 @@ describe("RouteOptionCard as a radio", () => {
     renderToStaticMarkup(
       <RouteOptionCard
         route={route}
+        optionKey="7-traditional"
+        vehicleClass="traditional_puj"
         fare={fiveKm}
         rideKm={km(5)}
         pick={{ name: "route", checked }}
@@ -170,35 +213,37 @@ describe("RouteOptionCard as a radio", () => {
     const input = radio(html);
     for (const attribute of [
       'type="radio"',
-      'id="route-7"',
+      'id="option-7-traditional"',
       'name="route"',
-      'value="7"',
-      'aria-describedby="route-7-ride route-7-fare route-7-discounted"',
+      'value="7-traditional"',
+      'aria-describedby="option-7-traditional-ride option-7-traditional-fare option-7-traditional-discounted"',
       'checked=""',
     ]) {
       expect(input).toContain(attribute);
     }
     expect(html).toMatch(
-      /<label for="route-7" class="[^"]*after:inset-0[^"]*">Marasbaras<\/label>/,
+      /<label for="option-7-traditional" class="[^"]*after:inset-0[^"]*">Marasbaras<\/label>/,
     );
-    expect(html).toContain('id="route-7-ride"');
-    expect(html).toContain('id="route-7-fare"');
-    expect(html).toContain('id="route-7-discounted"');
+    expect(html).toContain('id="option-7-traditional-ride"');
+    expect(html).toContain('id="option-7-traditional-fare"');
+    expect(html).toContain('id="option-7-traditional-discounted"');
   });
 
   it("is described by the calculated label too, when there is one", () => {
     const html = renderToStaticMarkup(
       <RouteOptionCard
         route={route}
+        optionKey="7-traditional"
+        vehicleClass="traditional_puj"
         fare={partKm}
         rideKm={km(8.8)}
         pick={{ name: "route", checked: true }}
       />,
     );
     expect(radio(html)).toContain(
-      'aria-describedby="route-7-ride route-7-fare route-7-discounted route-7-calculated"',
+      'aria-describedby="option-7-traditional-ride option-7-traditional-fare option-7-traditional-discounted option-7-traditional-calculated"',
     );
-    expect(html).toContain('id="route-7-calculated"');
+    expect(html).toContain('id="option-7-traditional-calculated"');
   });
 
   it("looks chosen only while it's checked", () => {
@@ -221,7 +266,7 @@ describe("RoutePicker", () => {
       </RoutePicker>,
     );
     expect(html).toMatch(
-      /^<fieldset class="[^"]*"><legend class="sr-only">Routes for this trip<\/legend><span>cards<\/span><\/fieldset>$/,
+      /^<fieldset class="[^"]*"><legend class="sr-only">Options for this trip<\/legend><span>cards<\/span><\/fieldset>$/,
     );
   });
 });
@@ -318,6 +363,19 @@ describe("FareSource", () => {
     expect(plain.replace(/<[^>]+>/g, "")).toBe(
       "Fares: LTFRB non-aircon modern PUJ fare guide, effective 28 Sep 2026",
     );
+  });
+
+  it("links the aircon modern guide, and tags its provisional rate", () => {
+    const aircon = renderToStaticMarkup(
+      <FareSource periods={[airconFiveKm.period]} />,
+    );
+    expect(aircon).toContain(
+      'href="https://drive.google.com/file/d/1xBNN-_KPeCwPeeYd4cAx1UtB2wMbA9NO/view"',
+    );
+    expect(aircon.replace(/<[^>]+>/g, "")).toBe(
+      "Fares: LTFRB aircon modern PUJ fare guide (PDF), opens in a new tab, effective 28 Sep 2026 Provisional",
+    );
+    expect(text).not.toContain("Provisional");
   });
 
   it("shows nothing without a fare", () => {

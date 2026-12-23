@@ -9,6 +9,8 @@ import {
   cheapestFirst,
   faresDiffer,
   farePeriods,
+  findOption,
+  optionKey,
   vehicleFares,
   vehicleFromSlug,
   VEHICLE_SLUGS,
@@ -300,5 +302,38 @@ describe("farePeriods", () => {
       "trad-2026-09-28",
       "aircon-modern-2026-09-28",
     ]);
+  });
+});
+
+describe("optionKey and findOption", () => {
+  const options = [
+    { key: optionKey(7, "traditional_puj"), route: { lptrp_no: 7 } },
+    { key: optionKey(9, "traditional_puj"), route: { lptrp_no: 9 } },
+    { key: optionKey(7, "aircon_modern_puj"), route: { lptrp_no: 7 } },
+    { key: optionKey(12), route: { lptrp_no: 12 } },
+  ];
+
+  it("names the route and the vehicle type, or the route alone without a fare", () => {
+    expect(options.map((option) => option.key)).toEqual([
+      "7-traditional",
+      "9-traditional",
+      "7-aircon-modern",
+      "12",
+    ]);
+  });
+
+  it("finds the option of a key", () => {
+    expect(findOption(options, "7-aircon-modern")).toBe(options[2]);
+    expect(findOption(options, "12")).toBe(options[3]);
+  });
+
+  it("finds a route's cheapest option for an address from before vehicle types", () => {
+    expect(findOption(options, "7")).toBe(options[0]);
+  });
+
+  it("finds nothing for an option the trip doesn't have", () => {
+    expect(findOption(options, "9-aircon-modern")).toBeUndefined();
+    expect(findOption(options, "10")).toBeUndefined();
+    expect(findOption(options, "seven")).toBeUndefined();
   });
 });

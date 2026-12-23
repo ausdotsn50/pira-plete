@@ -13,6 +13,7 @@ import { TripInfo } from "@/components/TripInfo";
 import { routeRepository } from "@/lib/data";
 import { routeTitle } from "@/lib/route-words";
 import { isPlaceId } from "@/lib/search";
+import { findOption, optionKey } from "@/lib/trip-options";
 
 import { optionsHref, tripOptions } from "../../../trip-data";
 
@@ -25,19 +26,28 @@ export const metadata: Metadata = { title: "Trip details – Pira Plete" };
 export const instant = false;
 
 /**
- * Every route under every landmark pair the options page lists. A route
- * that doesn't ride the trip reaches notFound() while prerendering, so it's
- * served as a real 404.
+ * Every option under every landmark pair the options page lists: each route
+ * with each of its vehicle types ("7-aircon-modern"), and each route on its
+ * own ("7"), the address from before vehicle types. An option that doesn't
+ * ride the trip reaches notFound() while prerendering, so it's served as a
+ * real 404.
  */
 export function generateStaticParams() {
   return routeRepository
     .listRoutes({ includeIncomplete: true })
-    .map((route) => ({ route: String(route.lptrp_no) }));
+    .flatMap((route) => [
+      { route: optionKey(route.lptrp_no) },
+      ...route.fare_guides.map((guide) => ({
+        route: optionKey(route.lptrp_no, guide.vehicle_class),
+      })),
+    ]);
 }
 
 /**
- * One route's details for a trip: the map on the ride, and a sheet with the
- * route's photo card and two tabs. Fare has both fares and the coins to
+ * One option's details for a trip, one route with one vehicle type: the map
+ * on the ride, and a sheet with the route's photo card and two tabs. It has
+ * one fare and one fare guide, the option's own. An address with only the
+ * route number opens the route's cheapest option. Fare has both fares and the coins to
  * have ready; Info has where the km comes from, the landmarks on
  * the way and who pays the discount.
  *
@@ -48,22 +58,16 @@ export function generateStaticParams() {
 export default async function TripDetailsPage({
   params,
 }: PageProps<"/trip/[from]/[to]/[route]">) {
-  const { from, to, route: lptrpNo } = await params;
+  const { from, to, route: key } = await params;
   const { rides, nameOf } = await tripOptions(from, to);
-  const ride = rides.find(
-    (option) => String(option.route.lptrp_no) === lptrpNo,
-  );
+  const ride = findOption(rides, key);
   if (!ride) notFound();
 
   const { route, price } = ride;
   const { title } = routeTitle(route.name);
-  // Back to the options with this route still picked; the cheapest needs no
-  // ?route.
-  const back = optionsHref(
-    from,
-    to,
-    ride === rides[0] ? undefined : route.lptrp_no,
-  );
+  // Back to the options with this option still picked; the cheapest needs
+  // no ?route.
+  const back = optionsHref(from, to, ride === rides[0] ? undefined : ride.key);
   // A matrix landmark keeps its km on the route; a place on the map is a
   // stop at its point on the route, with no km of its own to show.
   const stops = ride.stops.map((stop) => ({

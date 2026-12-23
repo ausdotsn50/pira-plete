@@ -117,3 +117,29 @@ export const VEHICLE_SLUGS: Record<VehicleClass, string> = {
 /** The vehicle type of a slug in an address, if it is one. */
 export const vehicleFromSlug = (slug: string): VehicleClass | undefined =>
   VEHICLE_ORDER.find((type) => VEHICLE_SLUGS[type] === slug);
+
+/**
+ * One trip option in an address: its route and vehicle type,
+ * "7-aircon-modern" (#51). A route with no fare for the trip has no type:
+ * "12".
+ */
+export const optionKey = (lptrpNo: number, vehicleClass?: VehicleClass) =>
+  vehicleClass === undefined
+    ? String(lptrpNo)
+    : `${lptrpNo}-${VEHICLE_SLUGS[vehicleClass]}`;
+
+/**
+ * The option an address asks for among the trip's options, cheapest first:
+ * the same key, or for an address from before vehicle types ("7"), the
+ * cheapest option of that route. Undefined when it asks for none of them.
+ */
+export function findOption<
+  T extends { key: string; route: { lptrp_no: number } },
+>(options: readonly T[], asked: string): T | undefined {
+  return (
+    options.find((option) => option.key === asked) ??
+    (/^\d+$/.test(asked)
+      ? options.find((option) => String(option.route.lptrp_no) === asked)
+      : undefined)
+  );
+}

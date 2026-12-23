@@ -49,6 +49,11 @@ describe("a route with only its route plan (Sta. Elena)", async () => {
     expect(text(html)).toContain("Vehicle classPUJ Class 2");
   });
 
+  it("names no fare guide and no other kind of vehicle", () => {
+    expect(text(html)).not.toContain("LTFRB fare guides");
+    expect(text(html)).not.toContain("Jeepney fares do not apply");
+  });
+
   it("lists its 18 streets from Sta. Elena and back, in order", () => {
     const streets = html.slice(html.indexOf('id="route-streets"'));
     expect(streets.match(/<li/g)).toHaveLength(18);
@@ -98,6 +103,12 @@ describe("a route with its matrix (Marasbaras)", async () => {
     expect(html).not.toContain("Streets in order");
     expect(text(html)).toContain("Length in the route plan14.22 km");
   });
+
+  it("names the vehicle types of its fare guides, in the data's order", () => {
+    expect(text(html)).toContain(
+      "LTFRB fare guidesTraditional PUJ, aircon modern PUJ",
+    );
+  });
 });
 
 describe("a route plan route with photos (San Jose-DZR Airport)", async () => {
@@ -118,6 +129,12 @@ describe("a route plan route with photos (San Jose-DZR Airport)", async () => {
 });
 
 describe("an unknown route", () => {
+  it("says that jeepney fares do not apply to route 20's premium mini bus", async () => {
+    const route20 = text(await render("20-new-bus-terminal-robinsons-north"));
+    expect(route20).toContain("Jeepney fares do not apply to this route.");
+    expect(route20).not.toContain("LTFRB fare guides");
+  });
+
   it("answers 404", async () => {
     await expect(render("21-nowhere")).rejects.toThrow();
   });

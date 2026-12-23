@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BackButton } from "@/components/BackButton";
+import { InfoNote } from "@/components/InfoNote";
 import { RideStops } from "@/components/RideStops";
 import { RoutePhotoCard } from "@/components/RoutePhotoCard";
 import { RoutePlanSource } from "@/components/RoutePlanSource";
 import { RouteSheet } from "@/components/RouteSheet";
 import { routeRepository } from "@/lib/data";
 import { routeHref } from "@/lib/route-map";
-import { routeTitle } from "@/lib/route-words";
+import { routeTitle, vehicleText } from "@/lib/route-words";
 
 // Every LPTRP route has a page, complete or not: a route with only its LPTRP
 // row shows that row. Trips and fares still use complete routes only.
@@ -46,7 +47,11 @@ export const instant = false;
  *      one, at the photo card's 176px; on its own when there isn't (no dark
  *      card stands in: it would be the heaviest thing on the page and say
  *      nothing)
- *   2. two facts from the LTFRB route plan, in one ruled row
+ *   2. two facts from the LTFRB route plan, in one ruled row, and the
+ *      vehicle types of its LTFRB fare guides under them, when it has any,
+ *      in the data's order: nothing says which type is more common. A
+ *      route the route plan gives to another kind of vehicle (route 20's
+ *      premium mini bus) says that jeepney fares don't apply
  *   3. its approved landmarks in order, with their km, when a fare-landmark
  *      matrix has given them; otherwise its streets in order, from the route
  *      plan, as a stand-in
@@ -79,6 +84,8 @@ export default async function RoutePage({
     details.push(`km ${route.circuit_km}`);
   }
   const terminal = route.street_sequence[0];
+  // Route 20 is a premium mini bus: the jeepney rates don't cover it.
+  const notJeepney = !/^PUJ\b/i.test(route.lptrp_mode);
 
   return (
     <>
@@ -125,7 +132,20 @@ export default async function RoutePage({
               {route.lptrp_mode}
             </dd>
           </div>
+          {route.fare_guides.length > 0 && (
+            <div className="col-span-2 flex flex-col-reverse justify-end gap-0.5 border-t border-line-card py-3">
+              <dt className="caption text-muted">LTFRB fare guides</dt>
+              <dd className="text-[17px] leading-[1.3] font-bold">
+                {vehicleText(route)}
+              </dd>
+            </div>
+          )}
         </dl>
+        {notJeepney && (
+          <div className="mt-4">
+            <InfoNote>Jeepney fares do not apply to this route.</InfoNote>
+          </div>
+        )}
 
         {names.length > 0 ? (
           // A fare-landmark matrix gives the approved landmarks with their

@@ -98,6 +98,25 @@ describe("TripFare", () => {
   });
 });
 
+describe("TripFare at a provisional rate", () => {
+  const aircon = fare(periods, km(5), "aircon_modern_puj", "2026-11-02");
+  if (!aircon) throw new Error("no aircon fare");
+
+  it("tags the fares Provisional under them", () => {
+    const html = renderToStaticMarkup(
+      <TripFare fare={aircon} rideKm={km(5)} estimated={false} />,
+    );
+    expect(text(html)).toMatch(
+      /^RegularEveryone else₱19\.50Discounted, 20% offStudent, senior, PWD₱15\.50Provisional/,
+    );
+    expect(
+      renderToStaticMarkup(
+        <TripFare fare={fiveKm} rideKm={km(5)} estimated={false} />,
+      ),
+    ).not.toContain("Provisional");
+  });
+});
+
 describe("TripFare for a part km", () => {
   const partKm = (rideKm: number, estimated: boolean) =>
     text(
