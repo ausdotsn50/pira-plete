@@ -50,7 +50,7 @@ describe("routeMapData", () => {
 
   it("puts each stop at its pin, longitude first", () => {
     const nia = data.stops.features.find((s) => s.properties.placeId === "nia");
-    expect(nia?.geometry.coordinates).toEqual([125.003436, 11.190731]);
+    expect(nia?.geometry.coordinates).toEqual([125.003448, 11.190507]);
   });
 
   it("frames every point of the lines and stops", () => {

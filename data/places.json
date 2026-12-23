@@ -4,8 +4,8 @@
     "name": "NIA",
     "names_seen": [],
     "coords": {
-      "lat": 11.190731,
-      "lng": 125.003436,
+      "lat": 11.190507,
+      "lng": 125.003448,
       "source": "manual"
     },
     "osm_id": "way/100451173"
@@ -23,8 +23,8 @@
       "Robinsons Tacloban"
     ],
     "coords": {
-      "lat": 11.207734,
-      "lng": 125.008724,
+      "lat": 11.207698,
+      "lng": 125.008764,
       "source": "manual"
     },
     "osm_id": "relation/16820706"
@@ -34,8 +34,8 @@
     "name": "AEP Signshop",
     "names_seen": [],
     "coords": {
-      "lat": 11.216478,
-      "lng": 125.007217,
+      "lat": 11.216185,
+      "lng": 125.00736,
       "source": "manual"
     }
   },
@@ -44,8 +44,8 @@
     "name": "Kalipayan Road",
     "names_seen": [],
     "coords": {
-      "lat": 11.224231,
-      "lng": 125.002647,
+      "lat": 11.224252,
+      "lng": 125.002651,
       "source": "manual"
     }
   },
@@ -54,8 +54,8 @@
     "name": "Redemptorist Church",
     "names_seen": [],
     "coords": {
-      "lat": 11.232798,
-      "lng": 125.002061,
+      "lat": 11.232804,
+      "lng": 125.002112,
       "source": "manual"
     },
     "osm_id": "node/11168504634"
@@ -65,8 +65,8 @@
     "name": "Sto Niño Church",
     "names_seen": [],
     "coords": {
-      "lat": 11.241431,
-      "lng": 125.006184,
+      "lat": 11.241094,
+      "lng": 125.00592,
       "source": "manual"
     },
     "osm_id": "way/65160929"
@@ -76,8 +76,8 @@
     "name": "Savemore",
     "names_seen": [],
     "coords": {
-      "lat": 11.246738,
-      "lng": 125.001241,
+      "lat": 11.246936,
+      "lng": 125.000947,
       "source": "manual"
     },
     "osm_id": "node/3836785861"
@@ -87,8 +87,8 @@
     "name": "Corner Sto Niño St",
     "names_seen": [],
     "coords": {
-      "lat": 11.24072,
-      "lng": 125.001902,
+      "lat": 11.240647,
+      "lng": 125.001929,
       "source": "manual"
     }
   },

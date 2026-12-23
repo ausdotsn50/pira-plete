@@ -49,12 +49,6 @@
       "city": "Tacloban City"
     },
     {
-      "place_id": "mikyu-mart",
-      "street": "Tacloban-Baybay South Road",
-      "barangay": "Barangay 81",
-      "city": "Tacloban City"
-    },
-    {
       "place_id": "robinsons-south",
       "street": "Tacloban-Baybay South Road",
       "barangay": "Barangay 77",
@@ -63,13 +57,13 @@
     {
       "place_id": "aep-signshop",
       "street": "Real Street",
-      "barangay": "Barangay 75",
+      "barangay": "Barangay 76",
       "city": "Tacloban City"
     },
     {
       "place_id": "kalipayan-road",
-      "street": "Real Street",
-      "barangay": "Barangay 62",
+      "street": "Kalipayan Road",
+      "barangay": "Barangay 61",
       "city": "Tacloban City"
     },
     {
@@ -92,8 +86,8 @@
     },
     {
       "place_id": "corner-sto-nino-st",
-      "street": "Avenida Veteranos",
-      "barangay": "Barangay 24",
+      "street": "Santo Niño Street",
+      "barangay": "Barangay 45",
       "city": "Tacloban City"
     },
     {

@@ -109,7 +109,8 @@ describe("pointOnRoute, on route 7", () => {
       "robinsons-south",
     );
     if (trip?.kind !== "ride") throw new Error("expected a ride");
-    expect(trip.pass.rideKm).toBeCloseTo(4.36, 2);
+    // 4.36 km in ADR 0023, with the hand pins that ADR 0024 replaced.
+    expect(trip.pass.rideKm).toBeCloseTo(4.38, 2);
     const price = fare(
       routeRepository.farePeriods(),
       trip.pass.rideKm,

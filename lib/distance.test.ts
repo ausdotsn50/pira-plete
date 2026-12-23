@@ -128,16 +128,16 @@ describe("tripBetween on route 7", () => {
     const found = trip("corner-sto-nino-st", "sto-nino-church");
     expect(found?.kind).toBe("wrongWay");
     if (found?.kind !== "wrongWay") return;
-    expect(found.straightKm).toBeCloseTo(0.47, 2);
-    expect(found.walkMinutes).toBe(6);
+    expect(found.straightKm).toBeCloseTo(0.44, 2);
+    expect(found.walkMinutes).toBe(5);
   });
 
   it("keeps a short ride round the loop, noting the walk is quicker", () => {
-    // 2 km round the loop for two places 0.47 km apart.
+    // 2 km round the loop for two places 0.44 km apart.
     expect(trip("sto-nino-church", "corner-sto-nino-st")).toMatchObject({
       kind: "ride",
       pass: { rideKm: 2 },
-      walkMinutes: 6,
+      walkMinutes: 5,
     });
     // An ordinary ride gets no walk note.
     expect(trip("robinsons-south", "savemore")).not.toHaveProperty(
