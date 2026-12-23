@@ -5,7 +5,13 @@ import { forwardKm, shortestForwardPass, tripBetween } from "../lib/distance";
 import { addOnFares, fare } from "../lib/fare";
 import { formatPeso } from "../lib/money";
 import { toMetre } from "../lib/route-line";
-import type { FarePeriod, Place, Route, RouteStop } from "../lib/schema";
+import type {
+  FarePeriod,
+  Place,
+  Route,
+  RouteStop,
+  VehicleClass,
+} from "../lib/schema";
 import { centavos, type Centavos, type Km } from "../lib/types";
 import { guidePlaceId } from "./guide-places.mts";
 
@@ -28,7 +34,7 @@ export type FareGuide = {
 };
 
 export type RouteData = {
-  route: Pick<Route, "lptrp_no" | "circuit_km" | "vehicle_class">;
+  route: Pick<Route, "lptrp_no" | "circuit_km">;
   stops: readonly RouteStop[];
 };
 
@@ -317,6 +323,8 @@ export function checkGuide({
 
 /** What the app reads besides the route, and the date it picks the rate by. */
 export type AppData = {
+  /** The vehicle type whose rate gives the fares. */
+  vehicleClass: VehicleClass;
   places: readonly Place[];
   periods: readonly FarePeriod[];
   /** YYYY-MM-DD in Manila. */
@@ -342,6 +350,7 @@ export function checkPairs({
   places,
   periods,
   tripDate,
+  vehicleClass,
 }: RouteData & AppData & { guide: FareGuide }): {
   problems: string[];
   rides: RideFare[];
@@ -372,9 +381,7 @@ export function checkPairs({
       const from = nameIn(places, fromId);
       const to = nameIn(places, toId);
       const { rideKm } = trip.pass;
-      const price =
-        route.vehicle_class &&
-        fare(periods, rideKm, route.vehicle_class, tripDate);
+      const price = fare(periods, rideKm, vehicleClass, tripDate);
       if (!price) {
         problems.push(
           `${from} to ${to}: no rate for ${rideKm} km on ${tripDate}`,

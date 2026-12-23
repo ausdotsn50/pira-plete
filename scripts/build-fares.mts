@@ -1,10 +1,12 @@
-// Builds data/fares.json from the transcribed LTFRB fare guide.
+// Builds data/fares.json from the transcribed LTFRB fare guides, one file
+// for each vehicle type.
 //
-//   pnpm data:fares <path to the transcribed fare guide JSON>
+//   pnpm data:fares <transcribed fare guide JSON> [<another one> ...]
 //
 // Only tables transcribed from an LTFRB guide go in; computed tables are left
-// out. Amounts become whole centavos. lib/dataset.ts checks the result on
-// every build and test run.
+// out, and so is a period with no start date, because the app picks a rate by
+// the date it starts. Amounts become whole centavos. lib/dataset.ts checks
+// the result on every build and test run.
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -12,7 +14,7 @@ type SourceRates = { base_fare: string; per_km_after_base: string };
 
 type SourcePeriod = {
   id: string;
-  effective_from: string;
+  effective_from: string | null;
   regular: SourceRates;
   discounted: SourceRates;
   base_km: number;
@@ -37,46 +39,59 @@ function toRoundingStep(rounding: string): number {
   return toCentavos(match[1]);
 }
 
+/**
+ * The periods whose guide nobody has found on the LTFRB website yet
+ * (https://ltfrb.gov.ph/fare-rates/). Their fares show a Provisional tag.
+ * Take a period out of this list once a person finds the same guide there.
+ */
+const PROVISIONAL = new Set(["aircon-modern-2026-09-28"]);
+
 const toRates = (rates: SourceRates) => ({
   base: toCentavos(rates.base_fare),
   per_km: toCentavos(rates.per_km_after_base),
 });
 
-const sourcePath = process.argv[2];
-if (!sourcePath) {
+const sourcePaths = process.argv.slice(2);
+if (sourcePaths.length === 0) {
   console.error(
-    "Usage: pnpm data:fares <path to the transcribed fare guide JSON>",
+    "Usage: pnpm data:fares <transcribed fare guide JSON> [<another one> ...]",
   );
   process.exit(1);
 }
 
-const guide = JSON.parse(readFileSync(sourcePath, "utf8")) as SourceGuide;
-
-const periods = guide.periods.flatMap((period) => {
-  if (!period.table_source.startsWith("Transcribed")) {
-    console.log(
-      `Left out ${period.id}: its table is not transcribed from an LTFRB guide.`,
-    );
-    return [];
-  }
-  return [
-    {
-      id: period.id,
-      vehicle_class: guide.vehicle_class,
-      effective_from: period.effective_from,
-      source: period.table_source,
-      table_origin: "transcribed",
-      base_km: period.base_km,
-      rounding_step: toRoundingStep(period.rounding),
-      regular: toRates(period.regular),
-      discounted: toRates(period.discounted),
-      table: period.table.map((row) => ({
-        km: row.km,
-        regular: toCentavos(row.regular),
-        discounted: toCentavos(row.discounted),
-      })),
-    },
-  ];
+const periods = sourcePaths.flatMap((sourcePath) => {
+  const guide = JSON.parse(readFileSync(sourcePath, "utf8")) as SourceGuide;
+  return guide.periods.flatMap((period) => {
+    if (!period.table_source.startsWith("Transcribed")) {
+      console.log(
+        `Left out ${period.id}: its table is not transcribed from an LTFRB guide.`,
+      );
+      return [];
+    }
+    if (period.effective_from === null) {
+      console.log(`Left out ${period.id}: it has no start date.`);
+      return [];
+    }
+    return [
+      {
+        id: period.id,
+        vehicle_class: guide.vehicle_class,
+        effective_from: period.effective_from,
+        source: period.table_source,
+        table_origin: "transcribed",
+        provisional: PROVISIONAL.has(period.id),
+        base_km: period.base_km,
+        rounding_step: toRoundingStep(period.rounding),
+        regular: toRates(period.regular),
+        discounted: toRates(period.discounted),
+        table: period.table.map((row) => ({
+          km: row.km,
+          regular: toCentavos(row.regular),
+          discounted: toCentavos(row.discounted),
+        })),
+      },
+    ];
+  });
 });
 
 const outPath = path.join(process.cwd(), "data", "fares.json");

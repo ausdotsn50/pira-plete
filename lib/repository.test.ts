@@ -64,15 +64,25 @@ describe("listRoutes", () => {
       "fare_period",
       {
         ...completeDataset(),
-        fares: [{ ...fares2026, vehicle_class: "modern_puj" }],
+        fares: [{ ...fares2026, vehicle_class: "aircon_modern_puj" }],
       },
     ],
-    // No fare class yet: no matrix has proven it, so no fare period applies.
+    // Its only fare guide is for a vehicle type with no current rate.
     [
       "fare_period",
       {
         ...completeDataset(),
-        routes: [{ ...route7, vehicle_class: undefined }],
+        routes: [
+          {
+            ...route7,
+            fare_guides: [
+              {
+                ...route7.fare_guides[0],
+                vehicle_class: "non_aircon_modern_puj",
+              },
+            ],
+          },
+        ],
       },
     ],
     // A pin a script drafted and nobody accepted yet (ADR 0018): the same

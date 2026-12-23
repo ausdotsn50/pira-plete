@@ -162,14 +162,15 @@ export async function tripOptions(from: string, to: string) {
             .map((stop) => stop.place_id)
             .filter((id) => id !== from && id !== to),
         } satisfies TripHighlight,
-        // No fare class yet (no matrix has proven it), no fare: the options
-        // page then says no LTFRB fare is published for this trip yet.
+        // No fare guide yet, no fare: the options page then says no LTFRB
+        // fare is published for this trip yet. The route's first guide
+        // gives the fare.
         price:
-          trip.kind === "ride" && route.vehicle_class !== undefined
+          trip.kind === "ride" && route.fare_guides[0]
             ? fare(
                 routeRepository.farePeriods(),
                 rideKm,
-                route.vehicle_class,
+                route.fare_guides[0].vehicle_class,
                 today,
               )
             : undefined,

@@ -21,18 +21,22 @@ import { WrongWayNote } from "./WrongWayNote";
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
   .find((r) => r.lptrp_no === 7);
-if (!route?.vehicle_class) throw new Error("no route 7 with its fare class");
+if (
+  !route?.fare_guides.some((guide) => guide.vehicle_class === "traditional_puj")
+) {
+  throw new Error("no route 7 with its traditional guide");
+}
 const fiveKm = fare(
   routeRepository.farePeriods(),
   km(5),
-  route.vehicle_class,
+  "traditional_puj",
   "2026-10-24",
 );
 if (!fiveKm) throw new Error("no fare");
 const partKm = fare(
   routeRepository.farePeriods(),
   km(8.8),
-  route.vehicle_class,
+  "traditional_puj",
   "2026-10-24",
 );
 if (!partKm) throw new Error("no fare");
@@ -307,12 +311,12 @@ describe("FareSource", () => {
     const modern = {
       ...fiveKm.period,
       id: "modern",
-      vehicle_class: "modern_puj" as const,
+      vehicle_class: "non_aircon_modern_puj" as const,
     };
     const plain = renderToStaticMarkup(<FareSource periods={[modern]} />);
     expect(plain).not.toContain("<a ");
     expect(plain.replace(/<[^>]+>/g, "")).toBe(
-      "Fares: LTFRB modern PUJ fare guide, effective 28 Sep 2026",
+      "Fares: LTFRB non-aircon modern PUJ fare guide, effective 28 Sep 2026",
     );
   });
 

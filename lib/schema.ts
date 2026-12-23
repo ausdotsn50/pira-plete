@@ -24,30 +24,59 @@ const osmId = z
   .string()
   .regex(/^(node|way|relation)\/\d+$/, "use node/123, way/123 or relation/123");
 
-export const VehicleClassSchema = z.enum(["traditional_puj", "modern_puj"]);
+// The vehicle types that LTFRB sets a rate for, named as the fare guides
+// name them (see "Vehicle type" in GLOSSARY.md).
+export const VehicleClassSchema = z.enum([
+  "traditional_puj",
+  "aircon_modern_puj",
+  "non_aircon_modern_puj",
+]);
 export type VehicleClass = z.infer<typeof VehicleClassSchema>;
 
-// From the LPTRP (LTFRB MC 2024-035), except circuit_km and vehicle_class,
-// which come from the fare-landmark matrix and are missing until it's
+// One LTFRB fare guide of a route: it proves that a fare is set for its
+// vehicle type on the route (ADR 0017). All guides of a route list the same
+// landmarks at the same km, so the route keeps one list of stops.
+const RouteFareGuideSchema = z.strictObject({
+  vehicle_class: VehicleClassSchema,
+  plate: z
+    .string()
+    .regex(/^[A-Z0-9]+$/, "use the plate as printed, for example HVU429"),
+  case_no: text,
+});
+export type RouteFareGuide = z.infer<typeof RouteFareGuideSchema>;
+
+// From the LPTRP (LTFRB MC 2024-035), except circuit_km and fare_guides,
+// which come from the LTFRB fare guides and are missing until one is
 // entered. The LPTRP's "PUJ Class 1" or "Class 2" is a vehicle size, not a
-// fare class, so the fare class is never guessed: it's set when a matrix
-// ("LTFRB Traditional PUJ") proves it.
+// vehicle type, so the type is never guessed: a fare guide proves it.
 export const RouteSchema = z
   .strictObject({
     lptrp_no: lptrpNo,
     name: text,
     slug,
-    vehicle_class: VehicleClassSchema.optional(),
     lptrp_mode: text,
     authorized_units: z.int().positive(),
     official_length_km: length,
     street_sequence: z.array(text).min(2),
     circuit_km: length.optional(),
-    franchise_cases: z.array(text).default([]),
+    // One guide for each vehicle type, in the order they were entered. The
+    // order says nothing about which type is more common.
+    fare_guides: z.array(RouteFareGuideSchema).default([]),
     livery_colour: text.optional(),
     flags: z.array(text).default([]),
   })
   .superRefine((route, ctx) => {
+    const types = route.fare_guides.map((guide) => guide.vehicle_class);
+    types.forEach((type, i) => {
+      if (types.indexOf(type) !== i) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fare_guides", i, "vehicle_class"],
+          message: `has a second ${type} guide: keep one guide for each vehicle type`,
+        });
+      }
+    });
+
     // Each LPTRP route is a closed loop, so its street sequence starts and
     // ends at the same place. Where the LPTRP itself doesn't (route 1 starts
     // at "Kassel City Mindanao Drive" and ends at "Mindanao Drive"), it's
@@ -127,6 +156,9 @@ export const FarePeriodSchema = z.strictObject({
   effective_from: z.iso.date(),
   source: text,
   table_origin: z.enum(["transcribed", "computed"]),
+  // True until a person finds the same guide on the LTFRB website. A fare at
+  // a provisional rate shows a Provisional tag.
+  provisional: z.boolean(),
   base_km: z.int().positive(),
   rounding_step: z.int().positive().transform(centavos),
   regular: RatesSchema,

@@ -1,9 +1,5 @@
+import { VEHICLE_WORDS } from "@/lib/route-words";
 import type { VehicleClass } from "@/lib/schema";
-
-const CLASS_WORDS: Record<VehicleClass, string> = {
-  traditional_puj: "traditional PUJ",
-  modern_puj: "modern PUJ",
-};
 
 /**
  * The route's vehicle in words: "Yellow jeepney, traditional PUJ", or just
@@ -11,8 +7,8 @@ const CLASS_WORDS: Record<VehicleClass, string> = {
  */
 export function liveryText(vehicleClass: VehicleClass, colour?: string) {
   const text = colour
-    ? `${colour} jeepney, ${CLASS_WORDS[vehicleClass]}`
-    : CLASS_WORDS[vehicleClass];
+    ? `${colour} jeepney, ${VEHICLE_WORDS[vehicleClass]}`
+    : VEHICLE_WORDS[vehicleClass];
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

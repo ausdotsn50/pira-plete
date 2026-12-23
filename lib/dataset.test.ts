@@ -196,6 +196,16 @@ describe("parseDataset", () => {
     );
   });
 
+  it("rejects a stop from a guide that isn't the route's first fare guide", () => {
+    const routeStops = [
+      ...route7Stops,
+      { ...route7Stops[0], chainage_km: 1, matrix_plate: "HAG4664" },
+    ];
+    expect(problems({ ...completeDataset(), routeStops })).toContain(
+      "route-stops.json[4].matrix_plate: HAG4664 is not the plate of route 7's first fare guide in routes.json",
+    );
+  });
+
   it("rejects a stop at the end of the loop, which is km 0 again", () => {
     const routeStops = [...route7Stops, { ...route7Stops[0], chainage_km: 14 }];
     expect(problems({ ...completeDataset(), routeStops })).toContain(

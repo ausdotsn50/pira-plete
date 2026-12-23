@@ -19,7 +19,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { routeRepository } from "../lib/data";
 import type { Place, Route } from "../lib/schema";
-import { guide10, guide7, guide8, guide9 } from "./fare-guides.fixture";
+import {
+  airconGuide7,
+  guide10,
+  guide7,
+  guide8,
+  guide9,
+} from "./fare-guides.fixture";
 import type { LandmarkList } from "./landmark-list.mts";
 import { pointOnRoad, type Position } from "./road-point.mts";
 
@@ -108,13 +114,23 @@ beforeEach(() => {
     {
       guides: [
         { ...guide7, file: "traditional", page: 1 },
+        { ...airconGuide7, file: "modern", page: 18 },
         { ...guide8, file: "traditional", page: 3 },
+        // The aircon guide of route 8 prints the same landmarks and km.
+        {
+          ...guide8,
+          plate: "GAT7378",
+          vehicle_class: "aircon_modern_puj",
+          file: "modern",
+          page: 9,
+        },
         { ...guide9, file: "traditional", page: 26 },
         { ...guide10, file: "traditional", page: 22 },
       ].map((guide) => ({
         ...guide,
-        case_no: routes.find(({ lptrp_no }) => lptrp_no === guide.lptrp_no)!
-          .franchise_cases[0],
+        case_no: routes
+          .find(({ lptrp_no }) => lptrp_no === guide.lptrp_no)!
+          .fare_guides.find(({ plate }) => plate === guide.plate)!.case_no,
       })),
     },
     "sources",
@@ -186,6 +202,23 @@ describe("pnpm data:routes", () => {
       '"savemore" has an accepted pin whose only source is Google Maps',
     );
     expect(readFileSync(at("data", "places.json"), "utf8")).toBe("untouched");
+  });
+
+  it("stops, and writes nothing, when another guide of the route gives a landmark other km", () => {
+    type Guides = { guides: (typeof airconGuide7 & { page: number })[] };
+    const sources = read<Guides>("sources", "fare-matrices", "guides.json");
+    const aircon = sources.guides.find(({ plate }) => plate === "HAG4664")!;
+    // Mikyu Mart at km 1.5 from NIA, not km 1.
+    aircon.directions[1]!.rows[1]!.km = 1.5;
+    write(sources, "sources", "fare-matrices", "guides.json");
+    writeFileSync(at("data", "routes.json"), "untouched");
+
+    const { status, stderr } = build();
+    expect(status).toBe(1);
+    expect(stderr).toContain(
+      "route 7: guide HAG4664 (aircon_modern_puj) differs from guide HVU429: it has mikyu-mart at km 1.5 (inbound), and not mikyu-mart at km 1 (inbound). A person decides which the route takes.",
+    );
+    expect(readFileSync(at("data", "routes.json"), "utf8")).toBe("untouched");
   });
 
   it("leaves out the old draft pin of a not found landmark, and keeps its name and km", () => {

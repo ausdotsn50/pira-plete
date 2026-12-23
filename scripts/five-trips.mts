@@ -144,6 +144,7 @@ export function checkTrips({
   places,
   periods,
   tripDate,
+  vehicleClass,
 }: RouteData & AppData): { problems: string[]; rides: ExpectedTrip[] } {
   const trips = FIVE_TRIPS[route.lptrp_no];
   if (!trips) {
@@ -174,9 +175,7 @@ export function checkTrips({
         `${from} to ${to} is ${trip.pass.rideKm} km in the app, not ${expected.km} km`,
       );
     }
-    const price =
-      route.vehicle_class &&
-      fare(periods, expected.km, route.vehicle_class, tripDate);
+    const price = fare(periods, expected.km, vehicleClass, tripDate);
     if (!price) {
       problems.push(`${from} to ${to}: no rate on ${tripDate}`);
       continue;

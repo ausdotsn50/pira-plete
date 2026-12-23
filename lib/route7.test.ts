@@ -110,7 +110,6 @@ describe("T6: route 7 against the LPTRP (MC 2024-035)", () => {
   it("matches the LPTRP record: length, units, mode and street sequence", () => {
     expect(route).toMatchObject({
       name: "Tacloban City – Marasbaras",
-      vehicle_class: "traditional_puj",
       lptrp_mode: "PUJ Class 2",
       authorized_units: 56,
       official_length_km: 14.22,
@@ -132,6 +131,22 @@ describe("T6: route 7 against the LPTRP (MC 2024-035)", () => {
     expect(route.circuit_km).toBe(14);
     expect(route.flags).toEqual([
       "The LTFRB fare guide (plate HVU429) gives a 14 km circuit; the LPTRP gives 14.22 km.",
+    ]);
+  });
+
+  // Both guides list the same landmarks at the same km, so they share stops.
+  it("has a traditional and an aircon modern fare guide", () => {
+    expect(route.fare_guides).toEqual([
+      {
+        vehicle_class: "traditional_puj",
+        plate: "HVU429",
+        case_no: "VIII-2015-0101",
+      },
+      {
+        vehicle_class: "aircon_modern_puj",
+        plate: "HAG4664",
+        case_no: "VIII-2020-0130",
+      },
     ]);
   });
 });

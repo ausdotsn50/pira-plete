@@ -14,11 +14,14 @@ import { km } from "./types";
 const route = routeRepository
   .listRoutes({ includeIncomplete: true })
   .find((r) => r.lptrp_no === 7);
-if (!route?.circuit_km || !route.vehicle_class) {
+if (
+  !route?.circuit_km ||
+  !route.fare_guides.some((guide) => guide.vehicle_class === "traditional_puj")
+) {
   throw new Error("data/routes.json has no route 7 with its matrix");
 }
 const circuitKm = route.circuit_km;
-const vehicleClass = route.vehicle_class;
+const vehicleClass = "traditional_puj";
 const stops = routeRepository.routeStops(route);
 
 const pass = (from: string, to: string) => {

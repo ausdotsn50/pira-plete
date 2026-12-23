@@ -11,7 +11,7 @@ The source files are local only. Most scripts take their folder as an argument, 
 - `pnpm data:draw-road <n> <drafts>` draws the road of the route along the streets of the route plan, with no landmarks. For a new route, run `pnpm data:routes` first, to get its fare guide total. See "The road" below.
 - `pnpm data:draft-pins <n> <sources> <drafts>` drafts a pin for each fare-guide landmark that has no pin yet (ADR 0018). The route must be in the script's `ROUTE_GUIDES` table. The pins go on the road in `<drafts>/route-<n>-lptrp.geojson`, and the script stops when that file does not exist. A draft from an OpenStreetMap place, such as a place with the same name, a hint or the terminal, goes on the point of the road nearest to the place (ADR 0024). Open the link in `<drafts>/route-<n>-review-url.txt` to see the drafts. It also adds each draft to the landmark list of the route. See "The landmark list" below.
 - Accepted pins go in `<sources>/route-<n>-pins.geojson`. Keep the `id` of each pin. An accepted pin always wins over a draft. Each one also needs its source in the landmark list.
-- `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table. Run it again after the pins or a landmark list change.
+- `pnpm data:routes <sources>` builds `routes.json`, `places.json` and `route-stops.json`. The route must be in its `GUIDE_ROUTES` table, with one fare guide for each vehicle type. The first guide gives the stops and km. Run it again after the pins or a landmark list change.
 - `pnpm data:trace <n> <traces> --refresh` traces the final line through the pins into `data/lines/<n>.geojson`. The route needs its street names in the `STREETS` table of `scripts/route-streets.mts`. After a person checks the line by eye, trace again with `--checked-by-eye`.
 - `pnpm data:places <sources>` updates which routes pass near each place on the map. Run it after the line changes.
 - `pnpm data:status` lists what each route still needs. When a route's status changes, update its row in `lib/route-status.test.ts`.
@@ -23,7 +23,7 @@ A route needs six parts to show in production:
 - a fare guide total within 2 km of the length in the route plan
 - a line that passes the checks T8 to T11
 - a line checked by eye
-- a fare class with a fare period
+- a fare guide whose vehicle type has a fare period
 - no draft pins
 
 The limits that `pnpm data:status` checks (ADR 0021 and ADR 0022):
@@ -87,14 +87,29 @@ The limits that `pnpm data:status` checks (ADR 0021 and ADR 0022):
 - A landmark that several routes share has one result. An entry in the list of one route counts for all of them, and two lists cannot disagree.
 - The terminal and the downtown end cannot be `not found`.
 
+## The fare guides of a route
+
+A route can have a fare guide for each vehicle type: traditional, aircon modern and non-aircon modern. List them all in `GUIDE_ROUTES`. The route keeps one list of stops, from its first guide.
+
+- If another guide gives a landmark a different km, or lists other landmarks, `pnpm data:routes` stops and writes nothing. It names each difference. A person decides what the route takes.
+- Keep one guide for each vehicle type. Route 7 has two traditional guides with the same km: the route takes HVU429, and the fare check compares HVU766.
+- A vehicle type without a current rate in `data/fares.json` gives no fare. Today that is non-aircon modern.
+
+## The rates
+
+`pnpm data:fares exclude/docs/data-sources/traditional-puj-fares.json exclude/docs/data-sources/aircon-modern-puj-fares.json` rewrites `data/fares.json` from all the transcribed fare tables. Name every table each time, because the script writes only the ones it is given.
+
+- It leaves out a computed table, and a rate with no start date.
+- A rate in `PROVISIONAL` in `scripts/build-fares.mts` gets a Provisional mark. The aircon modern rate stays there until a person finds the same guide on https://ltfrb.gov.ph/fare-rates/.
+
 ## The fare check
 
 Run `pnpm data:fares-check exclude/docs/data-sources` after the stops or the rate change. It writes nothing, takes about a second, and exits with 1 when a route has a problem. For each route it checks:
 
 - The guide: the km of each landmark, and each printed fare at the rate printed on the same guide. The 2022 rate is read from the guide each time and never goes into `data/fares.json`.
 - The other guides of the route, such as the one for aircon modern jeepneys. A guide that lists other landmarks is named and not compared.
-- The current rate: both fares for each pair of landmarks, by the exact km. A trip that goes the wrong way has no fare in the app, so it is only counted.
-- The five trips: that each one is a ride in the app with the km written down. It prints the km, both fares and the page of each trip, to compare with the screen in `pnpm dev:preview`.
+- The current rate: both fares for each pair of landmarks, by the exact km, once for each vehicle type of the route that has a rate. A trip that goes the wrong way has no fare in the app, so it is only counted.
+- The five trips: that each one is a ride in the app with the km written down. It prints the km, both fares and the page of each trip for each vehicle type, to compare with the screen in `pnpm dev:preview`.
 
 The five trips are in `scripts/five-trips.mts`. Do not change them when the rate changes: only their km are written down, and the script works out the fares.
 

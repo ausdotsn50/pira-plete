@@ -37,12 +37,10 @@ describe("RouteSchema", () => {
     expect(problems(RouteSchema, without(route7, "circuit_km"))).toBe("");
   });
 
-  it("fills in empty lists for flags and franchise cases", () => {
-    const route = RouteSchema.parse(
-      without(route7, "flags", "franchise_cases"),
-    );
+  it("fills in empty lists for flags and fare guides", () => {
+    const route = RouteSchema.parse(without(route7, "flags", "fare_guides"));
     expect(route.flags).toEqual([]);
-    expect(route.franchise_cases).toEqual([]);
+    expect(route.fare_guides).toEqual([]);
   });
 
   // T12, part 1: a route can't exist without its LPTRP structure.
@@ -90,9 +88,37 @@ describe("RouteSchema", () => {
     expect(problems(RouteSchema, halfFlagged)).toContain("quote both ends");
   });
 
-  it("accepts a route without a fare class until a matrix proves it", () => {
-    const route = RouteSchema.parse(without(route7, "vehicle_class"));
-    expect(route.vehicle_class).toBeUndefined();
+  it("accepts a route without a fare guide until one proves a vehicle type", () => {
+    const route = RouteSchema.parse({ ...route7, fare_guides: [] });
+    expect(route.fare_guides).toEqual([]);
+  });
+
+  it("accepts one fare guide for each vehicle type", () => {
+    const aircon = {
+      vehicle_class: "aircon_modern_puj",
+      plate: "HAG4664",
+      case_no: "VIII-2020-0130",
+    };
+    expect(
+      problems(RouteSchema, {
+        ...route7,
+        fare_guides: [...route7.fare_guides, aircon],
+      }),
+    ).toBe("");
+  });
+
+  it("rejects two fare guides of one vehicle type", () => {
+    const second = {
+      vehicle_class: "traditional_puj",
+      plate: "HVU766",
+      case_no: "VIII-2014-1898",
+    };
+    expect(
+      problems(RouteSchema, {
+        ...route7,
+        fare_guides: [...route7.fare_guides, second],
+      }),
+    ).toContain("second traditional_puj guide");
   });
 
   it("rejects an LPTRP number outside 1 to 20", () => {

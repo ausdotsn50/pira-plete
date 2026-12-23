@@ -34,27 +34,39 @@ export function routeTitle(name: string): RouteTitle {
   return { title: rest };
 }
 
-const CLASS_WORDS: Record<VehicleClass, string> = {
-  traditional_puj: "Traditional PUJ",
-  modern_puj: "Modern PUJ",
+/** "traditional PUJ": a vehicle type as its LTFRB fare guide names it. */
+export const VEHICLE_WORDS: Record<VehicleClass, string> = {
+  traditional_puj: "traditional PUJ",
+  aircon_modern_puj: "aircon modern PUJ",
+  non_aircon_modern_puj: "non-aircon modern PUJ",
 };
 
+const sentenceCase = (words: string) =>
+  words.charAt(0).toUpperCase() + words.slice(1);
+
 /**
- * The route's vehicle, as far as the data knows: its fare class, "Traditional
- * PUJ", once a matrix proves it. Before that, the LPTRP's mode: "PUJ" (its
- * Class 1 or 2 is a size, not worth a commuter's attention) or "Premium mini
- * bus" (route 20). The LPTRP class can't say whether a jeepney, a multicab or
- * a mini bus runs it (routes 7, 10 and 11 are all "PUJ Class 2" and run one
- * of each), and the data doesn't record the kind of vehicle per route, so
- * it's never named.
+ * The route's vehicle, as far as the data knows: the vehicle types of its
+ * fare guides, "Traditional PUJ, aircon modern PUJ", in the order of the
+ * data, which says nothing about which type is more common. Before a guide
+ * proves a type, the LPTRP's mode: "PUJ" (its Class 1 or 2 is a size, not
+ * worth a commuter's attention) or "Premium mini bus" (route 20). The LPTRP
+ * class can't say whether a jeepney, a multicab or a mini bus runs it
+ * (routes 7, 10 and 11 are all "PUJ Class 2" and run one of each), and the
+ * data doesn't record the kind of vehicle per route, so it's never named.
  */
 export function vehicleText(
-  route: Pick<Route, "vehicle_class" | "lptrp_mode">,
+  route: Pick<Route, "fare_guides" | "lptrp_mode">,
 ): string {
-  if (route.vehicle_class) return CLASS_WORDS[route.vehicle_class];
+  if (route.fare_guides.length > 0) {
+    return sentenceCase(
+      route.fare_guides
+        .map((guide) => VEHICLE_WORDS[guide.vehicle_class])
+        .join(", "),
+    );
+  }
   if (/^PUJ\b/i.test(route.lptrp_mode)) return "PUJ";
   // "Premium Mini Bus (35 capacity)": the words, in sentence case, without
   // the capacity.
   const words = route.lptrp_mode.replace(/\s*\(.*\)\s*$/, "");
-  return words.charAt(0) + words.slice(1).toLowerCase();
+  return sentenceCase(words.toLowerCase());
 }

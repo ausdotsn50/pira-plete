@@ -2,7 +2,7 @@
 //   1. its route plan structure (LPTRP street sequence)
 //   2. fare guide stops with km
 //   3. a route line that passes its checks (T8 to T11, lib/route-line.ts)
-//   4. a fare period for its vehicle class
+//   4. a fare period for the vehicle type of one of its fare guides
 // and a fare guide total within 2 km of the route plan's length (ADR 0022),
 // and no stop at a draft pin: a pin a script placed that nobody has accepted
 // by eye yet (ADR 0018), and a line a person has checked by eye: a line the
@@ -69,11 +69,13 @@ export function missingParts(route: Route, dataset: Dataset): MissingPart[] {
     missing.push("checked_line");
   }
 
-  // No fare class yet (no matrix has proven it) means no fare period.
+  // A trip option needs a fare guide and a rate for the same vehicle type
+  // (ADR 0017). One such type is enough for the route to show.
   if (
-    route.vehicle_class === undefined ||
-    !dataset.fares.some(
-      (period) => period.vehicle_class === route.vehicle_class,
+    !route.fare_guides.some((guide) =>
+      dataset.fares.some(
+        (period) => period.vehicle_class === guide.vehicle_class,
+      ),
     )
   ) {
     missing.push("fare_period");

@@ -16,11 +16,19 @@ const fareOn = (tripDate: string, distance: number) =>
   fare(periods, km(distance), "traditional_puj", tripDate);
 
 describe("data/fares.json", () => {
-  it("holds the two transcribed traditional PUJ periods", () => {
+  it("holds the two traditional periods and the aircon modern one, all transcribed", () => {
     expect(periods.map((period) => period.id)).toEqual([
       "trad-2023-10-08",
       "trad-2026-09-28",
+      "aircon-modern-2026-09-28",
     ]);
+  });
+
+  // Nobody has found the aircon guide on the LTFRB website yet (#40).
+  it("marks only the aircon modern rate as provisional", () => {
+    expect(
+      periods.filter((period) => period.provisional).map((period) => period.id),
+    ).toEqual(["aircon-modern-2026-09-28"]);
   });
 
   // The formula prices a part km, so it must agree with every printed row.
@@ -96,8 +104,32 @@ describe("fare", () => {
     expect(fareOn("2023-10-07", 5)).toBeUndefined();
   });
 
-  it("gives no fare for a vehicle class without a period", () => {
-    expect(fare(periods, km(5), "modern_puj", UNDER_14)).toBeUndefined();
+  it("gives no fare for a vehicle type without a period", () => {
+    expect(
+      fare(periods, km(5), "non_aircon_modern_puj", UNDER_14),
+    ).toBeUndefined();
+  });
+
+  // ₱17.00 for the first 4 km, then ₱2.40 a km; discounted ₱13.60, then
+  // ₱1.92 a km (#40).
+  it("gives the aircon modern fare by its own rate", () => {
+    expect(fare(periods, km(5), "aircon_modern_puj", UNDER_14)).toMatchObject({
+      regular: 1950,
+      discounted: 1550,
+      calculated: false,
+    });
+    // 8.8 km: ₱17.00 + 4.8 × ₱2.40 = ₱28.52, to ₱28.50; discounted
+    // ₱13.60 + 4.8 × ₱1.92 = ₱22.816, to ₱22.75.
+    expect(fare(periods, km(8.8), "aircon_modern_puj", UNDER_14)).toMatchObject(
+      {
+        regular: 2850,
+        discounted: 2275,
+        calculated: true,
+      },
+    );
+    expect(
+      fare(periods, km(5), "aircon_modern_puj", "2026-09-27"),
+    ).toBeUndefined();
   });
 
   // The worked examples of the rule: only the pesos are rounded.
@@ -338,7 +370,7 @@ describe("earlierPeriod (UC08)", () => {
     const modern = {
       ...old,
       id: "modern",
-      vehicle_class: "modern_puj" as const,
+      vehicle_class: "aircon_modern_puj" as const,
     };
     expect(earlierPeriod([modern, current], current)).toBeUndefined();
   });

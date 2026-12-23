@@ -22,6 +22,7 @@ const { routeRepository } = await import("../lib/data");
 const { manilaDate } = await import("../lib/dates");
 const { formatKm } = await import("../lib/distance");
 const { formatPeso } = await import("../lib/money");
+const { VEHICLE_WORDS } = await import("../lib/route-words");
 const { checkTrips } = await import("./five-trips.mts");
 const { checkGuide, checkPairs, sameLandmarks } =
   await import("./guide-fares.mts");
@@ -106,27 +107,37 @@ for (const route of routeRepository.listRoutes({ includeIncomplete: true })) {
     }
   }
 
-  const app = { route, stops, places, periods, tripDate };
-  const pairs = checkPairs({ ...app, guide: own });
-  report(
-    "current rate",
-    pairs.problems,
-    `both fares agree for ${pairs.rides.length} pairs of landmarks (${pairs.wrongWay} more go the wrong way and have no fare)`,
-  );
-
-  const trips = checkTrips(app);
-  report(
-    "five trips",
-    trips.problems,
-    `compare with the screen on ${tripDate}`,
-  );
-  const names = trips.rides.map((ride) => `${ride.from} to ${ride.to}`);
-  const width = Math.max(...names.map((name) => name.length));
-  trips.rides.forEach((ride, i) => {
-    console.log(
-      `       ${ride.kind.padEnd(21)}  ${names[i]!.padEnd(width)}  ${`${formatKm(ride.km)} km`.padStart(6)}  ${formatPeso(ride.regular)} and ${formatPeso(ride.discounted)}  ${ride.path}`,
+  // Every guide of the route lists the same landmarks at the same km (the
+  // check above), so each vehicle type's fares come from the same stops, at
+  // the rate of its own type.
+  for (const { vehicle_class: vehicleClass } of route.fare_guides) {
+    const words = VEHICLE_WORDS[vehicleClass];
+    if (!periods.some((period) => period.vehicle_class === vehicleClass)) {
+      console.log(`     ${words}: no rate in data/fares.json, so no fare`);
+      continue;
+    }
+    const app = { route, stops, places, periods, tripDate, vehicleClass };
+    const pairs = checkPairs({ ...app, guide: own });
+    report(
+      `current rate, ${words}`,
+      pairs.problems,
+      `both fares agree for ${pairs.rides.length} pairs of landmarks (${pairs.wrongWay} more go the wrong way and have no fare)`,
     );
-  });
+
+    const trips = checkTrips(app);
+    report(
+      `five trips, ${words}`,
+      trips.problems,
+      `compare with the screen on ${tripDate}`,
+    );
+    const names = trips.rides.map((ride) => `${ride.from} to ${ride.to}`);
+    const width = Math.max(...names.map((name) => name.length));
+    trips.rides.forEach((ride, i) => {
+      console.log(
+        `       ${ride.kind.padEnd(21)}  ${names[i]!.padEnd(width)}  ${`${formatKm(ride.km)} km`.padStart(6)}  ${formatPeso(ride.regular)} and ${formatPeso(ride.discounted)}  ${ride.path}`,
+      );
+    });
+  }
   if (problemCount === 0) passed += 1;
 }
 

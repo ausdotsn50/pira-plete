@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { routeTitle, vehicleText } from "./route-words";
+import type { VehicleClass } from "./schema";
 
 // Names as LTFRB MC 2024-035 prints them.
 describe("routeTitle", () => {
@@ -43,28 +44,44 @@ describe("routeTitle", () => {
 });
 
 describe("vehicleText", () => {
-  it("names the fare class, never a vehicle the data doesn't know", () => {
+  const guide = (vehicle_class: VehicleClass) => ({
+    vehicle_class,
+    plate: "HVU429",
+    case_no: "VIII-2015-0101",
+  });
+
+  it("names the vehicle types of the fare guides, never a vehicle the data doesn't know", () => {
     // Route 7 is "PUJ Class 2" and runs yellow multicabs, not jeepneys.
     expect(
       vehicleText({
-        vehicle_class: "traditional_puj",
+        fare_guides: [guide("traditional_puj")],
         lptrp_mode: "PUJ Class 2",
       }),
     ).toBe("Traditional PUJ");
     expect(
-      vehicleText({ vehicle_class: "modern_puj", lptrp_mode: "PUJ Class 2" }),
-    ).toBe("Modern PUJ");
+      vehicleText({
+        fare_guides: [guide("traditional_puj"), guide("aircon_modern_puj")],
+        lptrp_mode: "PUJ Class 2",
+      }),
+    ).toBe("Traditional PUJ, aircon modern PUJ");
   });
 
-  it("says just PUJ until a fare matrix proves the class", () => {
-    // Class 1 and 2 are vehicle sizes, not fare classes.
-    expect(vehicleText({ lptrp_mode: "PUJ Class 1" })).toBe("PUJ");
-    expect(vehicleText({ lptrp_mode: "PUJ Class 2" })).toBe("PUJ");
+  it("says just PUJ until a fare guide proves the vehicle type", () => {
+    // Class 1 and 2 are vehicle sizes, not vehicle types.
+    expect(vehicleText({ fare_guides: [], lptrp_mode: "PUJ Class 1" })).toBe(
+      "PUJ",
+    );
+    expect(vehicleText({ fare_guides: [], lptrp_mode: "PUJ Class 2" })).toBe(
+      "PUJ",
+    );
   });
 
   it("names route 20's premium mini bus without its capacity", () => {
-    expect(vehicleText({ lptrp_mode: "Premium Mini Bus (35 capacity)" })).toBe(
-      "Premium mini bus",
-    );
+    expect(
+      vehicleText({
+        fare_guides: [],
+        lptrp_mode: "Premium Mini Bus (35 capacity)",
+      }),
+    ).toBe("Premium mini bus");
   });
 });

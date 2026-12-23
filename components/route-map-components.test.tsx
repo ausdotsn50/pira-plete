@@ -225,7 +225,9 @@ describe("the routes list", () => {
   });
 
   it("names each card by its short name and vehicle only", () => {
-    expect(html).toMatch(/>Marasbaras<\/a><\/h2><p [^>]*>Traditional PUJ<\/p>/);
+    expect(html).toMatch(
+      />Marasbaras<\/a><\/h2><p [^>]*>Traditional PUJ, aircon modern PUJ<\/p>/,
+    );
     expect(html).not.toContain("loop");
     expect(html).not.toContain("stops");
   });

@@ -40,22 +40,42 @@ const NAMES_SEEN: Record<string, string[]> = {
   "robinsons-south": ["Robinsons South", "Robinsons Tacloban"],
 };
 
-// ADR 0017: the LTFRB fare guide each route takes (its file and page in
-// guides.json), and which of its two printed directions runs from the
-// terminal to downtown. Only traditional PUJ guides, which prove the class.
+// ADR 0017: the LTFRB fare guides each route takes (their file and page in
+// guides.json), one for each vehicle type, and which of the first guide's two
+// printed directions runs from the terminal to downtown. The first guide
+// gives the stops and km. Every other guide must list the same landmarks at
+// the same km, or the script stops: a person decides what the route takes.
 // Route 7 has two traditional guides with the same landmarks and km
 // (HVU429 and HVU766); it takes the first, and the fare check compares the
 // other.
 const GUIDES_FILE = "fare-matrices/guides.json";
 const GUIDE_ROUTES: Record<
   number,
-  { file: string; page: number; inbound: 0 | 1 }
+  { guides: { file: string; page: number }[]; inbound: 0 | 1 }
 > = {
-  7: { file: "traditional", page: 1, inbound: 1 },
-  8: { file: "traditional", page: 3, inbound: 1 },
-  9: { file: "traditional", page: 26, inbound: 1 },
-  10: { file: "traditional", page: 22, inbound: 1 },
+  7: {
+    guides: [
+      { file: "traditional", page: 1 },
+      { file: "modern", page: 18 },
+    ],
+    inbound: 1,
+  },
+  8: {
+    guides: [
+      { file: "traditional", page: 3 },
+      { file: "modern", page: 9 },
+    ],
+    inbound: 1,
+  },
+  9: { guides: [{ file: "traditional", page: 26 }], inbound: 1 },
+  10: { guides: [{ file: "traditional", page: 22 }], inbound: 1 },
 };
+
+const VEHICLE_CLASSES = new Set([
+  "traditional_puj",
+  "aircon_modern_puj",
+  "non_aircon_modern_puj",
+]);
 
 type LptrpRoute = {
   lptrp_no: number;
@@ -121,8 +141,8 @@ type Guide = {
   file: string;
   page: number;
   vehicle_class: string;
-  plate: string;
-  case_no: string;
+  plate: string | null;
+  case_no: string | null;
   lptrp_no: number | null;
   directions: { printed_name: string; rows: GuideRow[] }[];
 };
@@ -139,7 +159,14 @@ type PinSource = "manual" | "draft";
 const guides = (readJson(GUIDES_FILE) as { guides: Guide[] }).guides;
 const guideRoutes = new Map<
   number,
-  { guide: Guide; circuitKm: number; stops: GuideStop[] }
+  {
+    /** The guide that gives the stops and km. */
+    guide: Guide;
+    /** All guides of the route, the first one included. */
+    guides: Guide[];
+    circuitKm: number;
+    stops: GuideStop[];
+  }
 >();
 // Route 7's places under its guide's spelling. They keep only that name, as
 // they did when route 7 came from the photo of the same sticker.
@@ -148,33 +175,90 @@ const names = new Map<string, string>();
 // first seen.
 const guideNames = new Map<string, Set<string>>();
 
+/**
+ * A guide's two directions as one loop from km 0, the start of `inbound`.
+ * Undefined when the guide has no such direction.
+ */
+function guideLoop(
+  guide: Guide,
+  inbound: number,
+  lptrpNo: number,
+): { circuitKm: number; stops: GuideStop[] } | undefined {
+  const inRows = guide.directions[inbound]?.rows ?? [];
+  const outRows = guide.directions[1 - inbound]?.rows ?? [];
+  if (inRows.length === 0 || outRows.length === 0) return undefined;
+  // Inbound starts at the LPTRP terminal end, which is km 0 of the loop.
+  // Outbound starts where inbound ends.
+  const inKm = inRows.at(-1)!.km;
+  const circuitKm = Number((inKm + outRows.at(-1)!.km).toFixed(3));
+  const stops: GuideStop[] = [];
+  for (const [direction, rows] of [
+    ["inbound", inRows],
+    ["outbound", outRows],
+  ] as const) {
+    const start = direction === "inbound" ? 0 : inKm;
+    // A direction's last row is the other direction's km 0 row: a terminal is
+    // printed twice, and the stop keeps the row where it's km 0.
+    for (const row of rows.slice(0, -1)) {
+      stops.push({
+        lptrp_no: lptrpNo,
+        place_id: guidePlaceId(row.landmark.normalize("NFC")),
+        chainage_km: Number(((start + row.km) % circuitKm).toFixed(3)),
+        printed_direction: direction,
+        printed_km: row.km,
+        matrix_plate: guide.plate ?? "",
+      });
+    }
+  }
+  stops.sort((a, b) => a.chainage_km - b.chainage_km);
+  return { circuitKm, stops };
+}
+
+/** "Savemore at km 7 (outbound)", to name a stop in a problem. */
+const stopWords = (stop: GuideStop) =>
+  `${stop.place_id} at km ${stop.chainage_km} (${stop.printed_direction})`;
+
 for (const [no, config] of Object.entries(GUIDE_ROUTES)) {
   const lptrpNo = Number(no);
-  const guide = guides.find(
-    (candidate) =>
-      candidate.file === config.file && candidate.page === config.page,
-  );
-  if (!guide) {
-    problems.push(
-      `route ${lptrpNo}: no guide ${config.file} p. ${config.page}`,
+  const routeGuides: Guide[] = [];
+  for (const { file, page } of config.guides) {
+    const where = `guide ${file} p. ${page}`;
+    const guide = guides.find(
+      (candidate) => candidate.file === file && candidate.page === page,
     );
-    continue;
+    if (!guide) {
+      problems.push(`route ${lptrpNo}: no ${where}`);
+      continue;
+    }
+    if (guide.lptrp_no !== lptrpNo) {
+      problems.push(
+        `route ${lptrpNo}: ${where} is matched to route ${guide.lptrp_no}`,
+      );
+    }
+    if (!VEHICLE_CLASSES.has(guide.vehicle_class)) {
+      problems.push(
+        `route ${lptrpNo}: ${where} is a ${guide.vehicle_class} guide, not a vehicle type with a rate`,
+      );
+    }
+    if (!guide.plate || !guide.case_no) {
+      problems.push(
+        `route ${lptrpNo}: ${where} prints no plate or no case number`,
+      );
+    }
+    if (
+      routeGuides.some((other) => other.vehicle_class === guide.vehicle_class)
+    ) {
+      problems.push(
+        `route ${lptrpNo}: ${where} is a second ${guide.vehicle_class} guide; keep one guide for each vehicle type`,
+      );
+    }
+    routeGuides.push(guide);
   }
-  if (guide.lptrp_no !== lptrpNo) {
-    problems.push(
-      `route ${lptrpNo}: guide ${config.file} p. ${config.page} is matched to route ${guide.lptrp_no}`,
-    );
-  }
-  if (guide.vehicle_class !== "traditional_puj") {
-    problems.push(
-      `route ${lptrpNo}: guide ${config.file} p. ${config.page} is a ${guide.vehicle_class} guide`,
-    );
-  }
-  const directionRows = {
-    inbound: guide.directions[config.inbound]?.rows ?? [],
-    outbound: guide.directions[1 - config.inbound]?.rows ?? [],
-  };
-  const { inbound: inRows, outbound: outRows } = directionRows;
+  const [guide, ...others] = routeGuides;
+  if (!guide) continue;
+
+  const inRows = guide.directions[config.inbound]?.rows ?? [];
+  const outRows = guide.directions[1 - config.inbound]?.rows ?? [];
   // The two directions make one loop: each ends where the other starts.
   if (inRows.at(-1)?.landmark !== outRows[0]?.landmark) {
     problems.push(
@@ -186,40 +270,58 @@ for (const [no, config] of Object.entries(GUIDE_ROUTES)) {
       `route ${lptrpNo}: outbound doesn't end where inbound starts`,
     );
   }
-  // Inbound starts at the LPTRP terminal end, which is km 0 of the loop.
-  // Outbound starts where inbound ends.
-  const inKm = inRows.at(-1)?.km ?? 0;
-  const guideCircuitKm = Number((inKm + (outRows.at(-1)?.km ?? 0)).toFixed(3));
-  const guideStops: GuideStop[] = [];
-  for (const direction of ["inbound", "outbound"] as const) {
-    const start = direction === "inbound" ? 0 : inKm;
-    // A direction's last row is the other direction's km 0 row: a terminal is
-    // printed twice, and the stop keeps the row where it's km 0.
-    for (const row of directionRows[direction].slice(0, -1)) {
-      const landmark = row.landmark.normalize("NFC");
-      const placeId = guidePlaceId(landmark);
-      if (lptrpNo === LPTRP_NO) {
-        names.set(placeId, landmark);
-      } else if (!names.has(placeId)) {
-        const seen = guideNames.get(placeId) ?? new Set<string>();
-        seen.add(landmark);
-        guideNames.set(placeId, seen);
-      }
-      guideStops.push({
-        lptrp_no: lptrpNo,
-        place_id: placeId,
-        chainage_km: Number(((start + row.km) % guideCircuitKm).toFixed(3)),
-        printed_direction: direction,
-        printed_km: row.km,
-        matrix_plate: guide.plate,
-      });
+  const loop = guideLoop(guide, config.inbound, lptrpNo);
+  if (!loop) {
+    problems.push(
+      `route ${lptrpNo}: guide ${guide.plate} has no two directions`,
+    );
+    continue;
+  }
+  // As the stops: a direction's last row is the other direction's first.
+  for (const row of [...inRows.slice(0, -1), ...outRows.slice(0, -1)]) {
+    const landmark = row.landmark.normalize("NFC");
+    const placeId = guidePlaceId(landmark);
+    if (lptrpNo === LPTRP_NO) {
+      names.set(placeId, landmark);
+    } else if (!names.has(placeId)) {
+      const seen = guideNames.get(placeId) ?? new Set<string>();
+      seen.add(landmark);
+      guideNames.set(placeId, seen);
     }
   }
-  guideStops.sort((a, b) => a.chainage_km - b.chainage_km);
+
+  // The other guides, such as the one for another vehicle type, share the
+  // first guide's stops: each must give every landmark the same km.
+  const startId = guidePlaceId((inRows[0]?.landmark ?? "").normalize("NFC"));
+  for (const other of others) {
+    const otherInbound = other.directions.findIndex(
+      ({ rows }) =>
+        rows[0] && guidePlaceId(rows[0].landmark.normalize("NFC")) === startId,
+    );
+    const otherLoop =
+      otherInbound === -1 ? undefined : guideLoop(other, otherInbound, lptrpNo);
+    const name = `route ${lptrpNo}: guide ${other.plate} (${other.vehicle_class})`;
+    if (!otherLoop) {
+      problems.push(`${name} has no direction that starts at ${startId}`);
+      continue;
+    }
+    const words = (stops: GuideStop[]) => stops.map(stopWords);
+    const mine = words(loop.stops);
+    const theirs = words(otherLoop.stops);
+    const onlyMine = mine.filter((stop) => !theirs.includes(stop));
+    const onlyTheirs = theirs.filter((stop) => !mine.includes(stop));
+    if (onlyMine.length > 0 || onlyTheirs.length > 0) {
+      problems.push(
+        `${name} differs from guide ${guide.plate}: it has ${onlyTheirs.join(", ") || "nothing more"}, and not ${onlyMine.join(", ") || "anything less"}. A person decides which the route takes.`,
+      );
+    }
+  }
+
   guideRoutes.set(lptrpNo, {
     guide,
-    circuitKm: guideCircuitKm,
-    stops: guideStops,
+    guides: routeGuides,
+    circuitKm: loop.circuitKm,
+    stops: loop.stops,
   });
 }
 
@@ -370,13 +472,12 @@ const routeRecord = (entry: LptrpRoute) => {
     lptrp_no: entry.lptrp_no,
     name: entry.name,
     slug: entry.id.replace(/^r\d{2}-/, ""),
-    vehicle_class: undefined,
     lptrp_mode: entry.mode,
     authorized_units: entry.authorized_units,
     official_length_km: entry.official_length_km,
     street_sequence: streets,
     circuit_km: undefined,
-    franchise_cases: [],
+    fare_guides: [],
     // Notes and differences from the LPTRP, in words. Never fixed silently.
     flags: [
       ...(entry.flags ?? []).map((flag) => `LPTRP transcription: ${flag}`),
@@ -391,11 +492,15 @@ const routeRecord = (entry: LptrpRoute) => {
   };
 };
 
-// A route from a fare guide (ADR 0017): a traditional PUJ guide proves the
-// class, and the guide's out and back km make the circuit.
+// A route from its fare guides (ADR 0017): each guide proves its vehicle
+// type, and the first guide's out and back km make the circuit.
 function guideRouteRecord(
   entry: LptrpRoute,
-  { guide, circuitKm: guideCircuitKm }: { guide: Guide; circuitKm: number },
+  {
+    guide,
+    guides: routeGuides,
+    circuitKm: guideCircuitKm,
+  }: { guide: Guide; guides: Guide[]; circuitKm: number },
 ) {
   const streets = entry.sequence.map((item) => item.name);
   const first = streets[0];
@@ -405,13 +510,16 @@ function guideRouteRecord(
     lptrp_no: entry.lptrp_no,
     name: entry.name,
     slug: entry.id.replace(/^r\d{2}-/, ""),
-    vehicle_class: "traditional_puj",
     lptrp_mode: entry.mode,
     authorized_units: entry.authorized_units,
     official_length_km: official,
     street_sequence: streets,
     circuit_km: guideCircuitKm,
-    franchise_cases: [guide.case_no],
+    fare_guides: routeGuides.map((each) => ({
+      vehicle_class: each.vehicle_class,
+      plate: each.plate,
+      case_no: each.case_no,
+    })),
     flags: [
       ...(entry.flags ?? []).map((flag) => `LPTRP transcription: ${flag}`),
       ...(first === last
@@ -458,7 +566,7 @@ const withoutPin = (ids: string[]) =>
 console.log(`Wrote ${routes.length} routes from the LPTRP.`);
 for (const [
   lptrpNo,
-  { guide, circuitKm: guideCircuitKm, stops: guideStops },
+  { guide, guides: routeGuides, circuitKm: guideCircuitKm, stops: guideStops },
 ] of guideRoutes) {
   const ids = new Set(guideStops.map((stop) => stop.place_id));
   const drafted = [...ids].filter(
@@ -468,6 +576,13 @@ for (const [
     (id) => !places.find((place) => place.id === id)?.coords,
   );
   console.log(
-    `Route ${lptrpNo} from guide ${guide.file} p. ${guide.page} (plate ${guide.plate}): ${guideStops.length} stops, a ${guideCircuitKm} km circuit, ${drafted.length} draft pins${withoutPin(unpinned)}`,
+    `Route ${lptrpNo} from guide ${guide.file} p. ${guide.page} (plate ${guide.plate}${
+      routeGuides.length > 1
+        ? `, and the same km on ${routeGuides
+            .slice(1)
+            .map((other) => `${other.plate} ${other.vehicle_class}`)
+            .join(", ")}`
+        : ""
+    }): ${guideStops.length} stops, a ${guideCircuitKm} km circuit, ${drafted.length} draft pins${withoutPin(unpinned)}`,
   );
 }

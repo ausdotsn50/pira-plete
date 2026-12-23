@@ -195,6 +195,13 @@ export function parseDataset(raw: RawDataset): Dataset {
         `${at}.chainage_km: ${stop.chainage_km} is not below route ${route.lptrp_no}'s circuit of ${route.circuit_km} km`,
       );
     }
+    // The stops come from the first of the route's fare guides, which all
+    // list the same landmarks at the same km.
+    if (route && route.fare_guides[0]?.plate !== stop.matrix_plate) {
+      problems.push(
+        `${at}.matrix_plate: ${stop.matrix_plate} is not the plate of route ${route.lptrp_no}'s first fare guide in ${DATA_FILES.routes}`,
+      );
+    }
     if (!placeIds.has(stop.place_id)) {
       problems.push(
         `${at}.place_id: no place "${stop.place_id}" in ${DATA_FILES.places}`,

@@ -144,6 +144,7 @@ describe("checkPairs", () => {
   const places = routeRepository.places();
   const periods = routeRepository.farePeriods();
   const tripDate = "2026-09-28";
+  const vehicleClass = "traditional_puj" as const;
 
   it("gives ₱23.50 and ₱19.00 for Airport to SaveMore from 28 September 2026", () => {
     const { rides, problems } = checkPairs({
@@ -152,6 +153,7 @@ describe("checkPairs", () => {
       places,
       periods,
       tripDate,
+      vehicleClass,
     });
     expect(problems).toEqual([]);
     expect(rides).toContainEqual({
@@ -170,6 +172,7 @@ describe("checkPairs", () => {
       places: [], // Without pins, no trip is backward.
       periods,
       tripDate,
+      vehicleClass,
     });
     expect(problems).toEqual([]);
     expect(wrongWay).toBe(0);
@@ -182,6 +185,7 @@ describe("checkPairs", () => {
       places,
       periods,
       tripDate,
+      vehicleClass,
     });
     expect(route7.rides.length + route7.wrongWay).toBe(9 * 8);
     expect(
@@ -203,6 +207,7 @@ describe("checkPairs", () => {
       places,
       periods,
       tripDate,
+      vehicleClass,
     });
     expect(problems).toContain(
       "National Irrigation Administration Regional Office VIII to Santo Niño Parish: ₱17.00 and ₱13.50 for 5.5 km, and the guide's 6 km gives ₱18.00 and ₱14.50",
@@ -224,6 +229,7 @@ describe("checkPairs", () => {
       places,
       periods: wrongTable,
       tripDate,
+      vehicleClass,
     });
     expect(problems).toContain(
       "SaveMore to National Irrigation Administration Regional Office VIII: ₱20.00 and ₱16.50 for 7 km, and the guide's 7 km gives ₱20.00 and ₱16.00",
@@ -237,6 +243,7 @@ describe("checkPairs", () => {
       places,
       periods: [],
       tripDate,
+      vehicleClass,
     });
     expect(problems).toContain(
       "Robinsons Place Tacloban to SaveMore: no rate for 5 km on 2026-09-28",

@@ -1,14 +1,10 @@
 import { formatDate } from "@/lib/dates";
+import { VEHICLE_WORDS } from "@/lib/route-words";
 import type { FarePeriod } from "@/lib/schema";
-
-const CLASS_WORDS: Record<FarePeriod["vehicle_class"], string> = {
-  traditional_puj: "traditional PUJ",
-  modern_puj: "modern PUJ",
-};
 
 /** "traditional PUJ", for lines that name a fare guide. */
 export const fareClassWords = (period: Pick<FarePeriod, "vehicle_class">) =>
-  CLASS_WORDS[period.vehicle_class];
+  VEHICLE_WORDS[period.vehicle_class];
 
 type ProvenanceLineProps = {
   period: FarePeriod;

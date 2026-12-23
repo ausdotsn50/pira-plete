@@ -60,7 +60,14 @@ describe("a trip two routes serve", () => {
   // Complete routes only, as production lists them for trips.
   const complete = routeRepository.listRoutes({ includeIncomplete: false });
   const rides = complete.flatMap((route) => {
-    if (route.circuit_km === undefined || !route.vehicle_class) return [];
+    if (
+      route.circuit_km === undefined ||
+      !route.fare_guides.some(
+        (guide) => guide.vehicle_class === "traditional_puj",
+      )
+    ) {
+      return [];
+    }
     const trip = tripBetween(
       routeRepository.routeStops(route),
       route.circuit_km,
@@ -72,7 +79,7 @@ describe("a trip two routes serve", () => {
     const price = fare(
       routeRepository.farePeriods(),
       km(trip.pass.rideKm),
-      route.vehicle_class,
+      "traditional_puj",
       "2026-10-26",
     );
     return [{ lptrp_no: route.lptrp_no, rideKm: trip.pass.rideKm, price }];
@@ -95,7 +102,12 @@ describe.each([7, 9])("landmark fares on route %i", (lptrpNo) => {
     const route = routeRepository
       .listRoutes({ includeIncomplete: false })
       .find((r) => r.lptrp_no === lptrpNo);
-    if (!route?.circuit_km || !route.vehicle_class) {
+    if (
+      !route?.circuit_km ||
+      !route.fare_guides.some(
+        (guide) => guide.vehicle_class === "traditional_puj",
+      )
+    ) {
       throw new Error(`no complete route ${lptrpNo}`);
     }
     const stops = routeRepository.routeStops(route);
@@ -115,7 +127,7 @@ describe.each([7, 9])("landmark fares on route %i", (lptrpNo) => {
         const price = fare(
           routeRepository.farePeriods(),
           trip.pass.rideKm,
-          route.vehicle_class,
+          "traditional_puj",
           "2026-12-21",
         );
         const row = price?.period.table.find(

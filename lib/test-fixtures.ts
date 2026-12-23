@@ -17,7 +17,6 @@ export const route7 = {
   lptrp_no: 7,
   name: "Tacloban City – Marasbaras",
   slug: "marasbaras",
-  vehicle_class: "traditional_puj",
   lptrp_mode: "PUJ Class 2",
   authorized_units: 56,
   official_length_km: 14.22,
@@ -33,7 +32,13 @@ export const route7 = {
     "Marasbaras-Palo Border",
   ],
   circuit_km: 14,
-  franchise_cases: ["VIII-2015-0101"],
+  fare_guides: [
+    {
+      vehicle_class: "traditional_puj",
+      plate: "HVU429",
+      case_no: "VIII-2015-0101",
+    },
+  ],
   flags: ["The guide circuit is 14 km; the LPTRP gives 14.22 km."],
 } satisfies z.input<typeof RouteSchema>;
 
@@ -103,6 +108,7 @@ export const fares2026 = {
   effective_from: "2026-09-28",
   source: "LTFRB PUJ General Fare Guide effective 2026-09-28",
   table_origin: "transcribed",
+  provisional: false,
   ...rates2026,
   // Plain numbers, as in the JSON: the schema brands them when it parses.
   table: Array.from({ length: 50 }, (_, i): FareRowJson => ({

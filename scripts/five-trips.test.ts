@@ -57,6 +57,7 @@ describe("the five trips", () => {
 
 describe("checkTrips", () => {
   const tripDate = "2026-09-28";
+  const vehicleClass = "traditional_puj" as const;
 
   it.each(routes.map((data) => [data.route.lptrp_no, data] as const))(
     "finds all five on route %i, at the km written down",
@@ -66,6 +67,7 @@ describe("checkTrips", () => {
         places,
         periods,
         tripDate,
+        vehicleClass,
       });
       expect(problems).toEqual([]);
       expect(rides).toHaveLength(5);
@@ -73,7 +75,13 @@ describe("checkTrips", () => {
   );
 
   it("gives the km and both fares to compare with the screen", () => {
-    const { rides } = checkTrips({ ...dataOf(10), places, periods, tripDate });
+    const { rides } = checkTrips({
+      ...dataOf(10),
+      places,
+      periods,
+      tripDate,
+      vehicleClass,
+    });
     expect(rides[2]).toEqual({
       kind: "full trip to downtown",
       from: "DZR Airport",
@@ -91,7 +99,14 @@ describe("checkTrips", () => {
       stop.place_id === "savemore" ? { ...stop, chainage_km: km(4.5) } : stop,
     );
     expect(
-      checkTrips({ route, stops: moved, places, periods, tripDate }).problems,
+      checkTrips({
+        route,
+        stops: moved,
+        places,
+        periods,
+        tripDate,
+        vehicleClass,
+      }).problems,
     ).toContain(
       "Robinsons Place Tacloban to SaveMore is 4.5 km in the app, not 5 km",
     );
@@ -101,7 +116,8 @@ describe("checkTrips", () => {
     const { route, stops } = dataOf(9);
     const cut = stops.filter((stop) => stop.place_id !== "savemore");
     expect(
-      checkTrips({ route, stops: cut, places, periods, tripDate }).problems,
+      checkTrips({ route, stops: cut, places, periods, tripDate, vehicleClass })
+        .problems,
     ).toContain(
       "Robinsons Place Tacloban to SaveMore is not a ride in the app",
     );
@@ -116,6 +132,7 @@ describe("checkTrips", () => {
         places,
         periods,
         tripDate,
+        vehicleClass,
       }).problems,
     ).toEqual(["No five trips are written down in scripts/five-trips.mts"]);
   });

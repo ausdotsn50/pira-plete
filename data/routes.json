@@ -28,7 +28,7 @@
       "Montilla Street",
       "Mindanao Drive"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Return leg skips Tawi-Tawi Street and Luzon Avenue Extension (asymmetric loop).",
       "LPTRP transcription: 'Entrance Road' (outbound) and 'Kassel City Entrance Road' (return) are probably the same road.",
@@ -59,7 +59,7 @@
       "Maharlika Highway",
       "San Roque"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Return leg skips Mercyville."
     ]
@@ -89,7 +89,7 @@
       "Picas-San Jose-DZR Airport Road",
       "Manlurip"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Title says 'via Apitong' but Apitong is not named in the street sequence.",
       "LPTRP transcription: Return leg uses Salazar Extension and Msgr. Gonzaga Avenue instead of Paterno Street."
@@ -122,7 +122,7 @@
       "Tacloban City-Babatngon Road",
       "Cabalawan"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": []
   },
   {
@@ -151,7 +151,7 @@
       "Caibaan Road",
       "Imelda Village"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: 'ImeldaVillage' normalised to 'Imelda Village'."
     ]
@@ -183,7 +183,7 @@
       "Tacloban City-Babatngon Road",
       "New Kawayan"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: 'New kawayan' normalised to 'New Kawayan'; terminal is New Kawayan though the title says Kawayan."
     ]
@@ -192,7 +192,6 @@
     "lptrp_no": 7,
     "name": "Tacloban City – Marasbaras",
     "slug": "marasbaras",
-    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 2",
     "authorized_units": 56,
     "official_length_km": 14.22,
@@ -208,8 +207,17 @@
       "Marasbaras-Palo Border"
     ],
     "circuit_km": 14,
-    "franchise_cases": [
-      "VIII-2015-0101"
+    "fare_guides": [
+      {
+        "vehicle_class": "traditional_puj",
+        "plate": "HVU429",
+        "case_no": "VIII-2015-0101"
+      },
+      {
+        "vehicle_class": "aircon_modern_puj",
+        "plate": "HAG4664",
+        "case_no": "VIII-2020-0130"
+      }
     ],
     "flags": [
       "The LTFRB fare guide (plate HVU429) gives a 14 km circuit; the LPTRP gives 14.22 km."
@@ -219,7 +227,6 @@
     "lptrp_no": 8,
     "name": "Tacloban City – New Bus Terminal",
     "slug": "new-bus-terminal",
-    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 1",
     "authorized_units": 58,
     "official_length_km": 5.82,
@@ -236,8 +243,17 @@
       "New Bus Terminal"
     ],
     "circuit_km": 5.9,
-    "franchise_cases": [
-      "VIII-2014-3912"
+    "fare_guides": [
+      {
+        "vehicle_class": "traditional_puj",
+        "plate": "HVU899",
+        "case_no": "VIII-2014-3912"
+      },
+      {
+        "vehicle_class": "aircon_modern_puj",
+        "plate": "GAT7378",
+        "case_no": "VIII-2019-0043"
+      }
     ],
     "flags": [
       "The LTFRB fare guide (plate HVU899) gives a 5.9 km circuit; the LPTRP gives 5.82 km."
@@ -247,7 +263,6 @@
     "lptrp_no": 9,
     "name": "Tacloban City – Robinsons South",
     "slug": "robinsons-south",
-    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 1",
     "authorized_units": 14,
     "official_length_km": 9.96,
@@ -263,8 +278,12 @@
       "Robinsons South"
     ],
     "circuit_km": 10,
-    "franchise_cases": [
-      "VIII-2020-0298-A"
+    "fare_guides": [
+      {
+        "vehicle_class": "traditional_puj",
+        "plate": "HVN980",
+        "case_no": "VIII-2020-0298-A"
+      }
     ],
     "flags": [
       "LPTRP transcription: Source prints 'Rizal Avenue Avenida Veteranos' with no separator; split into two streets.",
@@ -275,7 +294,6 @@
     "lptrp_no": 10,
     "name": "Tacloban City – San Jose-DZR Airport",
     "slug": "san-jose-dzr-airport",
-    "vehicle_class": "traditional_puj",
     "lptrp_mode": "PUJ Class 2",
     "authorized_units": 55,
     "official_length_km": 17.45,
@@ -291,8 +309,12 @@
       "DZR Airport"
     ],
     "circuit_km": 17.6,
-    "franchise_cases": [
-      "VIII-2015-0174"
+    "fare_guides": [
+      {
+        "vehicle_class": "traditional_puj",
+        "plate": "HVP458",
+        "case_no": "VIII-2015-0174"
+      }
     ],
     "flags": [
       "The LTFRB fare guide (plate HVP458) gives a 17.6 km circuit; the LPTRP gives 17.45 km."
@@ -325,7 +347,7 @@
       "Tacloban City-Babatngon Road",
       "Tagpuro Villa Sofia"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": []
   },
   {
@@ -358,7 +380,7 @@
       "Melon Street",
       "Cor. Diamond Street and Pearl Street"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Source prints 'Calanipawan Road - Tacloban City - V&G Don Julio Street' on the return; 'Tacloban City -' read as a stray fragment and dropped."
     ]
@@ -389,7 +411,7 @@
       "Japan Street",
       "Jupiter Alley"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Title phases printed as '4, 4 EXT.2B.3B'; read as Phase 4, 4 Ext, 2B, 3B."
     ]
@@ -423,7 +445,7 @@
       "Ridgeview Subdivision",
       "Camansihay (Knightsridge Subdivision)"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Source spells the subdivision 'knightsridge' on the way out and 'Knightridge' on the return; normalised to 'Knightsridge'."
     ]
@@ -455,7 +477,7 @@
       "Tacloban City-Babatngon Road",
       "Sta. Elena"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": []
   },
   {
@@ -485,7 +507,7 @@
       "Sta. Fe-Tacloban Road",
       "Palanog"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Source typo 'Trace Martirez' normalised to 'Trece Martirez Street'."
     ]
@@ -513,7 +535,7 @@
       "Maharlika Highway",
       "Peerless Village"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Title says Bagacay but the sequence starts and ends at Peerless Village.",
       "LPTRP transcription: Return leg skips Naga-naga Highway."
@@ -542,7 +564,7 @@
       "Calanipawan Road",
       "Puregold Calanipawan"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Source gives turn instructions here: 'Turn Right to Picas-San Jose-DZR Airport Road - Turn Left to the Road going towards Bliss Sagkahan'. The road towards Bliss Sagkahan is unnamed; needs local confirmation."
     ]
@@ -567,7 +589,7 @@
       "Tabuan National Highway",
       "Robinsons South"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Only rationalized route that bypasses downtown.",
       "LPTRP transcription: 5.03 km is shorter than route 8's whole loop (5.82 km) though it spans Robinsons South to the New Bus Terminal; likely a one-way length, unlike the other routes. Check against the traced shape."
@@ -597,7 +619,7 @@
       "Picas-San Jose-DZR Airport Road",
       "DZR Airport"
     ],
-    "franchise_cases": [],
+    "fare_guides": [],
     "flags": [
       "LPTRP transcription: Point-to-point premium service; fares are not set by the PUJ per-km guide.",
       "LPTRP transcription: Opened for selection of a new CPC under MC 2019-013; may not be operating yet."
