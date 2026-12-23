@@ -3,26 +3,43 @@ import { describe, expect, it } from "vitest";
 import { routeRepository } from "./data";
 import { tripBetween } from "./distance";
 import { fare } from "./fare";
-import { cheapestFirst, faresDiffer, farePeriods } from "./trip-options";
+import type { VehicleClass } from "./schema";
+import {
+  byVehicleType,
+  cheapestFirst,
+  faresDiffer,
+  farePeriods,
+  vehicleFares,
+  vehicleFromSlug,
+  VEHICLE_SLUGS,
+} from "./trip-options";
 import { km } from "./types";
 
-// Real fares from the current traditional PUJ table: 5 km is ₱16.00, 2 km
-// is ₱14.00. The sorting tests below use route numbers only, with made-up
-// ride lengths; the last test rides the real routes 7 and 9.
-const priced = (rideKm: number) => {
+// Real fares from the current tables: traditional 5 km is ₱16.00 and 2 km
+// is ₱14.00; aircon modern 2 km is ₱17.00. The sorting tests below use route
+// numbers only, with made-up ride lengths; the last tests ride the real
+// routes 7 and 9.
+const priced = (rideKm: number, vehicleClass: VehicleClass) => {
   const price = fare(
     routeRepository.farePeriods(),
     km(rideKm),
-    "traditional_puj",
+    vehicleClass,
     "2026-10-26",
   );
   if (!price) throw new Error(`no fare for ${rideKm} km`);
   return price;
 };
-const option = (lptrpNo: number, rideKm?: number) => ({
+const option = (
+  lptrpNo: number,
+  rideKm?: number,
+  vehicleClass: VehicleClass = "traditional_puj",
+) => ({
   route: { lptrp_no: lptrpNo },
-  price: rideKm === undefined ? undefined : priced(rideKm),
+  price: rideKm === undefined ? undefined : priced(rideKm, vehicleClass),
+  vehicleClass: rideKm === undefined ? undefined : vehicleClass,
 });
+const numbers = (options: { route: { lptrp_no: number } }[]) =>
+  options.map((o) => o.route.lptrp_no);
 
 describe("cheapestFirst", () => {
   it("puts the cheaper ride first", () => {
@@ -40,6 +57,122 @@ describe("cheapestFirst", () => {
     const order = cheapestFirst([option(7), option(9, 5)]);
     expect(order.map((o) => o.route.lptrp_no)).toEqual([9, 7]);
   });
+
+  it("keeps the order of the vehicle types when the fare and route are the same", () => {
+    // Made up: no aircon fare is ₱14.00, but a tie must still sort the same.
+    const aircon = {
+      ...option(7, 2),
+      vehicleClass: "aircon_modern_puj" as const,
+    };
+    const order = cheapestFirst([aircon, option(7, 2)]);
+    expect(order.map((o) => o.vehicleClass)).toEqual([
+      "traditional_puj",
+      "aircon_modern_puj",
+    ]);
+  });
+});
+
+describe("byVehicleType (#51)", () => {
+  it("puts the section with the cheapest card first, and each card cheapest first", () => {
+    const sections = byVehicleType([
+      option(7, 5),
+      option(4, 2, "aircon_modern_puj"),
+      option(9, 2),
+      option(16, 5, "aircon_modern_puj"),
+    ]);
+    // Traditional 2 km is ₱14.00, the cheapest card of all.
+    expect(sections.map((section) => section.vehicleClass)).toEqual([
+      "traditional_puj",
+      "aircon_modern_puj",
+    ]);
+    expect(sections.map((section) => numbers(section.options))).toEqual([
+      [9, 7],
+      [4, 16],
+    ]);
+  });
+
+  it("puts the aircon section first when it holds the cheapest card", () => {
+    const sections = byVehicleType([
+      option(7, 8),
+      option(4, 2, "aircon_modern_puj"),
+    ]);
+    expect(sections.map((section) => section.vehicleClass)).toEqual([
+      "aircon_modern_puj",
+      "traditional_puj",
+    ]);
+  });
+
+  it("has one section for one vehicle type, and none for a type with no option", () => {
+    const sections = byVehicleType([option(9, 5), option(7, 5)]);
+    expect(sections).toHaveLength(1);
+    expect(sections[0]?.vehicleClass).toBe("traditional_puj");
+    expect(numbers(sections[0]!.options)).toEqual([7, 9]);
+  });
+
+  it("puts the routes with no fare last, in a section of their own", () => {
+    const sections = byVehicleType([option(12), option(7, 5)]);
+    expect(sections.map((section) => section.vehicleClass)).toEqual([
+      "traditional_puj",
+      undefined,
+    ]);
+  });
+});
+
+describe("vehicleFares", () => {
+  const route7 = routeRepository
+    .listRoutes({ includeIncomplete: true })
+    .find((route) => route.lptrp_no === 7)!;
+  const periods = routeRepository.farePeriods();
+
+  it("gives a fare for each vehicle type of the route that has a rate", () => {
+    expect(
+      vehicleFares(route7, periods, km(5), "2026-10-26").map(
+        ({ vehicleClass, price }) => [
+          vehicleClass,
+          price.regular,
+          price.discounted,
+        ],
+      ),
+    ).toEqual([
+      ["traditional_puj", 1600, 1275],
+      ["aircon_modern_puj", 1950, 1550],
+    ]);
+  });
+
+  it("gives no fare and no estimate for a type whose rate hasn't started", () => {
+    // The aircon modern rate starts on 28 September 2026.
+    expect(
+      vehicleFares(route7, periods, km(5), "2026-09-27").map(
+        ({ vehicleClass }) => vehicleClass,
+      ),
+    ).toEqual(["traditional_puj"]);
+  });
+
+  it("gives nothing for a type with no rate at all", () => {
+    const nonAircon = {
+      fare_guides: [
+        {
+          vehicle_class: "non_aircon_modern_puj" as const,
+          plate: "NBB6990",
+          case_no: "VIII-2019-0001",
+        },
+      ],
+    };
+    expect(vehicleFares(nonAircon, periods, km(5), "2026-10-26")).toEqual([]);
+  });
+});
+
+describe("the vehicle type in an address", () => {
+  it("reads back each slug", () => {
+    for (const [type, slug] of Object.entries(VEHICLE_SLUGS)) {
+      expect(vehicleFromSlug(slug)).toBe(type);
+    }
+  });
+
+  it("reads nothing else", () => {
+    expect(vehicleFromSlug("modern")).toBeUndefined();
+    expect(vehicleFromSlug("traditional_puj")).toBeUndefined();
+  });
 });
 
 describe("faresDiffer", () => {
@@ -55,19 +188,13 @@ describe("faresDiffer", () => {
 
 // Route 9 is route 7's loop without the NIA stretch, and its own guide gives
 // the same km from Robinsons as route 7's, so both serve Robinsons → SaveMore.
-describe("a trip two routes serve", () => {
+// Route 7 also has an aircon modern guide.
+describe("a trip two routes serve, one of them with two vehicle types", () => {
   const places = routeRepository.places();
   // Complete routes only, as production lists them for trips.
   const complete = routeRepository.listRoutes({ includeIncomplete: false });
-  const rides = complete.flatMap((route) => {
-    if (
-      route.circuit_km === undefined ||
-      !route.fare_guides.some(
-        (guide) => guide.vehicle_class === "traditional_puj",
-      )
-    ) {
-      return [];
-    }
+  const options = complete.flatMap((route) => {
+    if (route.circuit_km === undefined) return [];
     const trip = tripBetween(
       routeRepository.routeStops(route),
       route.circuit_km,
@@ -76,22 +203,33 @@ describe("a trip two routes serve", () => {
       "savemore",
     );
     if (trip?.kind !== "ride") return [];
-    const price = fare(
+    return vehicleFares(
+      route,
       routeRepository.farePeriods(),
-      km(trip.pass.rideKm),
-      "traditional_puj",
+      trip.pass.rideKm,
       "2026-10-26",
-    );
-    return [{ lptrp_no: route.lptrp_no, rideKm: trip.pass.rideKm, price }];
+    ).map((each) => ({ route, rideKm: trip.pass.rideKm, ...each }));
+  });
+  const sections = byVehicleType(options);
+  const cards = sections.flatMap((section) =>
+    section.options.map((each) => [
+      each.route.lptrp_no,
+      each.vehicleClass,
+      each.price.regular,
+      each.price.discounted,
+    ]),
+  );
+
+  it("is 5 km on routes 7 and 9, both complete, since both guides give the same km", () => {
+    expect(options.map((each) => each.rideKm)).toEqual([5, 5, 5]);
   });
 
-  it("is ridden by routes 7 and 9, both complete", () => {
-    expect(rides.map((ride) => ride.lptrp_no)).toEqual([7, 9]);
-  });
-
-  it("is 5 km and ₱16.00 on both, since both guides give the same km", () => {
-    expect(rides.map((ride) => ride.rideKm)).toEqual([5, 5]);
-    expect(rides.map((ride) => ride.price?.regular)).toEqual([1600, 1600]);
+  it("shows three options: routes 7 and 9 traditional, then route 7 aircon modern", () => {
+    expect(cards).toEqual([
+      [7, "traditional_puj", 1600, 1275],
+      [9, "traditional_puj", 1600, 1275],
+      [7, "aircon_modern_puj", 1950, 1550],
+    ]);
   });
 });
 
@@ -149,6 +287,18 @@ describe("farePeriods", () => {
   it("names a period once, however many fares it priced", () => {
     const periods = farePeriods([option(7, 5), option(9, 2), option(12)]);
     expect(periods).toHaveLength(1);
-    expect(periods[0]?.id).toBe(priced(5).period.id);
+    expect(periods[0]?.id).toBe(priced(5, "traditional_puj").period.id);
+  });
+
+  it("names each vehicle type's period, in the order the fares use them", () => {
+    const periods = farePeriods([
+      option(7, 5),
+      option(7, 5, "aircon_modern_puj"),
+      option(9, 5),
+    ]);
+    expect(periods.map((period) => period.id)).toEqual([
+      "trad-2026-09-28",
+      "aircon-modern-2026-09-28",
+    ]);
   });
 });

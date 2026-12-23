@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { routeTitle, vehicleText } from "./route-words";
+import { routeTitle, sectionHeading, vehicleText } from "./route-words";
 import type { VehicleClass } from "./schema";
 
 // Names as LTFRB MC 2024-035 prints them.
@@ -83,5 +83,19 @@ describe("vehicleText", () => {
         lptrp_mode: "Premium Mini Bus (35 capacity)",
       }),
     ).toBe("Premium mini bus");
+  });
+});
+
+describe("sectionHeading", () => {
+  it("names the vehicle type in the glossary's words, and counts the routes", () => {
+    expect(sectionHeading("traditional_puj", 2)).toBe(
+      "Traditional jeepney, 2 routes",
+    );
+    expect(sectionHeading("aircon_modern_puj", 1)).toBe(
+      "Aircon modern jeepney, 1 route",
+    );
+    expect(sectionHeading("non_aircon_modern_puj", 3)).toBe(
+      "Non-aircon modern jeepney, 3 routes",
+    );
   });
 });

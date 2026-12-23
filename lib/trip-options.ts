@@ -1,20 +1,86 @@
-// The order trip options show in, and the fare sources under them (UC07).
-// Kept out of the page so it can be tested.
-import type { Fare } from "./fare";
-import type { FarePeriod } from "./schema";
+// The order trip options show in, their sections by vehicle type, and the
+// fare sources under them (UC07). Kept out of the page so it can be tested.
+import { fare, type Fare } from "./fare";
+import type { FarePeriod, Route, VehicleClass } from "./schema";
+import type { Km } from "./types";
 
-type Option = { route: { lptrp_no: number }; price?: Fare };
+type Option = {
+  route: { lptrp_no: number };
+  price?: Fare;
+  /** Missing only on a route that has no fare for the trip. */
+  vehicleClass?: VehicleClass;
+};
+
+/** The order of the vehicle types, used only to break a tie. */
+const VEHICLE_ORDER: readonly VehicleClass[] = [
+  "traditional_puj",
+  "aircon_modern_puj",
+  "non_aircon_modern_puj",
+];
+const vehicleOrder = (option: Option) =>
+  option.vehicleClass === undefined
+    ? VEHICLE_ORDER.length
+    : VEHICLE_ORDER.indexOf(option.vehicleClass);
 
 /**
- * Cheapest regular fare first; equal fares keep LPTRP order, so the list
- * never reshuffles between visits; a route with no fare yet goes last.
+ * Cheapest regular fare first; equal fares keep LPTRP order, then the order
+ * of the vehicle types, so the list never reshuffles between visits; a route
+ * with no fare yet goes last.
  */
 export function cheapestFirst<T extends Option>(options: readonly T[]): T[] {
   return [...options].sort(
     (a, b) =>
       (a.price?.regular ?? Infinity) - (b.price?.regular ?? Infinity) ||
-      a.route.lptrp_no - b.route.lptrp_no,
+      a.route.lptrp_no - b.route.lptrp_no ||
+      vehicleOrder(a) - vehicleOrder(b),
   );
+}
+
+/** The options of one vehicle type, cheapest first. */
+export type VehicleSection<T> = {
+  /** Missing for the routes that have no fare for the trip. */
+  vehicleClass?: VehicleClass;
+  options: T[];
+};
+
+/**
+ * The options grouped by vehicle type (#51): the section that holds the
+ * cheapest card first, and the cards cheapest first inside each section. A
+ * type with no option has no section. The routes without a fare come last,
+ * in a section of their own.
+ */
+export function byVehicleType<T extends Option>(
+  options: readonly T[],
+): VehicleSection<T>[] {
+  const sections: VehicleSection<T>[] = [];
+  // Cheapest first overall, so each section starts where its cheapest card
+  // is, and the sections come in that order.
+  for (const option of cheapestFirst(options)) {
+    const section = sections.find(
+      (each) => each.vehicleClass === option.vehicleClass,
+    );
+    if (section) section.options.push(option);
+    else
+      sections.push({ vehicleClass: option.vehicleClass, options: [option] });
+  }
+  return sections;
+}
+
+/**
+ * The fare of each vehicle type on a route for a ride: one for each fare guide
+ * whose type has a rate that has started on the trip date (ADR 0017). A type
+ * without one gets no fare and no estimate, so it is left out.
+ */
+export function vehicleFares(
+  route: Pick<Route, "fare_guides">,
+  periods: readonly FarePeriod[],
+  rideKm: Km,
+  tripDate: string,
+): { vehicleClass: VehicleClass; price: Fare }[] {
+  return route.fare_guides.flatMap(({ vehicle_class: vehicleClass }) => {
+    const price = fare(periods, rideKm, vehicleClass, tripDate);
+    return price ? [{ vehicleClass, price }] : [];
+  });
 }
 
 /**
@@ -40,3 +106,14 @@ export function farePeriods(options: readonly Option[]): FarePeriod[] {
     ).values(),
   ];
 }
+
+/** A vehicle type in an address: "/trip/savemore/nia/7/aircon-modern". */
+export const VEHICLE_SLUGS: Record<VehicleClass, string> = {
+  traditional_puj: "traditional",
+  aircon_modern_puj: "aircon-modern",
+  non_aircon_modern_puj: "non-aircon-modern",
+};
+
+/** The vehicle type of a slug in an address, if it is one. */
+export const vehicleFromSlug = (slug: string): VehicleClass | undefined =>
+  VEHICLE_ORDER.find((type) => VEHICLE_SLUGS[type] === slug);
