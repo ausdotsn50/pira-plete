@@ -53,8 +53,8 @@ describe("faresDiffer", () => {
   });
 });
 
-// Route 9 is route 7's loop without the NIA stretch, with route 7's matrix
-// km from Robinsons, so both serve Robinsons → SaveMore.
+// Route 9 is route 7's loop without the NIA stretch, and its own guide gives
+// the same km from Robinsons as route 7's, so both serve Robinsons → SaveMore.
 describe("a trip two routes serve", () => {
   const places = routeRepository.places();
   // Complete routes only, as production lists them for trips.
@@ -82,7 +82,7 @@ describe("a trip two routes serve", () => {
     expect(rides.map((ride) => ride.lptrp_no)).toEqual([7, 9]);
   });
 
-  it("is 5 km and ₱16.00 on both, since route 9 keeps route 7's km", () => {
+  it("is 5 km and ₱16.00 on both, since both guides give the same km", () => {
     expect(rides.map((ride) => ride.rideKm)).toEqual([5, 5]);
     expect(rides.map((ride) => ride.price?.regular)).toEqual([1600, 1600]);
   });

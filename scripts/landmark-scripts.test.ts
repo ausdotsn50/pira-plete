@@ -151,12 +151,7 @@ const run = (script: string, ...args: string[]) =>
 const build = () => run("build-routes.mts", "sources");
 const draftPins = () => run("draft-pins.mts", "10", "sources", "drafts");
 
-const DATA_FILES = [
-  "routes.json",
-  "places.json",
-  "route-stops.json",
-  "lines/9.geojson",
-];
+const DATA_FILES = ["routes.json", "places.json", "route-stops.json"];
 const dataFiles = (root: string) =>
   DATA_FILES.map((file) => readFileSync(path.join(root, "data", file), "utf8"));
 

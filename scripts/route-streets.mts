@@ -29,6 +29,15 @@ export const STREETS: Readonly<Record<number, StreetNames>> = {
     "Justice Romualdez Street": [],
     "Quezon Boulevard": [],
   },
+  9: {
+    // As on route 7: OpenStreetMap's Tacloban-Baybay South Road is the
+    // LPTRP's Tabuan National Highway by Robinsons.
+    "Tabuan National Highway": ["Tacloban-Baybay South Road"],
+    "Real Street": [],
+    "Justice Romualdez Street": [],
+    "Rizal Avenue": [],
+    "Avenida Veteranos": [],
+  },
   10: {
     // OpenStreetMap names the LPTRP's one road by its stretches. To check by eye.
     "Picas-San Jose-DZR Airport Road": [
@@ -78,6 +87,9 @@ export function lptrpNameOf(
 export const PLACES: Readonly<Record<string, [lng: number, lat: number]>> = {
   // Where the city boundary with Palo crosses the highway in OpenStreetMap.
   "Marasbaras-Palo Border": [125.003327, 11.19008],
+  // The point of the highway nearest to OpenStreetMap's Robinsons Place
+  // Tacloban (relation/16820706), as its accepted pin (ADR 0024).
+  "Robinsons South": [125.008764, 11.207698],
   // OpenStreetMap's Tacloban New Bus Terminal.
   "New Bus Terminal": [124.98785, 11.23905],
   // The airport road at the terminal (OpenStreetMap Airport Lounge).

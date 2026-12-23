@@ -1,11 +1,10 @@
-// Builds every LPTRP route into data/routes.json, the stops and places of the
-// routes with a fare guide into data/places.json and data/route-stops.json,
-// and route 9's line into data/lines/9.geojson, from:
+// Builds every LPTRP route into data/routes.json, and the stops and places of
+// the routes with a fare guide into data/places.json and data/route-stops.json,
+// from:
 //   - the LPTRP (LTFRB MC 2024-035): all 20 routes' structure, as street lists
 //   - the LTFRB fare guides (fare-matrices/guides.json, ADR 0017): each
 //     route's landmarks and their km
 //   - the pins of each route's landmarks
-//   - route 7's traced line, data/lines/7.geojson (pnpm data:trace)
 //
 //   pnpm data:routes <folder holding the source files>
 //
@@ -16,8 +15,8 @@
 // ADR 0018), which keep the route out of production until accepted. The
 // landmark lists, route-<n>-landmarks.json, must give each accepted pin a
 // source, and a landmark that is "not found" there gets no pin and doesn't
-// hold its route back. No source goes into data/. Route 9's line is route 7's
-// between its two passes of Robinsons. It rewrites these files whole.
+// hold its route back. No source goes into data/. Each route's line comes from
+// pnpm data:trace, not from here. It rewrites these files whole.
 // lib/dataset.ts checks the result on every build and test run.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -224,51 +223,6 @@ for (const [no, config] of Object.entries(GUIDE_ROUTES)) {
   });
 }
 
-const stops = guideRoutes.get(LPTRP_NO)?.stops ?? [];
-
-// --- Route 9, from route 7's loop ---
-//
-// Route 9 (Robinsons South) runs route 7's loop without the NIA stretch, and
-// is a traditional PUJ: both confirmed by riding it. So its landmarks are
-// route 7's from Robinsons round to Robinsons, each 2 km earlier on its own
-// loop with the same km between them, and its line is route 7's traced line
-// between its two passes of Robinsons. A confirmed inference, so no flag.
-
-const SHARED_NO = 9;
-const SHARED_TERMINAL = "robinsons-south";
-
-const terminalKms = stops
-  .filter((stop) => stop.place_id === SHARED_TERMINAL)
-  .map((stop) => stop.chainage_km);
-if (terminalKms.length !== 2) {
-  problems.push(
-    `route ${SHARED_NO}: route ${LPTRP_NO} should pass ${SHARED_TERMINAL} twice, not ${terminalKms.length} times`,
-  );
-}
-const [sharedFromKm = 0, sharedToKm = 0] = terminalKms;
-const sharedStops = stops
-  .filter(
-    (stop) => stop.chainage_km >= sharedFromKm && stop.chainage_km < sharedToKm,
-  )
-  .map((stop) => ({
-    ...stop,
-    lptrp_no: SHARED_NO,
-    chainage_km: stop.chainage_km - sharedFromKm,
-  }));
-
-// Route 9's own guide must give the same km as route 7's guide; a km that
-// differs would be a flag, so check it here.
-const route9 = guideRoutes.get(SHARED_NO);
-if (route9) {
-  const byKm = (list: GuideStop[]) =>
-    list.map((stop) => `${stop.chainage_km} ${stop.place_id}`).join(", ");
-  if (byKm(route9.stops) !== byKm(sharedStops)) {
-    problems.push(
-      `route ${SHARED_NO}: its guide gives ${byKm(route9.stops)}; route ${LPTRP_NO}'s guide gives ${byKm(sharedStops)}. Record the difference as a flag before building.`,
-    );
-  }
-}
-
 // --- The landmark lists: what happened to each landmark (ADR 0018) ---
 
 const { lists: landmarkLists, problems: listFileProblems } =
@@ -361,146 +315,12 @@ problems.push(
   ),
 );
 
-// --- Route 9's line, cut from route 7's ---
-
-type Position = [number, number];
-type LineStreet = {
-  lptrp_name: string | null;
-  osm_name: string;
-  from_km: number;
-  to_km: number;
-};
-type Line = {
-  type: "Feature";
-  properties: {
-    lptrp_no: number;
-    path_source: string;
-    path_confidence: string;
-    streets: LineStreet[];
-  };
-  geometry: { type: "LineString"; coordinates: Position[] };
-};
-
-const lineFile = (lptrpNo: number) =>
-  path.join(process.cwd(), "data", "lines", `${lptrpNo}.geojson`);
-const tracedLine = JSON.parse(readFileSync(lineFile(LPTRP_NO), "utf8")) as Line;
-
-// The haversine formula, as lib/geo.ts distanceKm, so the km match the app's.
-const EARTH_RADIUS_KM = 6371.0088;
-const radians = (degrees: number) => (degrees * Math.PI) / 180;
-const distanceKm = ([lngA, latA]: Position, [lngB, latB]: Position) => {
-  const h =
-    Math.sin(radians(latB - latA) / 2) ** 2 +
-    Math.cos(radians(latA)) *
-      Math.cos(radians(latB)) *
-      Math.sin(radians(lngB - lngA) / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
-};
-
-const linePoints = tracedLine.geometry.coordinates;
-const kmAtPoint = [0];
-for (let i = 1; i < linePoints.length; i++) {
-  kmAtPoint.push(
-    kmAtPoint[i - 1]! + distanceKm(linePoints[i - 1]!, linePoints[i]!),
-  );
-}
-const lineLengthKm = kmAtPoint.at(-1)!;
-
-// The km along the line nearest a pin, looking only between two km, since
-// the loop passes Robinsons twice; as lib/route-line.ts kmAlongLine.
-const kmAlong = (
-  pin: { lat: number; lng: number },
-  fromKm: number,
-  toKm: number,
-) => {
-  const kmPerLng = 111.32 * Math.cos(radians(pin.lat));
-  const kmPerLat = 110.574;
-  const flat = ([lng, lat]: Position) => ({
-    x: (lng - pin.lng) * kmPerLng,
-    y: (lat - pin.lat) * kmPerLat,
-  });
-  let best: { offKm: number; along: number } | undefined;
-  for (let i = 1; i < linePoints.length; i++) {
-    const startKm = kmAtPoint[i - 1]!;
-    const segmentKm = kmAtPoint[i]! - startKm;
-    if (segmentKm <= 0 || kmAtPoint[i]! < fromKm || startKm > toKm) continue;
-    const tMin = Math.max(0, (fromKm - startKm) / segmentKm);
-    const tMax = Math.min(1, (toKm - startKm) / segmentKm);
-    const p = flat(linePoints[i - 1]!);
-    const q = flat(linePoints[i]!);
-    const dx = q.x - p.x;
-    const dy = q.y - p.y;
-    const t = Math.min(
-      tMax,
-      Math.max(tMin, -(p.x * dx + p.y * dy) / (dx * dx + dy * dy)),
-    );
-    const offKm = Math.hypot(p.x + t * dx, p.y + t * dy);
-    if (!best || offKm < best.offKm)
-      best = { offKm, along: startKm + t * segmentKm };
-  }
-  return best?.along;
-};
-
-const terminalPin = coords.get(SHARED_TERMINAL);
-const cutFromKm = terminalPin && kmAlong(terminalPin, 0, lineLengthKm / 2);
-const cutToKm =
-  terminalPin && kmAlong(terminalPin, lineLengthKm / 2, lineLengthKm);
-if (cutFromKm === undefined || cutToKm === undefined) {
-  problems.push(
-    `route ${SHARED_NO}: ${SHARED_TERMINAL} isn't found twice along route ${LPTRP_NO}'s line`,
-  );
-}
-
 if (problems.length > 0) {
   console.error(
     `Nothing written. ${problems.length} problem(s):\n- ${problems.join("\n- ")}`,
   );
   process.exit(1);
 }
-
-// Route 7's line from its first pass of Robinsons to its second, with the
-// street stretches moved to start at km 0.
-const round = (value: number, places: number) =>
-  Math.round(value * 10 ** places) / 10 ** places;
-const pointAtKm = (atKm: number): Position => {
-  let i = 1;
-  while (i < linePoints.length - 1 && kmAtPoint[i]! < atKm) i++;
-  const [lngA, latA] = linePoints[i - 1]!;
-  const [lngB, latB] = linePoints[i]!;
-  const segmentKm = kmAtPoint[i]! - kmAtPoint[i - 1]!;
-  const t = segmentKm > 0 ? (atKm - kmAtPoint[i - 1]!) / segmentKm : 0;
-  return [
-    round(lngA + t * (lngB - lngA), 6),
-    round(latA + t * (latB - latA), 6),
-  ];
-};
-const fromKm = cutFromKm!;
-const toKm = cutToKm!;
-const sharedLine: Line = {
-  type: "Feature",
-  properties: {
-    lptrp_no: SHARED_NO,
-    path_source: tracedLine.properties.path_source,
-    path_confidence: tracedLine.properties.path_confidence,
-    streets: tracedLine.properties.streets
-      .filter((street) => street.to_km > fromKm && street.from_km < toKm)
-      .map((street) => ({
-        ...street,
-        from_km: round(Math.max(street.from_km, fromKm) - fromKm, 3),
-        to_km: round(Math.min(street.to_km, toKm) - fromKm, 3),
-      })),
-  },
-  geometry: {
-    type: "LineString",
-    coordinates: [
-      pointAtKm(fromKm),
-      ...linePoints.filter(
-        (_, i) => kmAtPoint[i]! > fromKm && kmAtPoint[i]! < toKm,
-      ),
-      pointAtKm(toKm),
-    ],
-  },
-};
 
 // --- Write the three files ---
 
@@ -624,7 +444,6 @@ write(
     .sort((a, b) => a - b)
     .flatMap((lptrpNo) => guideRoutes.get(lptrpNo)!.stops),
 );
-writeFileSync(lineFile(SHARED_NO), `${JSON.stringify(sharedLine)}\n`);
 
 // The landmarks without a pin: looked for and not found, or not done yet.
 const withoutPin = (ids: string[]) =>
@@ -636,9 +455,7 @@ const withoutPin = (ids: string[]) =>
     .map(([word, some]) => `, ${word}: ${some.join(", ")}`)
     .join("");
 
-console.log(
-  `Wrote ${routes.length} routes from the LPTRP. Route ${SHARED_NO}'s line from route ${LPTRP_NO}'s: ${round(toKm - fromKm, 2)} km.`,
-);
+console.log(`Wrote ${routes.length} routes from the LPTRP.`);
 for (const [
   lptrpNo,
   { guide, circuitKm: guideCircuitKm, stops: guideStops },
