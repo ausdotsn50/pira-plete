@@ -23,11 +23,10 @@ const EXPECTED: Record<number, MissingPart[]> = {
   5: NOTHING_YET,
   6: NOTHING_YET,
   7: [],
-  // Routes 8 and 10 come from their fare guides (ADR 0017). Route 8's line
-  // passes T8 to T11 and waits for a check by eye. Route 10 has draft pins
-  // and a line that still fails T8 to T11.
-  8: ["checked_line"],
+  8: [],
   9: [],
+  // Route 10 comes from its fare guide (ADR 0017), with draft pins and a
+  // line that still fails T8 to T11.
   10: ["route_line", "accepted_pins"],
   11: NOTHING_YET,
   12: NOTHING_YET,
