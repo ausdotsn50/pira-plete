@@ -23,6 +23,7 @@ const { manilaDate } = await import("../lib/dates");
 const { formatKm } = await import("../lib/distance");
 const { formatPeso } = await import("../lib/money");
 const { VEHICLE_WORDS } = await import("../lib/route-words");
+const { standInPins } = await import("../lib/route-line");
 const { checkTrips } = await import("./five-trips.mts");
 const { checkGuide, checkPairs, sameLandmarks } =
   await import("./guide-fares.mts");
@@ -116,7 +117,20 @@ for (const route of routeRepository.listRoutes({ includeIncomplete: true })) {
       console.log(`     ${words}: no rate in data/fares.json, so no fare`);
       continue;
     }
-    const app = { route, stops, places, periods, tripDate, vehicleClass };
+    const line = routeRepository.routeLine(route);
+    const standIns =
+      line && route.circuit_km !== undefined
+        ? standInPins(line, stops, places, route.circuit_km)
+        : [];
+    const app = {
+      route,
+      stops,
+      places,
+      standIns,
+      periods,
+      tripDate,
+      vehicleClass,
+    };
     const pairs = checkPairs({ ...app, guide: own });
     report(
       `current rate, ${words}`,

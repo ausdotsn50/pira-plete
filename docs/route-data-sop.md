@@ -52,6 +52,7 @@ The person gives each landmark one result:
 - Accepted: a source other than the km shows the place. The list names the source. "Local knowledge" and "visit" are sources.
   The pin is always on the road. A pin from OpenStreetMap is the point of the road nearest to the place.
 - Not found: no source shows the place. The list has the date and the places searched. The landmark has no pin, but it keeps its km and its fares.
+  The app then uses a stand-in pin: the point of the line at the landmark's km. It uses this point only to find a wrong-way trip. `pnpm data:status` prints it.
 
 The person can look in any map service, and places the pin by hand in geojson.io. Do not copy a position from Google Maps, because its terms do not allow that. If only Google Maps shows a place, the landmark is "not found".
 

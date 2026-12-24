@@ -12,7 +12,7 @@ register("./lib-imports.mts", import.meta.url);
 const { routeRepository } = await import("../lib/data");
 const { lengthDifference, MAX_GUIDE_PLAN_DIFFERENCE_KM } =
   await import("../lib/completeness");
-const { lineProblems } = await import("../lib/route-line");
+const { lineProblems, standInPins } = await import("../lib/route-line");
 const { shortestLoopKm } = await import("../lib/plan-length");
 
 const WORDS = {
@@ -46,6 +46,28 @@ for (const route of routes) {
       `     ${overKm === undefined ? "flag" : "stop"}: the fare guide's ${route.circuit_km} km and the route plan's ${route.official_length_km} km are ${km} km apart (${overKm === undefined ? "within" : `${overKm} km over`} the ${MAX_GUIDE_PLAN_DIFFERENCE_KM} km limit)`,
     );
   }
+  // Where each landmark with no pin is judged from, for a check by eye.
+  const line = routeRepository.routeLine(route);
+  if (line && route.circuit_km !== undefined) {
+    const places = routeRepository.places();
+    const pins = standInPins(
+      line,
+      routeRepository.routeStops(route),
+      places,
+      route.circuit_km,
+    );
+    for (const id of new Set(pins.map((pin) => pin.id))) {
+      const own = pins.filter((pin) => pin.id === id);
+      const name = places.find((place) => place.id === id)?.name ?? id;
+      const where = own
+        .map(
+          (pin) =>
+            `km ${pin.stop.chainage_km} at ${pin.coords.lat.toFixed(6)}, ${pin.coords.lng.toFixed(6)}`,
+        )
+        .join(" and ");
+      console.log(`     stand-in pin: ${name}, ${where}`);
+    }
+  }
   if (missing.length === 0) {
     complete += 1;
     console.log("     complete: shows in production");
@@ -53,7 +75,6 @@ for (const route of routes) {
   }
   console.log(`     needs ${missing.map((part) => WORDS[part]).join(", ")}`);
   // Why the line fails, when it has one.
-  const line = routeRepository.routeLine(route);
   if (missing.includes("route_line") && line) {
     const stops = routeRepository.routeStops(route);
     for (const problem of lineProblems(

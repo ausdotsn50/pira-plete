@@ -4,7 +4,7 @@
 import { forwardKm, shortestForwardPass, tripBetween } from "../lib/distance";
 import { addOnFares, fare } from "../lib/fare";
 import { formatPeso } from "../lib/money";
-import { toMetre } from "../lib/route-line";
+import { toMetre, type StandInPin } from "../lib/route-line";
 import type {
   FarePeriod,
   Place,
@@ -326,6 +326,8 @@ export type AppData = {
   /** The vehicle type whose rate gives the fares. */
   vehicleClass: VehicleClass;
   places: readonly Place[];
+  /** Where the landmarks with no pin are, to judge a wrong-way trip as the app does. */
+  standIns?: readonly StandInPin[];
   periods: readonly FarePeriod[];
   /** YYYY-MM-DD in Manila. */
   tripDate: string;
@@ -348,6 +350,7 @@ export function checkPairs({
   stops,
   guide,
   places,
+  standIns = [],
   periods,
   tripDate,
   vehicleClass,
@@ -372,7 +375,13 @@ export function checkPairs({
   const placeIds = [...new Set(stops.map((stop) => stop.place_id))];
   for (const fromId of placeIds) {
     for (const toId of placeIds) {
-      const trip = tripBetween(stops, route.circuit_km, places, fromId, toId);
+      const trip = tripBetween(
+        stops,
+        route.circuit_km,
+        [...places, ...standIns],
+        fromId,
+        toId,
+      );
       if (!trip) continue;
       if (trip.kind === "wrongWay") {
         wrongWay += 1;

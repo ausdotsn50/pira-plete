@@ -20,6 +20,10 @@ _Avoid_: Fare-landmark, stop (units also stop between landmarks)
 The path of a route that we draw on the map, along the streets of the **route plan**. No official document has one, so only its length and its **landmarks** can be compared with them.
 _Avoid_: Own line, traced line
 
+**Stand-in pin**:
+The point of the **route line** at the km of a **landmark** that has no pin, between the pinned landmarks either side. The app uses it only to find a wrong-way trip and its walk. It is never saved, never shown on the map and never used for a fare.
+_Avoid_: Estimated pin, fake pin
+
 **Rate**:
 The price that LTFRB sets for one **vehicle type** from a start date: a base fare for the first 4 km, then an amount for each km. A **fare guide** gives the km, and the rate turns them into pesos.
 _Avoid_: Fare table, which is the printed list of fares at one rate

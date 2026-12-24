@@ -143,6 +143,7 @@ export function checkTrips({
   route,
   stops,
   places,
+  standIns = [],
   periods,
   tripDate,
   vehicleClass,
@@ -163,7 +164,7 @@ export function checkTrips({
     const trip = tripBetween(
       stops,
       route.circuit_km ?? 0,
-      places,
+      [...places, ...standIns],
       expected.from,
       expected.to,
     );
