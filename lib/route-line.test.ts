@@ -6,10 +6,12 @@ import {
   lengthOffOfficial,
   lineLengthKm,
   lineProblems,
+  standInPins,
   stopsAlongLine,
 } from "./route-line";
 import {
   completeDataset,
+  places as fixturePlaces,
   route7,
   route7Line,
   route7Stops,
@@ -194,6 +196,79 @@ describe("lineProblems", () => {
     });
     expect(problems).toEqual([
       "T11: Landmark 3 (km 2) to Landmark 1 (km 13.7) is 12.022 km along the line and 11.7 km in the fare guide, 0.322 km apart (0.122 km over the 0.2 km limit)",
+    ]);
+  });
+});
+
+describe("standInPins", () => {
+  it("places each landmark with no pin between the pinned ones either side", () => {
+    // Only Robinsons is pinned: km 2 (2 km up the line) and km 12 (12.02 km).
+    // Savemore (km 7) is halfway between them; NIA (km 0) is halfway from
+    // Robinsons at km 12 round past the end of the loop to Robinsons at km 2.
+    const { dataset, line } = parse();
+    const pins = standInPins(
+      line,
+      dataset.routeStops,
+      dataset.places,
+      dataset.routes[0]!.circuit_km!,
+    );
+    expect(
+      pins.map((pin) => [
+        pin.id,
+        pin.stop.chainage_km,
+        Number(pin.lineKm.toFixed(2)),
+      ]),
+    ).toEqual([
+      ["nia", 0, 0],
+      ["savemore", 7, 7.01],
+    ]);
+    expect(pins[0]!.coords.lat).toBeCloseTo(11.203314, 5);
+    expect(pins[0]!.coords.lng).toBeCloseTo(125.0016, 5);
+  });
+
+  it("gives none when no landmark of the route is pinned", () => {
+    const raw = completeDataset();
+    raw.places = fixturePlaces.map(({ id, name }) => ({ id, name }));
+    const { dataset, route, line } = parse(raw);
+    expect(
+      standInPins(line, dataset.routeStops, dataset.places, route.circuit_km!),
+    ).toEqual([]);
+  });
+});
+
+describe("lineProblems for a landmark with no pin", () => {
+  it("T11: rejects it when no landmark is pinned to place it between", () => {
+    const problems = problemsWith((raw) => {
+      raw.places = fixturePlaces.map(({ id, name }) => ({ id, name }));
+    });
+    expect(problems).toContain(
+      "T11: NIA has no pin, and no pinned landmark to place a stand-in pin between",
+    );
+  });
+
+  it("T11: allows a landmark passed both ways when its stand-in pins meet", () => {
+    // Savemore at km 1 north and km 13 back: 1 km from the start both ways,
+    // across the street from each other.
+    const problems = problemsWith((raw) => {
+      raw.routeStops = [
+        ...route7Stops.filter((stop) => stop.place_id !== "savemore"),
+        { ...route7Stops[0]!, place_id: "savemore", chainage_km: 1 },
+        { ...route7Stops[0]!, place_id: "savemore", chainage_km: 13 },
+      ];
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it("T11: rejects a landmark whose stand-in pins land far apart", () => {
+    // Savemore at km 7, the top of the line, and km 13, near its start.
+    const problems = problemsWith((raw) => {
+      raw.routeStops = [
+        ...route7Stops,
+        { ...route7Stops[0]!, place_id: "savemore", chainage_km: 13 },
+      ];
+    });
+    expect(problems).toEqual([
+      "T11: Savemore has no pin, and its stand-in pins at km 7 and km 13 are 6 km apart (5.8 km over the 0.2 km limit)",
     ]);
   });
 });

@@ -100,8 +100,10 @@ export const ROUNDABOUT_RATIO = 3;
  *   needed: a backward trip always rides more than half the loop, while a
  *   short forward ride round the downtown loop can be over 3×. No fare,
  *   only walk guidance, so nobody is shown a full-circuit fare for a walk.
- * Undefined when the route doesn't serve both places. When either place has
- * no pin, there's no straight line to compare, so it's always a ride.
+ * Undefined when the route doesn't serve both places. A landmark with no pin
+ * is judged by its stand-in pin (standInPins in route-line.ts), which the
+ * caller adds to `places`. With no pin at all there's no straight line to
+ * compare, so it's a ride: the line checks (T11) keep that off live routes.
  */
 export type Trip =
   | { kind: "ride"; pass: Pass; walkMinutes?: number }
@@ -110,14 +112,16 @@ export type Trip =
 export function tripBetween(
   stops: readonly RouteStop[],
   circuitKm: number,
-  // Anything with an id and a pin: a landmark, or a place on the map.
+  // Anything with an id and a pin: a landmark, a place on the map, or a
+  // stand-in pin. The first entry of a place that has a pin wins.
   places: readonly { id: string; coords?: LatLng }[],
   fromPlaceId: string,
   toPlaceId: string,
 ): Trip | undefined {
   const pass = shortestForwardPass(stops, circuitKm, fromPlaceId, toPlaceId);
   if (!pass) return undefined;
-  const pinOf = (id: string) => places.find((place) => place.id === id)?.coords;
+  const pinOf = (id: string) =>
+    places.find((place) => place.id === id && place.coords)?.coords;
   const from = pinOf(fromPlaceId);
   const to = pinOf(toPlaceId);
   if (!from || !to) return { kind: "ride", pass };

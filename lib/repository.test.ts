@@ -109,21 +109,33 @@ describe("listRoutes", () => {
     expect(route && repository.missingParts(route)).toEqual([part]);
   });
 
-  // A landmark that nobody found on the map (ADR 0018) has no pin.
+  // A landmark that nobody found on the map (ADR 0018) has no pin. In the
+  // fixture, NIA and Savemore have none; Robinsons has one.
   it("lists a route in production when a landmark has no pin, and keeps its name and km", () => {
-    const repository = repositoryFor({
-      ...completeDataset(),
-      places: places.map(({ id, name }) => ({ id, name })),
-    });
+    const repository = repositoryFor(completeDataset());
     const [route] = repository.listRoutes({ includeIncomplete: false });
     expect(route?.lptrp_no).toBe(7);
-    expect(repository.places()[1]).toMatchObject({ name: "Robinsons" });
+    expect(repository.places()[0]).toMatchObject({ name: "NIA" });
+    expect(repository.places()[0]).not.toHaveProperty("coords");
     expect(
       repository
         .routeStops(route!)
-        .filter(({ place_id }) => place_id === "robinsons")
+        .filter(({ place_id }) => place_id === "savemore")
         .map(({ chainage_km }) => chainage_km),
-    ).toEqual([2, 12]);
+    ).toEqual([7]);
+  });
+
+  // A landmark with no pin gets a stand-in pin between the pinned ones, so a
+  // route with none pinned can't judge a wrong-way trip.
+  it("leaves out a route with no pinned landmark at all", () => {
+    const raw = {
+      ...completeDataset(),
+      places: places.map(({ id, name }) => ({ id, name })),
+    };
+    expect(listed(raw, false)).toEqual([]);
+    const repository = repositoryFor(raw);
+    const [route] = repository.listRoutes({ includeIncomplete: true });
+    expect(route && repository.missingParts(route)).toEqual(["route_line"]);
   });
 
   it("lists routes in LPTRP number order", () => {

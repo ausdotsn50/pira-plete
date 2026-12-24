@@ -8,6 +8,8 @@ import {
   tripBetween,
 } from "./distance";
 import { fare } from "./fare";
+import { distanceKm } from "./geo";
+import { standInPins } from "./route-line";
 import { km } from "./types";
 
 // Route 7 as the data files hold it: 14 km circuit, km 0 at NIA.
@@ -148,21 +150,51 @@ describe("tripBetween on route 7", () => {
     );
   });
 
-  it("skips the rule when an end has no pin", () => {
-    // A wrong-way trip with both pins (above); without one it can't be judged.
+  describe("when an end has no pin", () => {
+    // The wrong-way trip above, as if nobody had found Sto Niño Church.
     const unpinned = places.map((place) =>
       place.id === "sto-nino-church" ? { ...place, coords: undefined } : place,
     );
-    const found = tripBetween(
-      stops,
-      circuitKm,
-      unpinned,
-      "corner-sto-nino-st",
-      "sto-nino-church",
-    );
-    expect(found?.kind).toBe("ride");
-    expect(found?.pass.rideKm).toBe(12);
-    expect(found).not.toHaveProperty("walkMinutes");
+    const line = routeRepository.routeLine(route);
+    if (!line) throw new Error("data/lines has no line for route 7");
+
+    it("judges the trip by the landmark's stand-in pin", () => {
+      const standIns = standInPins(line, stops, unpinned, circuitKm);
+      const found = tripBetween(
+        stops,
+        circuitKm,
+        [...unpinned, ...standIns],
+        "corner-sto-nino-st",
+        "sto-nino-church",
+      );
+      expect(found?.kind).toBe("wrongWay");
+      if (found?.kind !== "wrongWay") return;
+      expect(found.pass.rideKm).toBe(12);
+      // The stand-in pin is on the road, close to the church's own pin.
+      expect(found.walkMinutes).toBeGreaterThanOrEqual(4);
+      expect(found.walkMinutes).toBeLessThanOrEqual(6);
+    });
+
+    it("can't judge it without a stand-in pin either, so the line checks need one", () => {
+      const found = tripBetween(
+        stops,
+        circuitKm,
+        unpinned,
+        "corner-sto-nino-st",
+        "sto-nino-church",
+      );
+      expect(found?.kind).toBe("ride");
+      expect(found?.pass.rideKm).toBe(12);
+    });
+
+    it("puts Mikyu Mart's two stand-in pins at the same place on the road", () => {
+      // Mikyu Mart has no pin: km 1 inbound and km 13 outbound.
+      const mikyu = standInPins(line, stops, places, circuitKm).filter(
+        (pin) => pin.id === "mikyu-mart",
+      );
+      expect(mikyu.map((pin) => pin.stop.chainage_km)).toEqual([1, 13]);
+      expect(distanceKm(mikyu[0]!.coords, mikyu[1]!.coords)).toBeLessThan(0.01);
+    });
   });
 
   it("prices the issue's trips from the 2026-09-28 traditional table", () => {

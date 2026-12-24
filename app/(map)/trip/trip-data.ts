@@ -8,7 +8,7 @@ import { manilaDate } from "@/lib/dates";
 import { stopsOnPass, tripBetween } from "@/lib/distance";
 import type { Fare } from "@/lib/fare";
 import type { TripHighlight } from "@/lib/map-style";
-import { lineStretch, stopsAlongLine } from "@/lib/route-line";
+import { lineStretch, standInPins, stopsAlongLine } from "@/lib/route-line";
 import {
   BOARD_HERE_KM,
   pointOnRoute,
@@ -118,10 +118,14 @@ export async function tripOptions(from: string, to: string) {
       },
     );
     const stops = [...matrixStops, ...onRoute.flatMap((at) => at.stops)];
+    // A landmark with no pin is judged by its stand-in pin, only here.
+    const standIns = line
+      ? standInPins(line, matrixStops, places, circuitKm)
+      : [];
     const trip = tripBetween(
       stops,
       circuitKm,
-      [...places, ...points],
+      [...places, ...points, ...standIns],
       from,
       to,
     );

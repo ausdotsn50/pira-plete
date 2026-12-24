@@ -3,7 +3,8 @@
 //   T8  its streets, in order, are the LPTRP's
 //   T9  the downtown loop runs once, one way, in the LPTRP's order
 //   T10 its length is within 0.5 km of the closer of the two official lengths
-//   T11 from each pinned landmark to the next, it is within 0.2 km of the guide
+//   T11 from each pinned landmark to the next, it is within 0.2 km of the guide,
+//       and each landmark with no pin has a stand-in pin on it
 // The limits are in ADR 0021.
 import { distanceKm, type LatLng } from "./geo";
 import type { Place, Route, RouteLine, RouteStop } from "./schema";
@@ -136,6 +137,108 @@ export function stopsAlongLine(
   return found;
 }
 
+/** Longitude, latitude: a point of the line. */
+type LngLat = [lng: number, lat: number];
+
+/** The km along the line at each of its points. */
+function vertexKms(line: RouteLine): number[] {
+  const coords = line.geometry.coordinates;
+  const vertexKm = [0];
+  for (let i = 1; i < coords.length; i++) {
+    vertexKm.push(
+      vertexKm[i - 1]! +
+        distanceKm(toLatLng(coords[i - 1]!), toLatLng(coords[i]!)),
+    );
+  }
+  return vertexKm;
+}
+
+/** The point `along` km down the line, between its two nearest points. */
+function pointAtKm(
+  line: RouteLine,
+  vertexKm: readonly number[],
+  along: number,
+): LngLat {
+  const coords = line.geometry.coordinates;
+  let i = 1;
+  while (i < vertexKm.length - 1 && vertexKm[i]! < along) i++;
+  const [aLng, aLat] = coords[i - 1]!;
+  const [bLng, bLat] = coords[i]!;
+  const span = vertexKm[i]! - vertexKm[i - 1]!;
+  const t = span > 0 ? (along - vertexKm[i - 1]!) / span : 0;
+  return [aLng + t * (bLng - aLng), aLat + t * (bLat - aLat)];
+}
+
+/**
+ * A landmark with no pin, placed on the line by its km in the fare guide.
+ * Used only to judge a wrong-way trip and its walk: never saved, never on
+ * the map, never used for a fare.
+ */
+export type StandInPin = {
+  /** The landmark's place id, which trips look pins up by. */
+  id: string;
+  stop: RouteStop;
+  lineKm: Km;
+  coords: LatLng;
+};
+
+/**
+ * A stand-in pin for each stop of a landmark with no pin: on the line between
+ * the pinned landmarks either side, as far along as its km is between
+ * theirs. Mikyu Mart (km 1) on route 7 goes halfway from NIA (km 0) to
+ * Robinsons (km 2). Before the first pinned landmark or after the last, the
+ * loop wraps past km 0. Empty when no landmark of the route is pinned.
+ */
+export function standInPins(
+  line: RouteLine,
+  stops: readonly RouteStop[],
+  places: readonly Place[],
+  circuitKm: number,
+): StandInPin[] {
+  const anchors = stopsAlongLine(line, stops, places).flatMap((found) =>
+    found.lineKm === undefined
+      ? []
+      : [{ chainageKm: found.stop.chainage_km, lineKm: found.lineKm }],
+  );
+  const first = anchors[0];
+  const last = anchors.at(-1);
+  if (!first || !last) return [];
+  const lengthKm = lineLengthKm(line);
+  const vertexKm = vertexKms(line);
+  const pinned = new Set(
+    places.flatMap((place) => (place.coords ? [place.id] : [])),
+  );
+
+  return stops
+    .filter((stop) => !pinned.has(stop.place_id))
+    .map((stop) => {
+      const atKm = stop.chainage_km;
+      const before = anchors.findLast((a) => a.chainageKm <= atKm) ?? {
+        chainageKm: last.chainageKm - circuitKm,
+        lineKm: last.lineKm - lengthKm,
+      };
+      const after = anchors.find((a) => a.chainageKm >= atKm) ?? {
+        chainageKm: first.chainageKm + circuitKm,
+        lineKm: first.lineKm + lengthKm,
+      };
+      const spanKm = after.chainageKm - before.chainageKm;
+      const along =
+        before.lineKm +
+        (spanKm > 0
+          ? ((atKm - before.chainageKm) / spanKm) *
+            (after.lineKm - before.lineKm)
+          : 0);
+      const lineKm = ((along % lengthKm) + lengthKm) % lengthKm;
+      const [lng, lat] = pointAtKm(line, vertexKm, lineKm);
+      return {
+        id: stop.place_id,
+        stop,
+        lineKm: km(lineKm),
+        coords: { lat, lng },
+      };
+    });
+}
+
 // Consecutive pieces of the same street become one.
 const collapse = (names: readonly string[]) =>
   names.filter((name, i) => name !== names[i - 1]);
@@ -260,11 +363,42 @@ export function lineProblems(
     }
   });
 
+  // T11 for a landmark with no pin: a trip to it needs its stand-in pin to
+  // judge the wrong way. A landmark passed both ways, such as Mikyu Mart at
+  // km 1 and km 13, has one each way, and both must land at the same place.
+  if (route.circuit_km !== undefined) {
+    const standIns = standInPins(line, stops, places, route.circuit_km);
+    const nameOf = (id: string) =>
+      places.find((place) => place.id === id)?.name ?? id;
+    const unpinned = [
+      ...new Set(
+        stops
+          .map((stop) => stop.place_id)
+          .filter((id) => !places.find((place) => place.id === id)?.coords),
+      ),
+    ];
+    for (const id of unpinned) {
+      const own = standIns.filter((pin) => pin.id === id);
+      if (own.length === 0) {
+        problems.push(
+          `T11: ${nameOf(id)} has no pin, and no pinned landmark to place a stand-in pin between`,
+        );
+        continue;
+      }
+      const apartKm = Math.max(
+        ...own.flatMap((a) => own.map((b) => distanceKm(a.coords, b.coords))),
+      );
+      const overKm = kmOverLimit(apartKm, STRETCH_TOLERANCE_KM);
+      if (overKm !== undefined) {
+        problems.push(
+          `T11: ${nameOf(id)} has no pin, and its stand-in pins at ${own.map((pin) => `km ${pin.stop.chainage_km}`).join(" and ")} are ${toMetre(apartKm)} km apart (${overKm} km over the ${STRETCH_TOLERANCE_KM} km limit)`,
+        );
+      }
+    }
+  }
+
   return problems;
 }
-
-/** Longitude, latitude: a point of the line. */
-type LngLat = [lng: number, lat: number];
 
 /**
  * The stretch of the line a trip rides, from where you board to where you
@@ -281,13 +415,7 @@ export function lineStretch(
   circuitKm: number,
 ): LngLat[] {
   const coords = line.geometry.coordinates;
-  const vertexKm = [0];
-  for (let i = 1; i < coords.length; i++) {
-    vertexKm.push(
-      vertexKm[i - 1]! +
-        distanceKm(toLatLng(coords[i - 1]!), toLatLng(coords[i]!)),
-    );
-  }
+  const vertexKm = vertexKms(line);
   const lineKm = vertexKm.at(-1)!;
 
   const stopKm = (stop: RouteStop) =>
@@ -299,16 +427,7 @@ export function lineStretch(
   const fromKm = stopKm(pass.from);
   const toKm = stopKm(pass.to);
 
-  // The point `along` km down the line, between its two nearest vertices.
-  const pointAt = (along: number): LngLat => {
-    let i = 1;
-    while (i < vertexKm.length - 1 && vertexKm[i]! < along) i++;
-    const [aLng, aLat] = coords[i - 1]!;
-    const [bLng, bLat] = coords[i]!;
-    const span = vertexKm[i]! - vertexKm[i - 1]!;
-    const t = span > 0 ? (along - vertexKm[i - 1]!) / span : 0;
-    return [aLng + t * (bLng - aLng), aLat + t * (bLat - aLat)];
-  };
+  const pointAt = (along: number) => pointAtKm(line, vertexKm, along);
   // The line between two km, its ends cut exactly where the stops are.
   const between = (startKm: number, endKm: number): LngLat[] => [
     pointAt(startKm),
