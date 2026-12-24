@@ -65,6 +65,7 @@ const SAME_PLACE: Record<string, readonly string[]> = {
   "redemptorist-church": ["way/902967633"],
   "sto-nino-church": ["node/12852057986"],
   savemore: ["way/285608106"],
+  "st-pauls-hospital": ["node/10904530142"],
 };
 
 // Protomaps keeps the kind of OpenStreetMap record in the high bits of a

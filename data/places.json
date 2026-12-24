@@ -97,40 +97,38 @@
     "name": "New Bus Terminal",
     "names_seen": [],
     "coords": {
-      "lat": 11.23905,
-      "lng": 124.98785,
-      "source": "draft"
-    }
+      "lat": 11.23918,
+      "lng": 124.987765,
+      "source": "manual"
+    },
+    "osm_id": "way/105270169"
   },
   {
     "id": "quezon-blvd",
     "name": "Quezon Blvd",
-    "names_seen": [],
-    "coords": {
-      "lat": 11.245584,
-      "lng": 124.993248,
-      "source": "draft"
-    }
+    "names_seen": []
   },
   {
     "id": "st-pauls-hospital",
     "name": "St. Paul's Hospital",
     "names_seen": [],
     "coords": {
-      "lat": 11.24212,
-      "lng": 125.000058,
-      "source": "draft"
-    }
+      "lat": 11.24158,
+      "lng": 125.000741,
+      "source": "manual"
+    },
+    "osm_id": "way/118819354"
   },
   {
     "id": "plaza-rizal",
     "name": "Plaza Rizal",
     "names_seen": [],
     "coords": {
-      "lat": 11.241506,
-      "lng": 125.006324,
-      "source": "draft"
-    }
+      "lat": 11.241733,
+      "lng": 125.006535,
+      "source": "manual"
+    },
+    "osm_id": "way/201866819"
   },
   {
     "id": "dzr-airport",

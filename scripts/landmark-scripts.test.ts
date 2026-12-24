@@ -87,6 +87,30 @@ const acceptedOn7 = (): LandmarkList => ({
     sources: [{ kind: "visit" }],
   })),
 });
+/** Route 8's own pins: the ones it does not share with route 7. */
+const own8 = () => {
+  const on7 = new Set(pinned(7, "manual").map(({ id }) => id));
+  return pinned(8, "manual").filter(({ id }) => !on7.has(id));
+};
+/** Route 8's pins, each with a source made up for the test, and Quezon Blvd not found. */
+const acceptedOn8 = (): LandmarkList => ({
+  lptrp_no: 8,
+  landmarks: [
+    ...own8().map(({ id, name }) => ({
+      id,
+      name,
+      state: "accepted" as const,
+      sources: [{ kind: "visit" as const }],
+    })),
+    {
+      id: "quezon-blvd",
+      name: "Quezon Blvd",
+      state: "not found",
+      date: "2026-12-24",
+      searched: ["OpenStreetMap"],
+    },
+  ],
+});
 const TEA_CUP_NOT_FOUND: LandmarkList = {
   lptrp_no: 10,
   landmarks: [
@@ -138,14 +162,10 @@ beforeEach(() => {
     "guides.json",
   );
   write(pinFile(pinned(7, "manual")), "sources", "route-7-pins.geojson");
-  for (const lptrpNo of [8, 10]) {
-    write(
-      pinFile(pinned(lptrpNo, "draft")),
-      "sources",
-      `route-${lptrpNo}-pins.draft.geojson`,
-    );
-  }
+  write(pinFile(own8()), "sources", "route-8-pins.geojson");
+  write(pinFile(pinned(10, "draft")), "sources", "route-10-pins.draft.geojson");
   write(acceptedOn7(), "sources", "route-7-landmarks.json");
+  write(acceptedOn8(), "sources", "route-8-landmarks.json");
   // The line that the pin script puts the drafts on.
   write(
     {

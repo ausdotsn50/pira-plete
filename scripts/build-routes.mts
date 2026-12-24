@@ -436,6 +436,9 @@ const OSM_IDS: Record<string, string> = {
   "redemptorist-church": "node/11168504634",
   "sto-nino-church": "way/65160929",
   savemore: "node/3836785861",
+  "new-bus-terminal": "way/105270169",
+  "st-pauls-hospital": "way/118819354",
+  "plaza-rizal": "way/201866819",
 };
 
 const places = [

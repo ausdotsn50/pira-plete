@@ -4,10 +4,24 @@
   "osm_date": "2026-10-24",
   "landmark_names": [
     {
+      "place_id": "new-bus-terminal",
+      "name": "Tacloban New Bus Terminal",
+      "osm_names": [
+        "Tacloban New Bus Terminal"
+      ]
+    },
+    {
       "place_id": "nia",
       "name": "National Irrigation Administration Regional Office VIII",
       "osm_names": [
         "National Irrigation Administration Regional Office VIII"
+      ]
+    },
+    {
+      "place_id": "plaza-rizal",
+      "name": "Rizal Plaza",
+      "osm_names": [
+        "Rizal Plaza"
       ]
     },
     {
@@ -30,6 +44,13 @@
       "osm_names": [
         "SM Savemore Tacloban",
         "SaveMore"
+      ]
+    },
+    {
+      "place_id": "st-pauls-hospital",
+      "name": "Divine Word Hospital",
+      "osm_names": [
+        "Divine Word Hospital"
       ]
     },
     {
@@ -97,15 +118,9 @@
       "city": "Tacloban City"
     },
     {
-      "place_id": "quezon-blvd",
-      "street": "President Sergio Osmeña Avenue",
-      "barangay": "Barangay 65",
-      "city": "Tacloban City"
-    },
-    {
       "place_id": "st-pauls-hospital",
       "street": "Avenida Veteranos",
-      "barangay": "Barangay 23-A",
+      "barangay": "Barangay 45",
       "city": "Tacloban City"
     },
     {
@@ -10308,38 +10323,6 @@
       "lng": 124.950085,
       "lptrp_nos": [],
       "street": "Julita-Burauen Road"
-    },
-    {
-      "osm_id": "node/10904530142",
-      "name": "Divine Word Hospital",
-      "kind": "hospital",
-      "lat": 11.241134,
-      "lng": 125.000765,
-      "lptrp_nos": [
-        7,
-        8,
-        9,
-        10
-      ],
-      "street": "Avenida Veteranos",
-      "barangay": "Barangay 45",
-      "city": "Tacloban City"
-    },
-    {
-      "osm_id": "way/118819354",
-      "name": "Divine Word Hospital",
-      "kind": "hospital",
-      "lat": 11.241042,
-      "lng": 125.000314,
-      "lptrp_nos": [
-        7,
-        8,
-        9,
-        10
-      ],
-      "street": "Avenida Veteranos",
-      "barangay": "Barangay 45",
-      "city": "Tacloban City"
     },
     {
       "osm_id": "way/1527502715",
@@ -27675,22 +27658,6 @@
       "street": "Santo Niño Street"
     },
     {
-      "osm_id": "way/201866819",
-      "name": "Rizal Plaza",
-      "kind": "park",
-      "lat": 11.242078,
-      "lng": 125.006183,
-      "lptrp_nos": [
-        7,
-        8,
-        9,
-        10
-      ],
-      "street": "P. Zamora Street",
-      "barangay": "Barangay 25",
-      "city": "Tacloban City"
-    },
-    {
       "osm_id": "node/3474976377",
       "name": "Rizal's Monument",
       "kind": "memorial",
@@ -32998,19 +32965,6 @@
       "lng": 124.963311,
       "lptrp_nos": [],
       "barangay": "94-A Basper",
-      "city": "Tacloban City"
-    },
-    {
-      "osm_id": "way/105270169",
-      "name": "Tacloban New Bus Terminal",
-      "kind": "bus_station",
-      "lat": 11.239053,
-      "lng": 124.987853,
-      "lptrp_nos": [
-        8
-      ],
-      "street": "President Sergio Osmeña Avenue",
-      "barangay": "Abucay",
       "city": "Tacloban City"
     },
     {
